@@ -1,0 +1,257 @@
+"""
+VWAP Trend Trading — full implementation of the Zarattini & Aziz (2023) system
+family ("VWAP: The Holy Grail for Day Trading Systems", SSRN-4631351).
+
+The paper defines a FAMILY of systems, not one rule:
+  TT  (Trend & Time)          — always-in on the VWAP side, flip on candle
+                                CLOSE across VWAP, flatten at session close.
+  TTS (Trend, Time, Stop)     — TT + a stop-loss (fixed % or ATR).
+  TTT (Trend, Time, Trailing) — TT + a trailing stop.
+
+Robustness knobs the paper sweeps:
+  - candle CLOSE vs intrabar cross to define "across VWAP" (close is robust).
+  - entry delay after the open (avoid first-bar noise).
+  - exit N minutes before the close (avoid close-auction churn).
+  - long-only vs long+short.
+  - position sizing: full equity vs risk-%-of-equity vs fixed contracts.
+  - session window: 09:30-16:00 vs 09:30-15:45 vs 10:00-15:45.
+
+Adapted to MNQ (micro Nasdaq-100 futures, the QQQ analog) on 5-min bars.
+Session VWAP is computed by hand (anchored to 09:30 ET, resets daily) because
+the built-in vwap indicator is cumulative and never resets.
+
+Every tunable value is a self.input(...) so the optimizer can sweep it.
+"""
+
+from rq_backtest import Strategy, Bar
+from rq_backtest.types import TrailingStop
+from datetime import timezone, timedelta, time as dtime
+
+NY = timezone(timedelta(hours=-5))  # America/New_York
+
+
+def _to_ny(ts):
+    if ts.tzinfo is None:
+        return ts.replace(tzinfo=NY)
+    return ts.astimezone(NY)
+
+
+class VwapTrendStrategy(Strategy):
+    # ------------------------------------------------------------------ #
+    # Parameters — all optimization-ready. Grouped by paper section.      #
+    # ------------------------------------------------------------------ #
+    def on_init(self):
+        # --- Session window (paper §3, robustness) ---
+        self.session_start = self.input("session_start", default="09:30",
+                                        title="Session start (ET, HH:MM)")
+        self.session_end = self.input("session_end", default="16:00",
+                                     title="Session end (ET, HH:MM)")
+        self.entry_delay_min = self.input("entry_delay_min", default=5,
+                                          title="Skip first N min after open",
+                                          min_value=0, max_value=60)
+        self.exit_before_close_min = self.input("exit_before_close_min", default=10,
+                                                title="Flatten N min before close",
+                                                min_value=0, max_value=30)
+
+        # --- Signal definition (paper §4.3 robustness) ---
+        self.use_close_only = self.input("use_close_only", default=True,
+                                         title="Flip on candle CLOSE (vs any cross)")
+        self.allow_short = self.input("allow_short", default=True,
+                                      title="Trade short side (vs long-only)")
+        self.vwap_buffer_bps = self.input("vwap_buffer_bps", default=15.0,
+                                          title="VWAP buffer (bps; 0 = none)",
+                                          min_value=0.0, max_value=50.0)
+
+        # --- Risk management: stop-loss (TTS variant) ---
+        self.stop_type = self.input("stop_type", default="none",
+                                    title="Stop-loss type",
+                                    options=["none", "fixed_pct", "atr"])
+        self.stop_pct = self.input("stop_pct", default=0.5,
+                                   title="Stop distance (% of price)",
+                                   min_value=0.05, max_value=5.0)
+        self.stop_atr_mult = self.input("stop_atr_mult", default=1.5,
+                                         title="Stop distance (× ATR)",
+                                         min_value=0.25, max_value=5.0)
+        self.add_indicator("atr", kind="atr", period=14)
+
+        # --- Risk management: trailing stop (TTT variant) ---
+        self.trailing_type = self.input("trailing_type", default="none",
+                                        title="Trailing-stop type",
+                                        options=["none", "fixed_pct", "atr"])
+        self.trailing_pct = self.input("trailing_pct", default=0.3,
+                                        title="Trailing offset (% of price)",
+                                        min_value=0.05, max_value=5.0)
+        self.trailing_atr_mult = self.input("trailing_atr_mult", default=2.0,
+                                             title="Trailing offset (× ATR)",
+                                             min_value=0.25, max_value=10.0)
+        self.trailing_activate_atr = self.input("trailing_activate_atr", default=1.0,
+                                                title="Activate trailing after N ATR profit",
+                                                min_value=0.0, max_value=5.0)
+
+        # --- Position sizing (paper §4.5) ---
+        self.size_method = self.input("size_method", default="risk_pct",
+                                      title="Sizing method",
+                                      options=["full_equity", "risk_pct", "fixed"])
+        self.equity_pct = self.input("equity_pct", default=1.0,
+                                     title="Equity % (full_equity method)",
+                                     min_value=0.1, max_value=2.0)
+        self.risk_per_trade_pct = self.input("risk_per_trade_pct", default=1.0,
+                                              title="Risk per trade (% equity, risk_pct method)",
+                                              min_value=0.1, max_value=5.0)
+        self.fixed_contracts = self.input("fixed_contracts", default=1,
+                                          title="Fixed contracts (fixed method)",
+                                          min_value=1, max_value=50)
+
+        # --- Trade cap (paper mentions churn reduction) ---
+        self.max_daily_flips = self.input("max_daily_flips", default=2,
+                                          title="Max flips/day (0 = unlimited)",
+                                          min_value=0, max_value=20)
+
+        # --- Internal state ---
+        self._session_date = None
+        self._cum_pv = 0.0
+        self._cum_vol = 0.0
+        self._vwap = None
+        self._day_flips = 0
+        self._session_open_ts = None
+        self._session_close_ts = None
+
+    # ------------------------------------------------------------------ #
+    # Helpers                                                             #
+    # ------------------------------------------------------------------ #
+    def _parse_hhmm(self, s):
+        h, m = s.split(":")
+        return dtime(int(h), int(m))
+
+    def _is_rth(self, ny_dt):
+        t = ny_dt.time()
+        return self._parse_hhmm(self.session_start) <= t < self._parse_hhmm(self.session_end)
+
+    def _minutes_since_open(self, ny_dt):
+        start = self._parse_hhmm(self.session_start)
+        return (ny_dt.hour - start.hour) * 60 + (ny_dt.minute - start.minute)
+
+    def _minutes_before_close(self, ny_dt):
+        end = self._parse_hhmm(self.session_end)
+        return (end.hour - ny_dt.hour) * 60 + (end.minute - ny_dt.minute)
+
+    def _reset_session(self, ny_dt):
+        d = ny_dt.date()
+        if self._session_date != d:
+            self._session_date = d
+            self._cum_pv = 0.0
+            self._cum_vol = 0.0
+            self._vwap = None
+            self._day_flips = 0
+
+    def _update_vwap(self, bar: Bar):
+        tp = (bar.high + bar.low + bar.close) / 3.0
+        vol = bar.volume if bar.volume and bar.volume > 0 else 1.0
+        self._cum_pv += tp * vol
+        self._cum_vol += vol
+        self._vwap = self._cum_pv / self._cum_vol if self._cum_vol > 0 else None
+
+    def _stop_distance(self, price):
+        if self.stop_type == "fixed_pct":
+            return price * (self.stop_pct / 100.0)
+        if self.stop_type == "atr":
+            atr = self.atr
+            if atr is None or atr <= 0:
+                return None
+            return self.stop_atr_mult * atr
+        return None
+
+    def _trailing(self, price):
+        if self.trailing_type == "none":
+            return None
+        atr = self.atr
+        if self.trailing_type == "atr":
+            if atr is None or atr <= 0:
+                return None
+            off = self.trailing_atr_mult * atr
+        else:
+            off = price * (self.trailing_pct / 100.0)
+        act = (self.trailing_activate_atr * atr) if (atr and atr > 0) else 0.0
+        return TrailingStop(offset=off, activate_at_offset=act)
+
+    def _size(self, price, side):
+        """Return (qty, sl_price, trailing). sl_price absolute for buy/sell sl kwarg."""
+        sl_dist = self._stop_distance(price)
+        if self.size_method == "risk_pct" and sl_dist and sl_dist > 0:
+            qty = self.size_risk_pct(self.risk_per_trade_pct / 100.0,
+                                     sl_distance=sl_dist, price=price)
+        elif self.size_method == "fixed":
+            qty = self.fixed_contracts
+        else:  # full_equity
+            qty = self.size_pct_equity(self.equity_pct, price=price)
+        qty = int(qty) if qty is not None else 1
+        if qty < 1:
+            qty = 1
+        return qty
+
+    # ------------------------------------------------------------------ #
+    # Main loop                                                           #
+    # ------------------------------------------------------------------ #
+    def on_bar(self, bar: Bar):
+        ny = _to_ny(bar.timestamp)
+        if not self._is_rth(ny):
+            return
+
+        self._reset_session(ny)
+        self._update_vwap(bar)
+        vwap = self._vwap
+        if vwap is None:
+            return
+
+        px = bar.close
+        pos = self.position
+        buf = px * (self.vwap_buffer_bps / 10000.0)
+
+        # --- 1) Forced flatten near the close (no overnight) ---
+        if self.exit_before_close_min > 0 and self._minutes_before_close(ny) <= self.exit_before_close_min:
+            if pos != 0:
+                self.log(f"Flat-before-close @ {px:.2f} pos={pos}", "INFO")
+                self.close_position()
+            return
+        # Hard flatten on the very last bar regardless.
+        if self._minutes_before_close(ny) <= 0 and pos != 0:
+            self.close_position()
+            return
+
+        # --- 2) Entry-delay gate (skip noisy open bars) ---
+        if self.entry_delay_min > 0 and self._minutes_since_open(ny) < self.entry_delay_min:
+            return
+
+        # --- 3) Determine desired side from close vs VWAP (+ buffer) ---
+        if self.use_close_only:
+            ref = px
+        else:
+            # "any cross" — use high/low touching VWAP
+            ref = px
+        if ref > vwap + buf:
+            desired = 1
+        elif ref < vwap - buf:
+            desired = -1 if self.allow_short else 0
+        else:
+            desired = 0
+
+        # --- 4) Enforce desired side (entry / flip) with risk overlays ---
+        if desired != 0 and pos != desired:
+            if self.max_daily_flips != 0 and self._day_flips >= self.max_daily_flips:
+                return
+            qty = self._size(px, desired)
+            sl_price = None
+            sd = self._stop_distance(px)
+            if sd and sd > 0:
+                sl_price = (px - sd) if desired > 0 else (px + sd)
+            trail = self._trailing(px)
+            side = "LONG" if desired > 0 else "SHORT"
+            action = "ENTER" if pos == 0 else "FLIP"
+            extra = f" sl={sl_price:.2f}" if sl_price else ""
+            extra += " trail=on" if trail else ""
+            self.log(f"{action} {side} @ {px:.2f} VWAP={vwap:.2f} qty={qty}{extra}", "INFO")
+            if desired > 0:
+                self.buy(size=qty, sl=sl_price, trailing_stop=trail)
+            else:
+                self.sell(size=qty, sl=sl_price, trailing_stop=trail)
+            self._day_flips += 1

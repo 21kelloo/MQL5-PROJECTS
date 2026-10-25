@@ -1,0 +1,402 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0
+//@version=6
+// =============================================================================
+// NQ VWAP Pullback -- 1:1 Pine Script port of
+// quant_research/strategies/nas100_vwap_pullback.py (NAS100VWAPPullbackStrategy)
+//
+// SOURCE OF TRUTH: the Python implementation, not the original .mq5 EA.
+// Every function below is named after and mirrors the Python method it
+// ports; comments cite the exact method. Defaults match the VALIDATED
+// backtest configuration (2021-01-01 -> 2026-08-12, NQ.c.0, 1 contract,
+// session_timezone="America/New_York", consecutive_loss_reset=true,
+// reenter_on_new_pullback=true): 3,996 trades, 63.84% win rate, 278.9%
+// return, Sharpe 1.386, Calmar 1.418, CAGR 26.88%.
+//
+// See the companion validation notes (delivered separately) for a
+// section-by-section comparison against the Python engine and an
+// explicit list of every place Pine cannot exactly reproduce it.
+// =============================================================================
+strategy("NQ VWAP Pullback (Python Port)", shorttitle = "NQ-VWAP-PB",
+     overlay = true, default_qty_type = strategy.fixed, default_qty_value = 1,
+     initial_capital = 100000, currency = currency.USD,
+     commission_type = strategy.commission.cash_per_contract, commission_value = 0,
+     process_orders_on_close = false, calc_on_every_tick = false,
+     max_bars_back = 500)
+
+// =============================================================================
+// INPUTS -- grouped to mirror param_space()'s own sections
+// =============================================================================
+
+// -- Trend & Pullback Logic (ports trend_threshold_pct / use_trend_filter) --
+i_trendThresholdPct = input.float(0.10, "Trend Threshold % (1hr move)", minval = 0.02, maxval = 0.50, step = 0.01,
+     group = "Trend & Pullback Logic", tooltip = "Ports InpTrendThresholdPct / _evaluate_confluence's pct gate")
+i_useTrendFilter = input.bool(true, "Use Trend Filter (pct gate)",
+     group = "Trend & Pullback Logic", tooltip = "Ports use_trend_filter. False bypasses ONLY the pct gate -- VWAP side + slope still required")
+
+// -- Stop Loss / Take Profit (index points = raw price units, ports points_to_price) --
+i_slPoints = input.float(80.0, "Stop Loss (points)", minval = 1.0, group = "Stop Loss / Take Profit")
+i_longTpPoints = input.float(40.0, "Long Take Profit (points)", minval = 1.0, group = "Stop Loss / Take Profit")
+i_shortTpPoints = input.float(50.0, "Short Take Profit (points)", minval = 1.0, group = "Stop Loss / Take Profit")
+
+// -- Daily Limits (ports max_trades_per_day / max_losses_per_day / consecutive_loss_reset) --
+i_maxTradesPerDay = input.int(4, "Max Trades / Day", minval = 1, group = "Daily Limits")
+i_maxLossesPerDay = input.int(2, "Max Losses / Day", minval = 1, group = "Daily Limits")
+i_consecutiveLossReset = input.bool(true, "Count Losses as CONSECUTIVE (a win resets the counter)",
+     group = "Daily Limits", tooltip = "Ports consecutive_loss_reset. Validated run used TRUE")
+
+// -- State Machine (ports reenter_on_new_pullback -- THE validated fix) --
+i_reenterOnNewPullback = input.bool(true, "Re-enter on new pullback within same trend (validated fix)",
+     group = "State Machine",
+     tooltip = "Ports reenter_on_new_pullback. TRUE (default, validated): re-arm for another qualifying " +
+     "pullback without requiring the M15 bias to flip -- this is the fix that took the port from 3,049 to " +
+     "3,996 trades while improving Sharpe/Calmar/CAGR. FALSE reproduces the original EA's exact state " +
+     "machine (one trade per bias-establishment) for parity comparisons.")
+
+// -- Session (IANA timezone, DST-safe -- ports core/session.py's SessionClock / SessionConfig,
+//    the zoneinfo mode actually used in the validated backtest, NOT the legacy _is_us_dst approximation) --
+i_timezone = input.string("America/New_York", "Session Timezone (IANA)", group = "Session")
+i_marketOpen = input.string("09:30", "Market Open", group = "Session")
+i_noTradeBefore = input.string("10:30", "No Trade Before", group = "Session")
+i_lastEntry = input.string("15:30", "Last Entry", group = "Session")
+i_forceClose = input.string("15:55", "Force Close", group = "Session")
+
+// -- Position Sizing (ports broker_model.calc_lot_size, all three LotMode branches) --
+i_lotMode = input.string("FIXED_LOTS", "Lot Mode", options = ["FIXED_LOTS", "FIXED_DOLLARS", "PERCENT_EQUITY"],
+     group = "Position Sizing", tooltip = "Validated run used FIXED_LOTS @ 1 contract")
+i_fixedLots = input.float(1.0, "Fixed Contracts", minval = 0.01, group = "Position Sizing")
+i_fixedDollarRisk = input.float(2000.0, "Fixed Dollar Risk", minval = 1.0, group = "Position Sizing")
+i_riskPercent = input.float(1.0, "Risk % of Equity", minval = 0.01, group = "Position Sizing")
+i_volumeStep = input.float(1.0, "Volume Step (contract granularity)", minval = 0.000001, group = "Position Sizing")
+i_volumeMin = input.float(1.0, "Volume Min", minval = 0.000001, group = "Position Sizing")
+i_volumeMax = input.float(100.0, "Volume Max", minval = 0.000001, group = "Position Sizing")
+
+// -- Display --
+i_showVwap = input.bool(true, "Show Live M15 VWAP", group = "Display")
+
+// =============================================================================
+// UNIT-CONVERSION HELPERS -- ports core/broker_model.py exactly
+// =============================================================================
+
+// Ports mql_round(): round-half-AWAY-FROM-ZERO (Pine's math.round is
+// round-half-UP, which differs from mql_round only for negative halves;
+// implemented explicitly rather than assumed-equivalent since every
+// point/lot value here is positive in practice, but exactness matters).
+f_mqlRound(x) =>
+    x >= 0 ? math.floor(x + 0.5) : math.ceil(x - 0.5)
+
+// Ports points_to_price(): "points" = 1.0 raw price unit (NOT syminfo.mintick),
+// snapped to the instrument's actual tick size -- identical formula to the
+// Python engine.
+f_pointsToPrice(indexPoints) =>
+    ticks = f_mqlRound(indexPoints / syminfo.mintick)
+    ticks * syminfo.mintick
+
+// Ports calc_lot_size(): all three ENUM_LOT_MODE branches, identical
+// rounding-to-volume-step and min/max clamping. syminfo.pointvalue is
+// TradingView's native "dollar value of a 1.0 price-unit move for one
+// contract" -- exactly broker_model's `tick_value / tick_size` ratio.
+f_calcLotSize(slPoints, accountEquity) =>
+    float lots = i_fixedLots
+    if i_lotMode != "FIXED_LOTS"
+        moneyPerPoint = syminfo.pointvalue
+        riskMoney = i_lotMode == "FIXED_DOLLARS" ? i_fixedDollarRisk : accountEquity * i_riskPercent / 100.0
+        denom = slPoints * moneyPerPoint
+        lots := denom > 0 ? riskMoney / denom : i_fixedLots
+    step = i_volumeStep > 0 ? i_volumeStep : 0.01
+    lots := f_mqlRound(lots / step) * step
+    math.max(i_volumeMin, math.min(i_volumeMax, lots))
+
+// Ports TimeStringToMinutes()
+f_minutesOfDay(hhmm) =>
+    parts = str.split(hhmm, ":")
+    int(str.tonumber(array.get(parts, 0))) * 60 + int(str.tonumber(array.get(parts, 1)))
+
+// =============================================================================
+// M15 TREND + VWAP ENGINE -- runs INSIDE request.security()'s M15 context,
+// ports _recompute_vwap_series() / _get_live_vwap() / _compute_pct() /
+// _evaluate_confluence()'s data inputs.
+//
+// Session-anchored VWAP is hand-rolled here (NOT Pine's native ta.vwap())
+// because ta.vwap() resets on the INSTRUMENT'S OWN EXCHANGE SESSION
+// boundary (e.g. CME Globex open), not our configured i_marketOpen in
+// i_timezone -- see the validation notes for why this distinction matters.
+//
+// Returns a tuple with values at TWO different "shift" conventions,
+// matching the Python engine's own two distinct reads:
+//   - vwapClosed1/vwapClosed2/close1/close5/barsSinceOpen1: all computed
+//     from the LAST FULLY CLOSED M15 bar backward (explicit [1]/[2]/[5]
+//     shifts applied INSIDE this function, on the M15-native series) --
+//     matches self.vwap_cur_bar / self.vwap_prev_bar / ctx.close(M15,1) /
+//     ctx.close(M15,5), which the EA/Python only ever updates once per
+//     M15 close and holds constant until the next.
+//   - vwapLive: the CURRENTLY-FORMING M15 bar's running VWAP (no shift)
+//     -- matches _get_live_vwap()'s deliberate "read the live, still-
+//     accumulating bar" behavior used by the M5 pullback check. This is
+//     Python's own INTENTIONAL design (not a bug to avoid), so it is
+//     reproduced deliberately, not "fixed" into a closed-bar-only read.
+// =============================================================================
+f_m15Engine(sessString, tz) =>
+    var float cumPV = 0.0
+    var float cumV = 0.0
+    var float vwapRunning = 0.0
+    var int barsSinceOpen = 0
+
+    sessTime = time(timeframe.period, sessString, tz)
+    isNewSession = not na(sessTime) and na(sessTime[1])
+
+    if isNewSession
+        cumPV := 0.0
+        cumV := 0.0
+        barsSinceOpen := 0
+
+    tp = (high + low + close) / 3.0
+    vol = volume > 0 ? volume : 1.0
+    cumPV := cumPV + tp * vol
+    cumV := cumV + vol
+    vwapRunning := cumV > 0 ? cumPV / cumV : 0.0
+    barsSinceOpen := barsSinceOpen + 1
+
+    [vwapRunning, vwapRunning[1], vwapRunning[2], close[1], close[5], barsSinceOpen[1], time[1]]
+
+// =============================================================================
+// SESSION STATE (M5-native, ports _session_snapshot()'s zoneinfo-mode branch
+// and _get_active_session_schedule()'s "manual fallback" shape -- both
+// collapse to the same thing here since the validated config always sets
+// session_timezone, so only that mode is ported)
+// =============================================================================
+sessString = str.replace_all(i_marketOpen, ":", "") + "-2359"
+
+nowLocalYear = year(time, i_timezone)
+nowLocalMonth = month(time, i_timezone)
+nowLocalDay = dayofmonth(time, i_timezone)
+todayKey = nowLocalYear * 10000 + nowLocalMonth * 100 + nowLocalDay
+nowMinutes = hour(time, i_timezone) * 60 + minute(time, i_timezone)
+
+marketOpenMin = f_minutesOfDay(i_marketOpen)
+noTradeBeforeMin = f_minutesOfDay(i_noTradeBefore)
+lastEntryMin = f_minutesOfDay(i_lastEntry)
+forceCloseMin = f_minutesOfDay(i_forceClose)
+
+// =============================================================================
+// PULL M15 DATA ONTO THE M5 CHART -- ports the EA's PERIOD_M15 reads.
+// lookahead explicitly OFF (the non-repainting default) -- required #12/13.
+// =============================================================================
+[m15VwapLiveRaw, m15VwapClosed1, m15VwapClosed2, m15Close1, m15Close5, m15BarsSinceOpen1, m15Time1] =
+     request.security(syminfo.tickerid, "15", f_m15Engine(sessString, i_timezone), lookahead = barmerge.lookahead_off)
+
+// M15 bar just closed <=> the M15 context's "last closed bar" time advanced.
+var int lastSeenM15Time = na
+m15JustClosed = not na(m15Time1) and m15Time1 != lastSeenM15Time
+if m15JustClosed
+    lastSeenM15Time := m15Time1
+
+// =============================================================================
+// STRATEGY STATE -- direct analogue of the Python instance attributes
+// =============================================================================
+var string state = "NEUTRAL"              // NEUTRAL | WAITING_PULLBACK | TRADE_TAKEN_WAIT_RESET
+var string bias = na                       // "LONG" | "SHORT" | na
+var int dailyTradeCount = 0
+var int dailyLossCount = 0
+var int sessionDateKey = na
+var float vwapCurBar = 0.0                 // self.vwap_cur_bar
+var float vwapPrevBar = 0.0                // self.vwap_prev_bar
+var int closedTradesSeen = 0               // for detecting a just-closed trade (ports on_deal_closed's trigger)
+
+// =============================================================================
+// _compute_pct() -- identical formula, using the M15-context's own [1]/[5]
+// =============================================================================
+f_computePct() =>
+    (not na(m15Close5) and m15Close5 != 0) ? (m15Close1 - m15Close5) / m15Close5 * 100.0 : 0.0
+
+// =============================================================================
+// _evaluate_confluence() -- identical 3-condition (or 2, if filter off) logic
+// =============================================================================
+f_evaluateConfluence(direction, pct) =>
+    // Ports the shift-5 same-day guard: t5 (bar_time(M15,5)) must be >=
+    // session_open. We proxy this with "at least 5 M15 bars have closed
+    // since today's session open as of the last closed bar" -- equivalent.
+    sameDayGuardOk = m15BarsSinceOpen1 >= 5
+    priceAboveVwap = m15Close1 > vwapCurBar
+    priceBelowVwap = m15Close1 < vwapCurBar
+    vwapRising = vwapCurBar > vwapPrevBar
+    vwapFalling = vwapCurBar < vwapPrevBar
+
+    result = false
+    if sameDayGuardOk
+        if i_useTrendFilter
+            result := direction == "LONG" ? (priceAboveVwap and vwapRising and pct >= i_trendThresholdPct) :
+                 (priceBelowVwap and vwapFalling and pct <= -i_trendThresholdPct)
+        else
+            result := direction == "LONG" ? (priceAboveVwap and vwapRising) : (priceBelowVwap and vwapFalling)
+    result
+
+// =============================================================================
+// _update_trend_engine() -- ENGINE 1 (M15), fires when M15 just closed
+// =============================================================================
+f_updateTrendEngine() =>
+    vwapCurBar := m15VwapClosed1
+    vwapPrevBar := m15VwapClosed2
+    pct = f_computePct()
+    longOk = f_evaluateConfluence("LONG", pct)
+    shortOk = f_evaluateConfluence("SHORT", pct)
+
+    newBias = longOk ? "LONG" : shortOk ? "SHORT" : na
+
+    if newBias != bias
+        state := na(newBias) ? "NEUTRAL" : "WAITING_PULLBACK"
+        bias := newBias
+
+// NOTE: NOT called here. on_clock_tick's exact order (daily reset, THEN
+// M15 update, THEN M5 pullback, THEN force-close) matters -- e.g. the
+// very first bar of a trading day can coincide with an M15 close, and
+// the daily reset must land first so a stale prior-day bias/state isn't
+// evaluated against a fresh VWAP. See the single ordered call site near
+// the bottom of this script (mirrors on_clock_tick literally).
+
+// =============================================================================
+// _get_live_vwap() -- used by the M5 pullback check
+// =============================================================================
+f_getLiveVwap() =>
+    na(m15VwapLiveRaw) or m15VwapLiveRaw == 0.0 ? vwapCurBar : m15VwapLiveRaw
+
+// =============================================================================
+// _is_qualifying_m5_pullback() -- ENGINE 2 (M5), identical candle-color +
+// live-VWAP-side check
+// =============================================================================
+f_isQualifyingM5Pullback(dir) =>
+    o1 = open[1]
+    c1 = close[1]
+    vwapNow = f_getLiveVwap()
+    dir == "LONG" ? (c1 < o1 and c1 > vwapNow) : (c1 > o1 and c1 < vwapNow)
+
+// =============================================================================
+// _is_entry_allowed() -- identical gate order: position, session window,
+// max trades/day, max losses/day
+// =============================================================================
+f_isEntryAllowed() =>
+    hasPosition = strategy.position_size != 0
+    outsideWindow = nowMinutes < noTradeBeforeMin or nowMinutes >= lastEntryMin
+    tradesCapped = dailyTradeCount >= i_maxTradesPerDay
+    lossesCapped = dailyLossCount >= i_maxLossesPerDay
+    not hasPosition and not outsideWindow and not tradesCapped and not lossesCapped
+
+// =============================================================================
+// _try_enter_trade() -- identical lot sizing and gate order. SL/TP price
+// construction is DELIBERATELY NOT done here -- see the note below and
+// f_maintainExits(). TradingView fills strategy.entry() market orders at
+// the NEXT bar's open by default (process_orders_on_close=false,
+// calc_on_every_tick=false), matching the Python engine's own "signal
+// from bar[1], fill at bar's open" convention -- but that means the fill
+// price is NOT YET KNOWN on the signal bar where this function runs, so
+// SL/TP cannot be anchored to it here (Python anchors to ctx.ask/ctx.bid,
+// the actual fill price, via entry_price in _try_enter_trade). Anchoring
+// to the signal bar's `close` instead (a tempting shortcut) would be a
+// real, silent fidelity bug whenever the fill gaps from that close to
+// the next bar's open. See f_maintainExits() for the correct fix.
+// =============================================================================
+f_tryEnterTrade(dir) =>
+    if f_isEntryAllowed()
+        lots = f_calcLotSize(i_slPoints, strategy.equity)
+        if dir == "LONG"
+            strategy.entry("Long", strategy.long, qty = lots)
+        else
+            strategy.entry("Short", strategy.short, qty = lots)
+        dailyTradeCount := dailyTradeCount + 1
+
+// =============================================================================
+// f_maintainExits() -- NOT a direct port of any single Python method; it
+// exists to correctly anchor SL/TP to the ACTUAL fill price once known,
+// reproducing what _try_enter_trade's entry_price-based sl_price/tp_price
+// construction achieves in the Python engine (where the fill price IS
+// known at construction time, since the simulator computes it directly
+// rather than waiting for a real broker). Runs every bar; strategy.exit()
+// is idempotent on a given ID, so while a position is open this simply
+// keeps confirming the SAME stop/limit computed from
+// strategy.position_avg_price (TradingView's realized average fill
+// price) -- anchoring to the true fill the moment it becomes known,
+// never to a pre-fill estimate.
+// =============================================================================
+f_maintainExits() =>
+    if strategy.position_size > 0
+        slDist = f_pointsToPrice(i_slPoints)
+        tpDist = f_pointsToPrice(i_longTpPoints)
+        avgPrice = strategy.position_avg_price
+        strategy.exit("Long Exit", "Long", stop = avgPrice - slDist, limit = avgPrice + tpDist)
+    else if strategy.position_size < 0
+        slDist = f_pointsToPrice(i_slPoints)
+        tpDist = f_pointsToPrice(i_shortTpPoints)
+        avgPrice = strategy.position_avg_price
+        strategy.exit("Short Exit", "Short", stop = avgPrice + slDist, limit = avgPrice - tpDist)
+
+// =============================================================================
+// _process_completed_m5_bar() -- fires on M5 close (this script's own
+// timeframe, so simply "every confirmed bar"). Preserves the validated
+// re-entry fix exactly: reenter_on_new_pullback controls whether state
+// re-arms to WAITING_PULLBACK (re-entry allowed within the same bias) or
+// drops to TRADE_TAKEN_WAIT_RESET (legacy: needs a bias flip).
+// =============================================================================
+f_processCompletedM5Bar() =>
+    if state == "WAITING_PULLBACK" and not na(bias)
+        if f_isQualifyingM5Pullback(bias)
+            f_tryEnterTrade(bias)
+            state := i_reenterOnNewPullback ? "WAITING_PULLBACK" : "TRADE_TAKEN_WAIT_RESET"
+
+// =============================================================================
+// _check_force_close() -- identical: close everything at/after force_close
+// =============================================================================
+f_checkForceClose() =>
+    if nowMinutes >= forceCloseMin and strategy.position_size != 0
+        strategy.close_all(comment = "ForceClose")
+
+// =============================================================================
+// _perform_daily_reset() / _check_daily_reset() -- identical trigger
+// ("today changed AND now >= market open"), identical resets
+// =============================================================================
+f_checkDailyReset() =>
+    isNewDayAtOpen = todayKey != sessionDateKey and nowMinutes >= marketOpenMin
+    if isNewDayAtOpen
+        sessionDateKey := todayKey
+        state := "NEUTRAL"
+        bias := na
+        dailyTradeCount := 0
+        dailyLossCount := 0
+        // _perform_daily_reset also calls _recompute_vwap_series(); the
+        // M15-context accumulator resets itself independently via its
+        // own isNewSession detection (same market-open boundary), so no
+        // further action is needed here for the VWAP math itself.
+
+// =============================================================================
+// on_clock_tick() -- ported EXACTLY in the EA/Python's own order: daily
+// reset FIRST, then M15 update (only on an M15 close), then M5 pullback
+// check (only on an M5 close -- which is every bar on this M5 chart),
+// then force-close. Getting this order right matters concretely: the
+// first bar of a trading day can coincide with an M15 close (09:30 is a
+// valid 15-minute boundary), so the daily reset must land before the
+// M15 update evaluates confluence, exactly as in _check_daily_reset
+// being called before the just_closed(M15) branch in on_clock_tick.
+// =============================================================================
+f_checkDailyReset()
+if m15JustClosed
+    f_updateTrendEngine()
+f_processCompletedM5Bar()
+f_maintainExits()
+f_checkForceClose()
+
+// =============================================================================
+// on_deal_closed() -- ports the loss-counting branch. Pine has no direct
+// "deal closed" callback; strategy.closedtrades growing by one on this
+// bar is the standard idiom for detecting it, checked AFTER the above so
+// a same-bar SL/TP exit is counted before any new entry logic next bar.
+// =============================================================================
+if strategy.closedtrades > closedTradesSeen
+    lastProfit = strategy.closedtrades.profit(strategy.closedtrades - 1)
+    if lastProfit < 0
+        dailyLossCount := dailyLossCount + 1
+    else if i_consecutiveLossReset
+        dailyLossCount := 0
+    closedTradesSeen := strategy.closedtrades
+
+// =============================================================================
+// DISPLAY
+// =============================================================================
+plot(i_showVwap ? f_getLiveVwap() : na, title = "Live M15 VWAP", color = color.new(#2196F3, 0), linewidth = 2)

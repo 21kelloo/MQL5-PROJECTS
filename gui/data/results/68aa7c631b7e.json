@@ -1,0 +1,2748 @@
+{
+  "id": "68aa7c631b7e",
+  "kind": "backtest",
+  "created_at": "2026-08-23T20:29:13.272144+00:00",
+  "result": {
+    "request": {
+      "strategy_key": "orb_scalper",
+      "symbol": "NQ.c.0",
+      "dataset_version": "GLBX.MDP3_continuous_ohlcv-1m",
+      "date_from": "2023-01-01",
+      "date_to": "2023-07-01",
+      "starting_balance": 100000.0,
+      "params": {
+        "or_duration_minutes": 15,
+        "breakout_timeframe": "M5",
+        "sl_mode": "fixed_points",
+        "fixed_sl_points": 40,
+        "tp_mode": "risk_reward",
+        "tp_risk_reward": 1.5,
+        "max_trades_per_day": 1,
+        "lot_mode": "FIXED_LOTS",
+        "fixed_lots": 1.0
+      }
+    },
+    "stats": {
+      "total_trades": 125,
+      "wins": 51,
+      "losses": 74,
+      "win_rate": 40.8,
+      "net_profit": -75.0,
+      "gross_profit": 58590.0,
+      "gross_loss": -58665.0,
+      "profit_factor": 0.998721554589619,
+      "expectancy": -0.6,
+      "avg_win": 1148.8235294117646,
+      "avg_loss": -792.7702702702703,
+      "largest_win": 1200.0,
+      "largest_loss": -800.0,
+      "max_drawdown": -11910.0,
+      "max_drawdown_pct": -11.581096849474912,
+      "sharpe": 0.05811763105246008,
+      "sortino": 0.7296877511892341,
+      "calmar": -0.013283436283379971,
+      "recovery_factor": -0.006297229219143577,
+      "cagr": -0.15383676209165253,
+      "total_return_pct": -0.07500000000000284,
+      "same_bar_sl_tp_conflicts": 0
+    },
+    "equity_curve": [
+      {
+        "t": "2023-01-02",
+        "equity": 100000.0,
+        "balance": 100000.0
+      },
+      {
+        "t": "2023-01-03",
+        "equity": 101200.0,
+        "balance": 101200.0
+      },
+      {
+        "t": "2023-01-04",
+        "equity": 100400.0,
+        "balance": 100400.0
+      },
+      {
+        "t": "2023-01-05",
+        "equity": 100400.0,
+        "balance": 100400.0
+      },
+      {
+        "t": "2023-01-06",
+        "equity": 99600.0,
+        "balance": 99600.0
+      },
+      {
+        "t": "2023-01-08",
+        "equity": 99600.0,
+        "balance": 99600.0
+      },
+      {
+        "t": "2023-01-09",
+        "equity": 100800.0,
+        "balance": 100800.0
+      },
+      {
+        "t": "2023-01-10",
+        "equity": 100000.0,
+        "balance": 100000.0
+      },
+      {
+        "t": "2023-01-11",
+        "equity": 99200.0,
+        "balance": 99200.0
+      },
+      {
+        "t": "2023-01-12",
+        "equity": 98400.0,
+        "balance": 98400.0
+      },
+      {
+        "t": "2023-01-13",
+        "equity": 99600.0,
+        "balance": 99600.0
+      },
+      {
+        "t": "2023-01-15",
+        "equity": 99600.0,
+        "balance": 99600.0
+      },
+      {
+        "t": "2023-01-16",
+        "equity": 99890.0,
+        "balance": 99890.0
+      },
+      {
+        "t": "2023-01-17",
+        "equity": 99090.0,
+        "balance": 99090.0
+      },
+      {
+        "t": "2023-01-18",
+        "equity": 98290.0,
+        "balance": 98290.0
+      },
+      {
+        "t": "2023-01-19",
+        "equity": 99490.0,
+        "balance": 99490.0
+      },
+      {
+        "t": "2023-01-20",
+        "equity": 100690.0,
+        "balance": 100690.0
+      },
+      {
+        "t": "2023-01-22",
+        "equity": 100690.0,
+        "balance": 100690.0
+      },
+      {
+        "t": "2023-01-23",
+        "equity": 101890.0,
+        "balance": 101890.0
+      },
+      {
+        "t": "2023-01-24",
+        "equity": 101090.0,
+        "balance": 101090.0
+      },
+      {
+        "t": "2023-01-25",
+        "equity": 100290.0,
+        "balance": 100290.0
+      },
+      {
+        "t": "2023-01-26",
+        "equity": 101490.0,
+        "balance": 101490.0
+      },
+      {
+        "t": "2023-01-27",
+        "equity": 102690.0,
+        "balance": 102690.0
+      },
+      {
+        "t": "2023-01-29",
+        "equity": 102690.0,
+        "balance": 102690.0
+      },
+      {
+        "t": "2023-01-30",
+        "equity": 101890.0,
+        "balance": 101890.0
+      },
+      {
+        "t": "2023-01-31",
+        "equity": 101090.0,
+        "balance": 101090.0
+      },
+      {
+        "t": "2023-02-01",
+        "equity": 100290.0,
+        "balance": 100290.0
+      },
+      {
+        "t": "2023-02-02",
+        "equity": 101490.0,
+        "balance": 101490.0
+      },
+      {
+        "t": "2023-02-03",
+        "equity": 100690.0,
+        "balance": 100690.0
+      },
+      {
+        "t": "2023-02-05",
+        "equity": 100690.0,
+        "balance": 100690.0
+      },
+      {
+        "t": "2023-02-06",
+        "equity": 99890.0,
+        "balance": 99890.0
+      },
+      {
+        "t": "2023-02-07",
+        "equity": 99090.0,
+        "balance": 99090.0
+      },
+      {
+        "t": "2023-02-08",
+        "equity": 98290.0,
+        "balance": 98290.0
+      },
+      {
+        "t": "2023-02-09",
+        "equity": 97490.0,
+        "balance": 97490.0
+      },
+      {
+        "t": "2023-02-10",
+        "equity": 96690.0,
+        "balance": 96690.0
+      },
+      {
+        "t": "2023-02-12",
+        "equity": 96690.0,
+        "balance": 96690.0
+      },
+      {
+        "t": "2023-02-13",
+        "equity": 95890.0,
+        "balance": 95890.0
+      },
+      {
+        "t": "2023-02-14",
+        "equity": 97090.0,
+        "balance": 97090.0
+      },
+      {
+        "t": "2023-02-15",
+        "equity": 96290.0,
+        "balance": 96290.0
+      },
+      {
+        "t": "2023-02-16",
+        "equity": 97490.0,
+        "balance": 97490.0
+      },
+      {
+        "t": "2023-02-17",
+        "equity": 96690.0,
+        "balance": 96690.0
+      },
+      {
+        "t": "2023-02-19",
+        "equity": 96690.0,
+        "balance": 96690.0
+      },
+      {
+        "t": "2023-02-20",
+        "equity": 96990.0,
+        "balance": 96990.0
+      },
+      {
+        "t": "2023-02-21",
+        "equity": 98190.0,
+        "balance": 98190.0
+      },
+      {
+        "t": "2023-02-22",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-02-23",
+        "equity": 98590.0,
+        "balance": 98590.0
+      },
+      {
+        "t": "2023-02-24",
+        "equity": 97790.0,
+        "balance": 97790.0
+      },
+      {
+        "t": "2023-02-26",
+        "equity": 97790.0,
+        "balance": 97790.0
+      },
+      {
+        "t": "2023-02-27",
+        "equity": 96990.0,
+        "balance": 96990.0
+      },
+      {
+        "t": "2023-02-28",
+        "equity": 96190.0,
+        "balance": 96190.0
+      },
+      {
+        "t": "2023-03-01",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-03-02",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-03-03",
+        "equity": 97790.0,
+        "balance": 97790.0
+      },
+      {
+        "t": "2023-03-05",
+        "equity": 97790.0,
+        "balance": 97790.0
+      },
+      {
+        "t": "2023-03-06",
+        "equity": 98990.0,
+        "balance": 98990.0
+      },
+      {
+        "t": "2023-03-07",
+        "equity": 98190.0,
+        "balance": 98190.0
+      },
+      {
+        "t": "2023-03-08",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-03-09",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-03-10",
+        "equity": 95790.0,
+        "balance": 95790.0
+      },
+      {
+        "t": "2023-03-12",
+        "equity": 95790.0,
+        "balance": 95790.0
+      },
+      {
+        "t": "2023-03-13",
+        "equity": 96990.0,
+        "balance": 96990.0
+      },
+      {
+        "t": "2023-03-14",
+        "equity": 98190.0,
+        "balance": 98190.0
+      },
+      {
+        "t": "2023-03-15",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-03-16",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-03-17",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-03-19",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-03-20",
+        "equity": 97790.0,
+        "balance": 97790.0
+      },
+      {
+        "t": "2023-03-21",
+        "equity": 96990.0,
+        "balance": 96990.0
+      },
+      {
+        "t": "2023-03-22",
+        "equity": 98190.0,
+        "balance": 98190.0
+      },
+      {
+        "t": "2023-03-23",
+        "equity": 99390.0,
+        "balance": 99390.0
+      },
+      {
+        "t": "2023-03-24",
+        "equity": 98590.0,
+        "balance": 98590.0
+      },
+      {
+        "t": "2023-03-26",
+        "equity": 98590.0,
+        "balance": 98590.0
+      },
+      {
+        "t": "2023-03-27",
+        "equity": 97790.0,
+        "balance": 97790.0
+      },
+      {
+        "t": "2023-03-28",
+        "equity": 96990.0,
+        "balance": 96990.0
+      },
+      {
+        "t": "2023-03-29",
+        "equity": 96190.0,
+        "balance": 96190.0
+      },
+      {
+        "t": "2023-03-30",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-03-31",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-04-02",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-04-03",
+        "equity": 95790.0,
+        "balance": 95790.0
+      },
+      {
+        "t": "2023-04-04",
+        "equity": 94990.0,
+        "balance": 94990.0
+      },
+      {
+        "t": "2023-04-05",
+        "equity": 96190.0,
+        "balance": 96190.0
+      },
+      {
+        "t": "2023-04-06",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-04-07",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-04-09",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-04-10",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-04-11",
+        "equity": 95790.0,
+        "balance": 95790.0
+      },
+      {
+        "t": "2023-04-12",
+        "equity": 94990.0,
+        "balance": 94990.0
+      },
+      {
+        "t": "2023-04-13",
+        "equity": 96190.0,
+        "balance": 96190.0
+      },
+      {
+        "t": "2023-04-14",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-04-16",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-04-17",
+        "equity": 94590.0,
+        "balance": 94590.0
+      },
+      {
+        "t": "2023-04-18",
+        "equity": 93790.0,
+        "balance": 93790.0
+      },
+      {
+        "t": "2023-04-19",
+        "equity": 94990.0,
+        "balance": 94990.0
+      },
+      {
+        "t": "2023-04-20",
+        "equity": 96190.0,
+        "balance": 96190.0
+      },
+      {
+        "t": "2023-04-21",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-04-23",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-04-24",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-04-25",
+        "equity": 97790.0,
+        "balance": 97790.0
+      },
+      {
+        "t": "2023-04-26",
+        "equity": 96990.0,
+        "balance": 96990.0
+      },
+      {
+        "t": "2023-04-27",
+        "equity": 98190.0,
+        "balance": 98190.0
+      },
+      {
+        "t": "2023-04-28",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-04-30",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-05-01",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-05-02",
+        "equity": 97790.0,
+        "balance": 97790.0
+      },
+      {
+        "t": "2023-05-03",
+        "equity": 96990.0,
+        "balance": 96990.0
+      },
+      {
+        "t": "2023-05-04",
+        "equity": 96190.0,
+        "balance": 96190.0
+      },
+      {
+        "t": "2023-05-05",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-05-07",
+        "equity": 97390.0,
+        "balance": 97390.0
+      },
+      {
+        "t": "2023-05-08",
+        "equity": 96590.0,
+        "balance": 96590.0
+      },
+      {
+        "t": "2023-05-09",
+        "equity": 95790.0,
+        "balance": 95790.0
+      },
+      {
+        "t": "2023-05-10",
+        "equity": 94990.0,
+        "balance": 94990.0
+      },
+      {
+        "t": "2023-05-11",
+        "equity": 94190.0,
+        "balance": 94190.0
+      },
+      {
+        "t": "2023-05-12",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-05-14",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-05-15",
+        "equity": 94590.0,
+        "balance": 94590.0
+      },
+      {
+        "t": "2023-05-16",
+        "equity": 93790.0,
+        "balance": 93790.0
+      },
+      {
+        "t": "2023-05-17",
+        "equity": 92990.0,
+        "balance": 92990.0
+      },
+      {
+        "t": "2023-05-18",
+        "equity": 94190.0,
+        "balance": 94190.0
+      },
+      {
+        "t": "2023-05-19",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-05-21",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-05-22",
+        "equity": 94590.0,
+        "balance": 94590.0
+      },
+      {
+        "t": "2023-05-23",
+        "equity": 93790.0,
+        "balance": 93790.0
+      },
+      {
+        "t": "2023-05-24",
+        "equity": 92990.0,
+        "balance": 92990.0
+      },
+      {
+        "t": "2023-05-25",
+        "equity": 92190.0,
+        "balance": 92190.0
+      },
+      {
+        "t": "2023-05-26",
+        "equity": 93390.0,
+        "balance": 93390.0
+      },
+      {
+        "t": "2023-05-28",
+        "equity": 93390.0,
+        "balance": 93390.0
+      },
+      {
+        "t": "2023-05-29",
+        "equity": 93790.0,
+        "balance": 93790.0
+      },
+      {
+        "t": "2023-05-30",
+        "equity": 92990.0,
+        "balance": 92990.0
+      },
+      {
+        "t": "2023-05-31",
+        "equity": 92190.0,
+        "balance": 92190.0
+      },
+      {
+        "t": "2023-06-01",
+        "equity": 91390.0,
+        "balance": 91390.0
+      },
+      {
+        "t": "2023-06-02",
+        "equity": 92590.0,
+        "balance": 92590.0
+      },
+      {
+        "t": "2023-06-04",
+        "equity": 92590.0,
+        "balance": 92590.0
+      },
+      {
+        "t": "2023-06-05",
+        "equity": 91790.0,
+        "balance": 91790.0
+      },
+      {
+        "t": "2023-06-06",
+        "equity": 90990.0,
+        "balance": 90990.0
+      },
+      {
+        "t": "2023-06-07",
+        "equity": 92190.0,
+        "balance": 92190.0
+      },
+      {
+        "t": "2023-06-08",
+        "equity": 93390.0,
+        "balance": 93390.0
+      },
+      {
+        "t": "2023-06-09",
+        "equity": 92590.0,
+        "balance": 92590.0
+      },
+      {
+        "t": "2023-06-11",
+        "equity": 92590.0,
+        "balance": 92590.0
+      },
+      {
+        "t": "2023-06-12",
+        "equity": 91790.0,
+        "balance": 91790.0
+      },
+      {
+        "t": "2023-06-13",
+        "equity": 92990.0,
+        "balance": 92990.0
+      },
+      {
+        "t": "2023-06-14",
+        "equity": 94190.0,
+        "balance": 94190.0
+      },
+      {
+        "t": "2023-06-15",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-06-16",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-06-18",
+        "equity": 95390.0,
+        "balance": 95390.0
+      },
+      {
+        "t": "2023-06-19",
+        "equity": 95125.0,
+        "balance": 95125.0
+      },
+      {
+        "t": "2023-06-20",
+        "equity": 94325.0,
+        "balance": 94325.0
+      },
+      {
+        "t": "2023-06-21",
+        "equity": 95525.0,
+        "balance": 95525.0
+      },
+      {
+        "t": "2023-06-22",
+        "equity": 96725.0,
+        "balance": 96725.0
+      },
+      {
+        "t": "2023-06-23",
+        "equity": 95925.0,
+        "balance": 95925.0
+      },
+      {
+        "t": "2023-06-25",
+        "equity": 95925.0,
+        "balance": 95925.0
+      },
+      {
+        "t": "2023-06-26",
+        "equity": 97125.0,
+        "balance": 97125.0
+      },
+      {
+        "t": "2023-06-27",
+        "equity": 98325.0,
+        "balance": 98325.0
+      },
+      {
+        "t": "2023-06-28",
+        "equity": 99525.0,
+        "balance": 99525.0
+      },
+      {
+        "t": "2023-06-29",
+        "equity": 98725.0,
+        "balance": 98725.0
+      },
+      {
+        "t": "2023-06-30",
+        "equity": 99925.0,
+        "balance": 99925.0
+      }
+    ],
+    "trades": [
+      {
+        "open_time": "2023-01-03T14:50:00",
+        "close_time": "2023-01-03T14:55:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 11070.0,
+        "close_price": 11010.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 5.0
+      },
+      {
+        "open_time": "2023-01-04T15:05:00",
+        "close_time": "2023-01-04T15:45:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 10915.5,
+        "close_price": 10955.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 40.0
+      },
+      {
+        "open_time": "2023-01-06T14:45:00",
+        "close_time": "2023-01-06T14:53:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 10786.25,
+        "close_price": 10826.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 8.0
+      },
+      {
+        "open_time": "2023-01-09T14:50:00",
+        "close_time": "2023-01-09T15:35:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11276.25,
+        "close_price": 11336.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 45.0
+      },
+      {
+        "open_time": "2023-01-10T15:15:00",
+        "close_time": "2023-01-10T15:29:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11256.25,
+        "close_price": 11216.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 14.0
+      },
+      {
+        "open_time": "2023-01-11T15:10:00",
+        "close_time": "2023-01-11T15:56:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11359.25,
+        "close_price": 11319.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 46.0
+      },
+      {
+        "open_time": "2023-01-12T14:45:00",
+        "close_time": "2023-01-12T15:01:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 11357.5,
+        "close_price": 11397.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 16.0
+      },
+      {
+        "open_time": "2023-01-13T15:05:00",
+        "close_time": "2023-01-13T15:46:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11472.25,
+        "close_price": 11532.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 41.0
+      },
+      {
+        "open_time": "2023-01-16T15:15:00",
+        "close_time": "2023-01-16T23:00:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 11584.5,
+        "close_price": 11570.0,
+        "profit": 290.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 290.0,
+        "reason": "FORCE_CLOSE",
+        "r_multiple": null,
+        "duration_minutes": 465.0
+      },
+      {
+        "open_time": "2023-01-17T15:05:00",
+        "close_time": "2023-01-17T15:40:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11663.25,
+        "close_price": 11623.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 35.0
+      },
+      {
+        "open_time": "2023-01-18T15:05:00",
+        "close_time": "2023-01-18T15:18:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11739.0,
+        "close_price": 11699.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 13.0
+      },
+      {
+        "open_time": "2023-01-19T14:45:00",
+        "close_time": "2023-01-19T15:56:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 11387.0,
+        "close_price": 11327.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 71.0
+      },
+      {
+        "open_time": "2023-01-20T14:55:00",
+        "close_time": "2023-01-20T16:12:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11455.5,
+        "close_price": 11515.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 77.0
+      },
+      {
+        "open_time": "2023-01-23T14:50:00",
+        "close_time": "2023-01-23T15:22:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11782.5,
+        "close_price": 11842.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 32.0
+      },
+      {
+        "open_time": "2023-01-24T14:50:00",
+        "close_time": "2023-01-24T15:00:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11915.5,
+        "close_price": 11875.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 10.0
+      },
+      {
+        "open_time": "2023-01-25T14:55:00",
+        "close_time": "2023-01-25T16:12:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 11651.25,
+        "close_price": 11691.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 77.0
+      },
+      {
+        "open_time": "2023-01-26T14:45:00",
+        "close_time": "2023-01-26T14:56:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12013.25,
+        "close_price": 11953.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 11.0
+      },
+      {
+        "open_time": "2023-01-27T14:50:00",
+        "close_time": "2023-01-27T15:10:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12130.0,
+        "close_price": 12190.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 20.0
+      },
+      {
+        "open_time": "2023-01-30T14:50:00",
+        "close_time": "2023-01-30T14:54:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12119.25,
+        "close_price": 12079.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 4.0
+      },
+      {
+        "open_time": "2023-01-31T14:50:00",
+        "close_time": "2023-01-31T14:59:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12041.25,
+        "close_price": 12001.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 9.0
+      },
+      {
+        "open_time": "2023-02-01T15:55:00",
+        "close_time": "2023-02-01T16:34:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12100.0,
+        "close_price": 12140.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 39.0
+      },
+      {
+        "open_time": "2023-02-02T15:35:00",
+        "close_time": "2023-02-02T18:02:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12790.5,
+        "close_price": 12850.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 147.0
+      },
+      {
+        "open_time": "2023-02-03T14:50:00",
+        "close_time": "2023-02-03T15:00:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12726.75,
+        "close_price": 12686.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 10.0
+      },
+      {
+        "open_time": "2023-02-06T15:05:00",
+        "close_time": "2023-02-06T15:15:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12571.5,
+        "close_price": 12531.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 10.0
+      },
+      {
+        "open_time": "2023-02-07T15:10:00",
+        "close_time": "2023-02-07T15:20:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12484.75,
+        "close_price": 12524.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 10.0
+      },
+      {
+        "open_time": "2023-02-08T14:55:00",
+        "close_time": "2023-02-08T15:16:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12681.0,
+        "close_price": 12721.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 21.0
+      },
+      {
+        "open_time": "2023-02-09T15:30:00",
+        "close_time": "2023-02-09T15:50:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12620.0,
+        "close_price": 12660.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 20.0
+      },
+      {
+        "open_time": "2023-02-10T15:05:00",
+        "close_time": "2023-02-10T15:10:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12305.75,
+        "close_price": 12345.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 5.0
+      },
+      {
+        "open_time": "2023-02-13T15:00:00",
+        "close_time": "2023-02-13T15:12:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12461.0,
+        "close_price": 12421.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 12.0
+      },
+      {
+        "open_time": "2023-02-14T14:50:00",
+        "close_time": "2023-02-14T15:00:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12542.5,
+        "close_price": 12602.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 10.0
+      },
+      {
+        "open_time": "2023-02-15T14:50:00",
+        "close_time": "2023-02-15T14:53:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12627.75,
+        "close_price": 12587.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 3.0
+      },
+      {
+        "open_time": "2023-02-16T14:55:00",
+        "close_time": "2023-02-16T15:38:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12574.5,
+        "close_price": 12634.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 43.0
+      },
+      {
+        "open_time": "2023-02-17T14:50:00",
+        "close_time": "2023-02-17T15:03:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12317.5,
+        "close_price": 12357.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 13.0
+      },
+      {
+        "open_time": "2023-02-20T15:05:00",
+        "close_time": "2023-02-20T23:00:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12384.25,
+        "close_price": 12369.25,
+        "profit": 300.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 300.0,
+        "reason": "FORCE_CLOSE",
+        "r_multiple": null,
+        "duration_minutes": 475.0
+      },
+      {
+        "open_time": "2023-02-21T15:10:00",
+        "close_time": "2023-02-21T16:29:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12217.5,
+        "close_price": 12157.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 79.0
+      },
+      {
+        "open_time": "2023-02-22T14:50:00",
+        "close_time": "2023-02-22T14:57:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12165.5,
+        "close_price": 12125.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 7.0
+      },
+      {
+        "open_time": "2023-02-23T15:10:00",
+        "close_time": "2023-02-23T15:48:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12188.25,
+        "close_price": 12128.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 38.0
+      },
+      {
+        "open_time": "2023-02-24T14:50:00",
+        "close_time": "2023-02-24T16:50:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 11968.5,
+        "close_price": 12008.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 120.0
+      },
+      {
+        "open_time": "2023-02-27T15:00:00",
+        "close_time": "2023-02-27T15:37:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12147.25,
+        "close_price": 12107.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 37.0
+      },
+      {
+        "open_time": "2023-02-28T15:05:00",
+        "close_time": "2023-02-28T15:29:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12113.5,
+        "close_price": 12073.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 24.0
+      },
+      {
+        "open_time": "2023-03-01T14:50:00",
+        "close_time": "2023-03-01T15:00:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12074.75,
+        "close_price": 12034.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 10.0
+      },
+      {
+        "open_time": "2023-03-02T14:55:00",
+        "close_time": "2023-03-02T18:36:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11899.75,
+        "close_price": 11959.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 221.0
+      },
+      {
+        "open_time": "2023-03-03T14:50:00",
+        "close_time": "2023-03-03T15:32:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12166.5,
+        "close_price": 12226.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 42.0
+      },
+      {
+        "open_time": "2023-03-06T15:15:00",
+        "close_time": "2023-03-06T15:44:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12408.5,
+        "close_price": 12468.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 29.0
+      },
+      {
+        "open_time": "2023-03-07T15:05:00",
+        "close_time": "2023-03-07T15:33:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12229.75,
+        "close_price": 12269.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 28.0
+      },
+      {
+        "open_time": "2023-03-08T14:45:00",
+        "close_time": "2023-03-08T15:11:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12157.75,
+        "close_price": 12197.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 26.0
+      },
+      {
+        "open_time": "2023-03-09T14:50:00",
+        "close_time": "2023-03-09T16:29:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12321.5,
+        "close_price": 12281.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 99.0
+      },
+      {
+        "open_time": "2023-03-10T14:50:00",
+        "close_time": "2023-03-10T14:58:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 11886.5,
+        "close_price": 11926.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 8.0
+      },
+      {
+        "open_time": "2023-03-13T13:50:00",
+        "close_time": "2023-03-13T13:57:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 11849.25,
+        "close_price": 11909.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 7.0
+      },
+      {
+        "open_time": "2023-03-14T14:25:00",
+        "close_time": "2023-03-14T15:40:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12162.75,
+        "close_price": 12222.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 75.0
+      },
+      {
+        "open_time": "2023-03-15T14:35:00",
+        "close_time": "2023-03-15T14:36:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12049.25,
+        "close_price": 12089.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 1.0
+      },
+      {
+        "open_time": "2023-03-16T14:00:00",
+        "close_time": "2023-03-16T14:06:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12289.25,
+        "close_price": 12249.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 6.0
+      },
+      {
+        "open_time": "2023-03-20T14:50:00",
+        "close_time": "2023-03-20T15:30:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12634.75,
+        "close_price": 12694.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 40.0
+      },
+      {
+        "open_time": "2023-03-21T14:20:00",
+        "close_time": "2023-03-21T17:30:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12772.25,
+        "close_price": 12812.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 190.0
+      },
+      {
+        "open_time": "2023-03-22T13:55:00",
+        "close_time": "2023-03-22T15:40:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12884.75,
+        "close_price": 12944.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 105.0
+      },
+      {
+        "open_time": "2023-03-23T14:05:00",
+        "close_time": "2023-03-23T14:27:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12894.0,
+        "close_price": 12954.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 22.0
+      },
+      {
+        "open_time": "2023-03-24T15:15:00",
+        "close_time": "2023-03-24T15:45:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12739.25,
+        "close_price": 12779.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 30.0
+      },
+      {
+        "open_time": "2023-03-27T13:45:00",
+        "close_time": "2023-03-27T14:17:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12935.75,
+        "close_price": 12895.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 32.0
+      },
+      {
+        "open_time": "2023-03-28T14:35:00",
+        "close_time": "2023-03-28T15:06:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12651.0,
+        "close_price": 12691.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 31.0
+      },
+      {
+        "open_time": "2023-03-29T14:05:00",
+        "close_time": "2023-03-29T14:25:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12928.25,
+        "close_price": 12888.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 20.0
+      },
+      {
+        "open_time": "2023-03-30T14:30:00",
+        "close_time": "2023-03-30T16:22:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13093.5,
+        "close_price": 13053.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 112.0
+      },
+      {
+        "open_time": "2023-03-31T13:50:00",
+        "close_time": "2023-03-31T15:52:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13148.25,
+        "close_price": 13208.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 122.0
+      },
+      {
+        "open_time": "2023-04-03T13:50:00",
+        "close_time": "2023-04-03T13:59:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13260.25,
+        "close_price": 13220.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 9.0
+      },
+      {
+        "open_time": "2023-04-04T13:45:00",
+        "close_time": "2023-04-04T13:54:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13238.75,
+        "close_price": 13278.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 9.0
+      },
+      {
+        "open_time": "2023-04-05T13:50:00",
+        "close_time": "2023-04-05T14:42:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13126.0,
+        "close_price": 13066.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 52.0
+      },
+      {
+        "open_time": "2023-04-06T14:10:00",
+        "close_time": "2023-04-06T15:36:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13026.25,
+        "close_price": 13086.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 86.0
+      },
+      {
+        "open_time": "2023-04-10T13:50:00",
+        "close_time": "2023-04-10T14:36:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12983.25,
+        "close_price": 13023.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 46.0
+      },
+      {
+        "open_time": "2023-04-11T14:15:00",
+        "close_time": "2023-04-11T18:00:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13084.5,
+        "close_price": 13124.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 225.0
+      },
+      {
+        "open_time": "2023-04-12T13:50:00",
+        "close_time": "2023-04-12T14:08:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13066.0,
+        "close_price": 13106.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 18.0
+      },
+      {
+        "open_time": "2023-04-13T14:10:00",
+        "close_time": "2023-04-13T16:22:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13096.0,
+        "close_price": 13156.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 132.0
+      },
+      {
+        "open_time": "2023-04-14T13:45:00",
+        "close_time": "2023-04-14T14:09:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13211.25,
+        "close_price": 13171.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 24.0
+      },
+      {
+        "open_time": "2023-04-17T14:40:00",
+        "close_time": "2023-04-17T19:26:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13130.5,
+        "close_price": 13170.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 286.0
+      },
+      {
+        "open_time": "2023-04-18T13:50:00",
+        "close_time": "2023-04-18T13:58:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13294.0,
+        "close_price": 13254.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 8.0
+      },
+      {
+        "open_time": "2023-04-19T14:40:00",
+        "close_time": "2023-04-19T16:16:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13135.75,
+        "close_price": 13195.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 96.0
+      },
+      {
+        "open_time": "2023-04-20T13:45:00",
+        "close_time": "2023-04-20T16:36:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13109.75,
+        "close_price": 13169.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 171.0
+      },
+      {
+        "open_time": "2023-04-21T13:55:00",
+        "close_time": "2023-04-21T14:20:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13022.75,
+        "close_price": 13062.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 25.0
+      },
+      {
+        "open_time": "2023-04-24T14:40:00",
+        "close_time": "2023-04-24T15:54:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13031.0,
+        "close_price": 12971.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 74.0
+      },
+      {
+        "open_time": "2023-04-25T13:50:00",
+        "close_time": "2023-04-25T15:56:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 12978.5,
+        "close_price": 12918.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 126.0
+      },
+      {
+        "open_time": "2023-04-26T14:00:00",
+        "close_time": "2023-04-26T14:18:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 12960.75,
+        "close_price": 12920.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 18.0
+      },
+      {
+        "open_time": "2023-04-27T14:10:00",
+        "close_time": "2023-04-27T14:41:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13053.5,
+        "close_price": 13113.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 31.0
+      },
+      {
+        "open_time": "2023-04-28T14:15:00",
+        "close_time": "2023-04-28T14:56:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13265.5,
+        "close_price": 13225.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 41.0
+      },
+      {
+        "open_time": "2023-05-01T13:55:00",
+        "close_time": "2023-05-01T14:22:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13319.75,
+        "close_price": 13279.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 27.0
+      },
+      {
+        "open_time": "2023-05-02T14:10:00",
+        "close_time": "2023-05-02T14:22:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13265.0,
+        "close_price": 13205.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 12.0
+      },
+      {
+        "open_time": "2023-05-03T13:55:00",
+        "close_time": "2023-05-03T14:12:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13237.0,
+        "close_price": 13197.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 17.0
+      },
+      {
+        "open_time": "2023-05-04T13:45:00",
+        "close_time": "2023-05-04T15:08:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13038.5,
+        "close_price": 13078.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 83.0
+      },
+      {
+        "open_time": "2023-05-05T13:50:00",
+        "close_time": "2023-05-05T14:16:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13177.5,
+        "close_price": 13237.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 26.0
+      },
+      {
+        "open_time": "2023-05-08T13:55:00",
+        "close_time": "2023-05-08T15:09:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13261.75,
+        "close_price": 13301.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 74.0
+      },
+      {
+        "open_time": "2023-05-09T14:00:00",
+        "close_time": "2023-05-09T15:12:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13310.0,
+        "close_price": 13270.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 72.0
+      },
+      {
+        "open_time": "2023-05-10T14:10:00",
+        "close_time": "2023-05-10T14:19:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13423.75,
+        "close_price": 13383.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 9.0
+      },
+      {
+        "open_time": "2023-05-11T14:35:00",
+        "close_time": "2023-05-11T14:58:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13376.75,
+        "close_price": 13416.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 23.0
+      },
+      {
+        "open_time": "2023-05-12T13:50:00",
+        "close_time": "2023-05-12T14:37:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13443.75,
+        "close_price": 13383.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 47.0
+      },
+      {
+        "open_time": "2023-05-15T13:55:00",
+        "close_time": "2023-05-15T15:19:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13388.25,
+        "close_price": 13428.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 84.0
+      },
+      {
+        "open_time": "2023-05-16T13:50:00",
+        "close_time": "2023-05-16T14:10:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13504.0,
+        "close_price": 13464.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 20.0
+      },
+      {
+        "open_time": "2023-05-17T13:50:00",
+        "close_time": "2023-05-17T15:17:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13505.75,
+        "close_price": 13545.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 87.0
+      },
+      {
+        "open_time": "2023-05-18T14:00:00",
+        "close_time": "2023-05-18T14:28:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13712.5,
+        "close_price": 13772.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 28.0
+      },
+      {
+        "open_time": "2023-05-19T13:50:00",
+        "close_time": "2023-05-19T15:38:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13887.75,
+        "close_price": 13827.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 108.0
+      },
+      {
+        "open_time": "2023-05-22T13:50:00",
+        "close_time": "2023-05-22T14:08:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13927.5,
+        "close_price": 13887.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 18.0
+      },
+      {
+        "open_time": "2023-05-23T13:55:00",
+        "close_time": "2023-05-23T16:30:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 13870.75,
+        "close_price": 13830.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 155.0
+      },
+      {
+        "open_time": "2023-05-24T14:05:00",
+        "close_time": "2023-05-24T19:19:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13617.25,
+        "close_price": 13657.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 314.0
+      },
+      {
+        "open_time": "2023-05-25T14:25:00",
+        "close_time": "2023-05-25T14:38:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 13857.25,
+        "close_price": 13897.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 13.0
+      },
+      {
+        "open_time": "2023-05-26T13:50:00",
+        "close_time": "2023-05-26T14:15:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14096.0,
+        "close_price": 14156.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 25.0
+      },
+      {
+        "open_time": "2023-05-29T14:25:00",
+        "close_time": "2023-05-29T22:00:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14379.5,
+        "close_price": 14399.5,
+        "profit": 400.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 400.0,
+        "reason": "FORCE_CLOSE",
+        "r_multiple": null,
+        "duration_minutes": 455.0
+      },
+      {
+        "open_time": "2023-05-30T13:55:00",
+        "close_time": "2023-05-30T15:40:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 14439.75,
+        "close_price": 14479.75,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 105.0
+      },
+      {
+        "open_time": "2023-05-31T13:50:00",
+        "close_time": "2023-05-31T14:08:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14395.5,
+        "close_price": 14355.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 18.0
+      },
+      {
+        "open_time": "2023-06-01T14:05:00",
+        "close_time": "2023-06-01T14:21:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14323.25,
+        "close_price": 14283.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 16.0
+      },
+      {
+        "open_time": "2023-06-02T13:55:00",
+        "close_time": "2023-06-02T13:59:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 14537.75,
+        "close_price": 14477.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 4.0
+      },
+      {
+        "open_time": "2023-06-05T14:55:00",
+        "close_time": "2023-06-05T17:52:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14657.0,
+        "close_price": 14617.0,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 177.0
+      },
+      {
+        "open_time": "2023-06-06T14:25:00",
+        "close_time": "2023-06-06T16:57:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14578.25,
+        "close_price": 14538.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 152.0
+      },
+      {
+        "open_time": "2023-06-07T14:20:00",
+        "close_time": "2023-06-07T14:35:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 14581.5,
+        "close_price": 14521.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 15.0
+      },
+      {
+        "open_time": "2023-06-08T14:15:00",
+        "close_time": "2023-06-08T15:02:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14406.5,
+        "close_price": 14466.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 47.0
+      },
+      {
+        "open_time": "2023-06-09T13:50:00",
+        "close_time": "2023-06-09T14:43:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14634.5,
+        "close_price": 14594.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 53.0
+      },
+      {
+        "open_time": "2023-06-12T14:10:00",
+        "close_time": "2023-06-12T14:46:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 14599.5,
+        "close_price": 14639.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 36.0
+      },
+      {
+        "open_time": "2023-06-13T13:50:00",
+        "close_time": "2023-06-13T14:11:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 14859.5,
+        "close_price": 14799.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 21.0
+      },
+      {
+        "open_time": "2023-06-14T13:50:00",
+        "close_time": "2023-06-14T14:40:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14932.0,
+        "close_price": 14992.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 50.0
+      },
+      {
+        "open_time": "2023-06-15T13:45:00",
+        "close_time": "2023-06-15T14:08:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 15000.5,
+        "close_price": 15060.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 23.0
+      },
+      {
+        "open_time": "2023-06-19T14:15:00",
+        "close_time": "2023-06-19T22:00:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 15231.25,
+        "close_price": 15244.5,
+        "profit": -265.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -265.0,
+        "reason": "FORCE_CLOSE",
+        "r_multiple": null,
+        "duration_minutes": 465.0
+      },
+      {
+        "open_time": "2023-06-20T13:50:00",
+        "close_time": "2023-06-20T13:54:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 15297.5,
+        "close_price": 15257.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 4.0
+      },
+      {
+        "open_time": "2023-06-21T13:50:00",
+        "close_time": "2023-06-21T14:01:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 15157.0,
+        "close_price": 15097.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 11.0
+      },
+      {
+        "open_time": "2023-06-22T13:45:00",
+        "close_time": "2023-06-22T14:11:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 15048.25,
+        "close_price": 15108.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 26.0
+      },
+      {
+        "open_time": "2023-06-23T13:50:00",
+        "close_time": "2023-06-23T13:59:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 14992.5,
+        "close_price": 15032.5,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 9.0
+      },
+      {
+        "open_time": "2023-06-26T13:50:00",
+        "close_time": "2023-06-26T14:06:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 15089.75,
+        "close_price": 15149.75,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 16.0
+      },
+      {
+        "open_time": "2023-06-27T15:30:00",
+        "close_time": "2023-06-27T16:41:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 14982.5,
+        "close_price": 15042.5,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 71.0
+      },
+      {
+        "open_time": "2023-06-28T14:20:00",
+        "close_time": "2023-06-28T14:35:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 15114.25,
+        "close_price": 15174.25,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 15.0
+      },
+      {
+        "open_time": "2023-06-29T14:10:00",
+        "close_time": "2023-06-29T14:22:00",
+        "direction": "SHORT",
+        "volume": 1.0,
+        "open_price": 15059.25,
+        "close_price": 15099.25,
+        "profit": -800.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": -800.0,
+        "reason": "SL",
+        "r_multiple": null,
+        "duration_minutes": 12.0
+      },
+      {
+        "open_time": "2023-06-30T13:45:00",
+        "close_time": "2023-06-30T14:19:00",
+        "direction": "LONG",
+        "volume": 1.0,
+        "open_price": 15299.0,
+        "close_price": 15359.0,
+        "profit": 1200.0,
+        "swap": 0.0,
+        "commission": -0.0,
+        "net_profit": 1200.0,
+        "reason": "TP",
+        "r_multiple": null,
+        "duration_minutes": 34.0
+      }
+    ],
+    "time_analysis": {
+      "monthly": [
+        {
+          "period": "2023-01",
+          "net_profit": 1090.0
+        },
+        {
+          "period": "2023-02",
+          "net_profit": -4900.0
+        },
+        {
+          "period": "2023-03",
+          "net_profit": 400.0
+        },
+        {
+          "period": "2023-04",
+          "net_profit": 800.0
+        },
+        {
+          "period": "2023-05",
+          "net_profit": -5200.0
+        },
+        {
+          "period": "2023-06",
+          "net_profit": 7735.0
+        }
+      ],
+      "yearly": [
+        {
+          "period": "2023",
+          "net_profit": -75.0
+        }
+      ],
+      "best_month": {
+        "period": "2023-06",
+        "net_profit": 7735.0
+      },
+      "worst_month": {
+        "period": "2023-05",
+        "net_profit": -5200.0
+      }
+    },
+    "same_bar_conflicts": 0,
+    "bars_processed": 175139
+  }
+}

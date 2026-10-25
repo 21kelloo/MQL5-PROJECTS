@@ -1,0 +1,1544 @@
+/*
+    Previous Daily High/Low Breakout
+    --------------------------------
+    Baseline strategy:
+        Previous completed NT8 trading session High = PDH
+        Previous completed NT8 trading session Low  = PDL
+
+        PDH -> Buy Stop -> Long
+        PDL -> Sell Stop -> Short
+
+    No indicators.
+    No trailing stop.
+    No breakeven.
+    No partial exits.
+    No dynamic stop movement.
+
+    IMPORTANT:
+    PDH/PDL are obtained using Bars.GetDayBar(1), which represents
+    the previous COMPLETED trading day/session according to the
+    Trading Hours template selected for the instrument.
+
+    The strategy uses the Unmanaged order approach because we need
+    independent simultaneous working stop-entry orders on both sides.
+*/
+
+using System;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Windows.Media;
+using NinjaTrader.Cbi;
+using NinjaTrader.NinjaScript;
+using NinjaTrader.NinjaScript.DrawingTools;
+
+namespace NinjaTrader.NinjaScript.Strategies
+{
+    public enum PDHPLTradeDirection
+    {
+        Both,
+        LongOnly,
+        ShortOnly
+    }
+
+    public enum PDHPLTakeProfitMode
+    {
+        RiskReward,
+        FixedPoints
+    }
+
+    public enum PDHPLOppositeOrderBehavior
+    {
+        CancelOpposite,
+        KeepOpposite
+    }
+
+    public class PreviousDailyHighLowBreakout : Strategy
+    {
+        private const string LongEntryName = "PDH_Long";
+        private const string ShortEntryName = "PDL_Short";
+
+        private const string LongStopName = "LongStop";
+        private const string LongTargetName = "LongTarget";
+
+        private const string ShortStopName = "ShortStop";
+        private const string ShortTargetName = "ShortTarget";
+
+        private const string SessionExitLongName = "SessionExitLong";
+        private const string SessionExitShortName = "SessionExitShort";
+
+        private Order longEntryOrder;
+        private Order shortEntryOrder;
+
+        private Order longStopOrder;
+        private Order longTargetOrder;
+
+        private Order shortStopOrder;
+        private Order shortTargetOrder;
+
+        private double pdh;
+        private double pdl;
+
+        private bool levelsReady;
+
+        private int tradesToday;
+
+        private DateTime previousTradingDay;
+
+        private bool sessionExitSubmitted;
+
+        private bool longEntryCounted;
+        private bool shortEntryCounted;
+
+        private int stopLossTicks;
+        private int takeProfitTicks;
+
+        protected override void OnStateChange()
+        {
+            if (State == State.SetDefaults)
+            {
+                Name = "Previous Daily High/Low Breakout";
+
+                Description =
+                    "Breakout of the previous completed NT8 trading session High/Low.";
+
+                Calculate = Calculate.OnEachTick;
+
+                /*
+                    IMPORTANT:
+
+                    We intentionally use Unmanaged order handling.
+
+                    This allows us to maintain:
+                        BUY STOP at PDH
+                        SELL STOP at PDL
+
+                    independently while flat.
+                */
+                IsUnmanaged = true;
+
+                IsExitOnSessionCloseStrategy = false;
+
+                IsInstantiatedOnEachOptimizationIteration = true;
+
+                BarsRequiredToTrade = 1;
+
+                // -----------------------------
+                // DEFAULT PARAMETERS
+                // -----------------------------
+
+                TradeDirection = PDHPLTradeDirection.Both;
+
+                /*
+                    This is an assumption for the baseline.
+
+                    It is NOT a conversion of the old CFD 1,000-point stop.
+
+                    StopLossPoints represents actual NQ/MNQ price points.
+
+                    Example:
+                        NQ TickSize = 0.25
+                        StopLossPoints = 50
+
+                        50 / 0.25 = 200 ticks
+                */
+                StopLossPoints = 50.0;
+
+                TakeProfitMode = PDHPLTakeProfitMode.RiskReward;
+
+                RiskReward = 2.0;
+
+                TakeProfitPoints = 100.0;
+
+                OppositeOrderBehavior =
+                    PDHPLOppositeOrderBehavior.CancelOpposite;
+
+                MaxTradesPerDay = 1;
+
+                Quantity = 1;
+
+                /*
+                    Default US cash-session window.
+
+                    Format:
+                        HHmmss
+
+                    09:30:00 = 93000
+                    16:00:00 = 160000
+
+                    These times use NT8's instrument/session time.
+                    No hard-coded timezone conversion is performed.
+                */
+                TradingStartTime = 93000;
+                TradingEndTime = 160000;
+
+                ExitAtSessionEnd = true;
+
+                /*
+                    Strategy Analyzer historical slippage assumption.
+                */
+                SlippageTicks = 1;
+
+                DebugMode = false;
+
+                /*
+                    NT8 has a built-in Slippage property used by
+                    historical strategy calculations.
+
+                    Copy our exposed optimizer parameter to it.
+                */
+                Slippage = SlippageTicks;
+            }
+            else if (State == State.DataLoaded)
+            {
+                /*
+                    Convert point distances to actual instrument ticks.
+
+                    This automatically adapts to NQ/MNQ TickSize.
+                */
+                stopLossTicks =
+                    PointsToTicks(StopLossPoints);
+
+                takeProfitTicks =
+                    PointsToTicks(GetTargetPoints());
+
+                pdh = double.NaN;
+                pdl = double.NaN;
+
+                levelsReady = false;
+
+                tradesToday = 0;
+
+                previousTradingDay = DateTime.MinValue;
+
+                sessionExitSubmitted = false;
+
+                longEntryCounted = false;
+                shortEntryCounted = false;
+
+                longEntryOrder = null;
+                shortEntryOrder = null;
+
+                longStopOrder = null;
+                longTargetOrder = null;
+
+                shortStopOrder = null;
+                shortTargetOrder = null;
+
+                if (DebugMode)
+                {
+                    DebugPrint(
+                        "STRATEGY LOADED"
+                        + " | Instrument=" + Instrument.FullName
+                        + " | TickSize=" + TickSize
+                        + " | PointValue="
+                        + Instrument.MasterInstrument.PointValue
+                        + " | Stop=" + StopLossPoints
+                        + " points / "
+                        + stopLossTicks + " ticks"
+                        + " | Target="
+                        + GetTargetPoints()
+                        + " points / "
+                        + takeProfitTicks + " ticks"
+                        + " | Quantity=" + Quantity
+                        + " | Slippage=" + SlippageTicks + " ticks");
+                }
+            }
+        }
+
+        protected override void OnBarUpdate()
+        {
+            if (BarsInProgress != 0)
+                return;
+
+            if (CurrentBar < BarsRequiredToTrade)
+                return;
+
+            /*
+                IMPORTANT DAILY RESET
+
+                Bars.IsFirstBarOfSession is determined by the
+                selected NT8 Trading Hours template.
+
+                This is therefore NOT:
+
+                    DateTime.Today.AddDays(-1)
+
+                Instead it follows the actual trading session.
+
+                This matters for:
+
+                    - weekends
+                    - holidays
+                    - overnight futures sessions
+                    - different Trading Hours templates
+            */
+            if (Bars.IsFirstBarOfSession)
+            {
+                StartNewTradingSession();
+            }
+
+            if (!levelsReady)
+                return;
+
+            /*
+                If our configurable trading window has ended,
+                cancel any NEW breakout orders.
+
+                Protective SL/TP orders are not affected here.
+            */
+            if (!IsWithinTradingWindow(Time[0]))
+            {
+                if (HasPassedTradingEnd(Time[0]))
+                {
+                    CancelPendingEntryOrders();
+                }
+
+                if (Bars.IsLastBarOfSession)
+                {
+                    HandleSessionEnd();
+                }
+
+                return;
+            }
+
+            /*
+                Actual NT8 Trading Hours session end.
+            */
+            if (Bars.IsLastBarOfSession)
+            {
+                HandleSessionEnd();
+                return;
+            }
+
+            /*
+                Never submit another entry while already in a position.
+            */
+            if (Position.MarketPosition != MarketPosition.Flat)
+                return;
+
+            /*
+                Maximum number of trades for this trading session.
+            */
+            if (tradesToday >= MaxTradesPerDay)
+                return;
+
+            SubmitMissingEntryOrders();
+        }
+
+        // =========================================================
+        // PREVIOUS TRADING DAY
+        // =========================================================
+
+        private void StartNewTradingSession()
+        {
+            /*
+                Cancel previous session's pending breakout orders.
+            */
+            CancelPendingEntryOrders();
+
+            /*
+                Safety cleanup for stale protective orders.
+            */
+            CancelProtectiveOrders();
+
+            tradesToday = 0;
+
+            sessionExitSubmitted = false;
+
+            levelsReady = false;
+
+            longEntryCounted = false;
+            shortEntryCounted = false;
+
+            /*
+                GetDayBar(1) returns the previous COMPLETED trading
+                day according to the configured NT8 Trading Hours.
+
+                We intentionally DO NOT write:
+
+                    Bar priorDay = Bars.GetDayBar(1);
+
+                The previous version contained that declaration and
+                caused the CS0246 compiler error visible in your screenshot.
+
+                We now directly access the returned object's properties.
+            */
+
+            if (Bars.GetDayBar(1) == null)
+            {
+                pdh = double.NaN;
+                pdl = double.NaN;
+
+                previousTradingDay = DateTime.MinValue;
+
+                DebugPrint(
+                    "No previous completed trading session available.");
+
+                return;
+            }
+
+            /*
+                Previous completed trading session HIGH.
+            */
+            pdh =
+                RoundToTickSize(
+                    Bars.GetDayBar(1).High);
+
+            /*
+                Previous completed trading session LOW.
+            */
+            pdl =
+                RoundToTickSize(
+                    Bars.GetDayBar(1).Low);
+
+            /*
+                Store the previous trading session date for
+                diagnostics/chart drawing.
+            */
+            previousTradingDay =
+                Bars.GetDayBar(1).Time.Date;
+
+            /*
+                Basic validation.
+            */
+            if (double.IsNaN(pdh)
+                || double.IsNaN(pdl)
+                || pdh <= pdl)
+            {
+                DebugPrint(
+                    "INVALID PREVIOUS SESSION LEVELS"
+                    + " | PDH=" + PriceText(pdh)
+                    + " | PDL=" + PriceText(pdl));
+
+                return;
+            }
+
+            levelsReady = true;
+
+            if (DebugMode)
+            {
+                double riskPerContract =
+                    stopLossTicks
+                    * TickSize
+                    * Instrument.MasterInstrument.PointValue;
+
+                double targetPerContract =
+                    takeProfitTicks
+                    * TickSize
+                    * Instrument.MasterInstrument.PointValue;
+
+                DebugPrint(
+                    "NEW TRADING SESSION"
+                    + " | Current="
+                    + Time[0].Date.ToShortDateString()
+                    + " | PreviousTradingDay="
+                    + previousTradingDay.ToShortDateString()
+                    + " | PDH=" + PriceText(pdh)
+                    + " | PDL=" + PriceText(pdl)
+                    + " | SL="
+                    + stopLossTicks + " ticks"
+                    + " | TP="
+                    + takeProfitTicks + " ticks"
+                    + " | ApproxRisk/Contract=$"
+                    + riskPerContract.ToString("0.00")
+                    + " | ApproxTarget/Contract=$"
+                    + targetPerContract.ToString("0.00"));
+            }
+
+            DrawPreviousDayLevels();
+        }
+
+        // =========================================================
+        // ENTRY ORDERS
+        // =========================================================
+
+        private void SubmitMissingEntryOrders()
+        {
+            bool allowLong =
+                TradeDirection == PDHPLTradeDirection.Both
+                || TradeDirection == PDHPLTradeDirection.LongOnly;
+
+            bool allowShort =
+                TradeDirection == PDHPLTradeDirection.Both
+                || TradeDirection == PDHPLTradeDirection.ShortOnly;
+
+            /*
+                LONG
+
+                Real BUY STOP MARKET at PDH.
+
+                We do NOT use:
+
+                    EnterLong()
+
+                and we do NOT use:
+
+                    if (Close[0] > PDH)
+                        EnterLong();
+
+                because that would change the strategy into a
+                market-entry breakout.
+            */
+            if (allowLong
+                && longEntryOrder == null
+                && IsValidLongStopPrice(pdh))
+            {
+                longEntryOrder =
+                    SubmitOrderUnmanaged(
+                        0,
+                        OrderAction.Buy,
+                        OrderType.StopMarket,
+                        Quantity,
+                        0,
+                        pdh,
+                        string.Empty,
+                        LongEntryName);
+
+                DebugPrint(
+                    "BUY STOP SUBMITTED"
+                    + " | Price=" + PriceText(pdh));
+            }
+
+            /*
+                SHORT
+
+                Real SELL STOP MARKET at PDL.
+            */
+            if (allowShort
+                && shortEntryOrder == null
+                && IsValidShortStopPrice(pdl))
+            {
+                shortEntryOrder =
+                    SubmitOrderUnmanaged(
+                        0,
+                        OrderAction.SellShort,
+                        OrderType.StopMarket,
+                        Quantity,
+                        0,
+                        pdl,
+                        string.Empty,
+                        ShortEntryName);
+
+                DebugPrint(
+                    "SELL STOP SUBMITTED"
+                    + " | Price=" + PriceText(pdl));
+            }
+        }
+
+        private bool IsValidLongStopPrice(double price)
+        {
+            if (double.IsNaN(price))
+                return false;
+
+            double ask = GetCurrentAsk();
+
+            double reference =
+                ask > 0
+                    ? ask
+                    : Close[0];
+
+            /*
+                A BUY STOP must be above the current market.
+
+                If price has already moved above PDH before we can
+                submit the stop, we DO NOT convert it into a market
+                entry.
+
+                The breakout is simply considered missed.
+            */
+            return price > reference;
+        }
+
+        private bool IsValidShortStopPrice(double price)
+        {
+            if (double.IsNaN(price))
+                return false;
+
+            double bid = GetCurrentBid();
+
+            double reference =
+                bid > 0
+                    ? bid
+                    : Close[0];
+
+            /*
+                A SELL STOP must be below the current market.
+
+                If PDL has already been broken, do not replace it
+                with a market order.
+            */
+            return price < reference;
+        }
+
+        // =========================================================
+        // EXECUTIONS
+        // =========================================================
+
+        protected override void OnExecutionUpdate(
+            Execution execution,
+            string executionId,
+            double price,
+            int quantity,
+            MarketPosition marketPosition,
+            string orderId,
+            DateTime time)
+        {
+            if (execution == null ||
+                execution.Order == null)
+                return;
+
+            Order order = execution.Order;
+
+            /*
+                LONG ENTRY
+            */
+            if (order.Name == LongEntryName)
+            {
+                /*
+                    Count the entry only once.
+
+                    This prevents multiple execution events from
+                    accidentally incrementing tradesToday more than once.
+                */
+                if (!longEntryCounted)
+                {
+                    tradesToday++;
+                    longEntryCounted = true;
+                }
+
+                DebugPrint(
+                    "LONG ENTRY FILLED"
+                    + " | Price="
+                    + PriceText(execution.Price)
+                    + " | Quantity="
+                    + execution.Quantity
+                    + " | TradesToday="
+                    + tradesToday);
+
+                /*
+                    SL and TP are calculated from the ACTUAL fill.
+
+                    Example:
+
+                        PDH = 25500.00
+                        actual fill = 25500.25
+                        SL distance = 50
+
+                        SL = 25450.25
+                */
+                SubmitLongBracket(
+                    execution.Price,
+                    execution.Quantity);
+
+                /*
+                    Default behavior:
+                    cancel the opposite breakout order.
+                */
+                if (OppositeOrderBehavior ==
+                    PDHPLOppositeOrderBehavior.CancelOpposite)
+                {
+                    CancelShortEntryOrder();
+                }
+
+                if (DebugMode)
+                {
+                    Draw.ArrowUp(
+                        this,
+                        "LongEntry_" + executionId,
+                        false,
+                        0,
+                        execution.Price - 2 * TickSize,
+                        Brushes.LimeGreen);
+                }
+            }
+
+            /*
+                SHORT ENTRY
+            */
+            else if (order.Name == ShortEntryName)
+            {
+                if (!shortEntryCounted)
+                {
+                    tradesToday++;
+                    shortEntryCounted = true;
+                }
+
+                DebugPrint(
+                    "SHORT ENTRY FILLED"
+                    + " | Price="
+                    + PriceText(execution.Price)
+                    + " | Quantity="
+                    + execution.Quantity
+                    + " | TradesToday="
+                    + tradesToday);
+
+                SubmitShortBracket(
+                    execution.Price,
+                    execution.Quantity);
+
+                if (OppositeOrderBehavior ==
+                    PDHPLOppositeOrderBehavior.CancelOpposite)
+                {
+                    CancelLongEntryOrder();
+                }
+
+                if (DebugMode)
+                {
+                    Draw.ArrowDown(
+                        this,
+                        "ShortEntry_" + executionId,
+                        false,
+                        0,
+                        execution.Price + 2 * TickSize,
+                        Brushes.Red);
+                }
+            }
+
+            /*
+                SESSION EXIT
+            */
+            else if (order.Name == SessionExitLongName
+                || order.Name == SessionExitShortName)
+            {
+                DebugPrint(
+                    "SESSION EXIT FILLED"
+                    + " | " + order.Name
+                    + " | Price="
+                    + PriceText(execution.Price));
+            }
+
+            /*
+                FIXED SL / TP
+            */
+            else if (order.Name == LongStopName
+                || order.Name == LongTargetName
+                || order.Name == ShortStopName
+                || order.Name == ShortTargetName)
+            {
+                DebugPrint(
+                    "PROTECTIVE EXIT FILLED"
+                    + " | " + order.Name
+                    + " | Price="
+                    + PriceText(execution.Price));
+
+                if (DebugMode)
+                {
+                    Draw.Dot(
+                        this,
+                        "Exit_" + executionId,
+                        false,
+                        0,
+                        execution.Price,
+                        order.Name.Contains("Stop")
+                            ? Brushes.Red
+                            : Brushes.LimeGreen);
+                }
+            }
+        }
+
+        // =========================================================
+        // LONG SL / TP
+        // =========================================================
+
+        private void SubmitLongBracket(
+            double entryPrice,
+            int filledQuantity)
+        {
+            if (filledQuantity <= 0)
+                return;
+
+            double stopPrice =
+                RoundToTickSize(
+                    entryPrice
+                    - stopLossTicks * TickSize);
+
+            double targetPrice =
+                RoundToTickSize(
+                    entryPrice
+                    + takeProfitTicks * TickSize);
+
+            /*
+                Unique OCO group.
+
+                SL and TP are linked:
+
+                    SL fills -> TP cancels
+                    TP fills -> SL cancels
+            */
+            string oco =
+                "PDH_LONG_"
+                + Guid.NewGuid().ToString("N");
+
+            longStopOrder =
+                SubmitOrderUnmanaged(
+                    0,
+                    OrderAction.Sell,
+                    OrderType.StopMarket,
+                    filledQuantity,
+                    0,
+                    stopPrice,
+                    oco,
+                    LongStopName);
+
+            longTargetOrder =
+                SubmitOrderUnmanaged(
+                    0,
+                    OrderAction.Sell,
+                    OrderType.Limit,
+                    filledQuantity,
+                    targetPrice,
+                    0,
+                    oco,
+                    LongTargetName);
+
+            DebugPrint(
+                "LONG BRACKET"
+                + " | Entry="
+                + PriceText(entryPrice)
+                + " | SL="
+                + PriceText(stopPrice)
+                + " | TP="
+                + PriceText(targetPrice));
+        }
+
+        // =========================================================
+        // SHORT SL / TP
+        // =========================================================
+
+        private void SubmitShortBracket(
+            double entryPrice,
+            int filledQuantity)
+        {
+            if (filledQuantity <= 0)
+                return;
+
+            double stopPrice =
+                RoundToTickSize(
+                    entryPrice
+                    + stopLossTicks * TickSize);
+
+            double targetPrice =
+                RoundToTickSize(
+                    entryPrice
+                    - takeProfitTicks * TickSize);
+
+            string oco =
+                "PDL_SHORT_"
+                + Guid.NewGuid().ToString("N");
+
+            shortStopOrder =
+                SubmitOrderUnmanaged(
+                    0,
+                    OrderAction.BuyToCover,
+                    OrderType.StopMarket,
+                    filledQuantity,
+                    0,
+                    stopPrice,
+                    oco,
+                    ShortStopName);
+
+            shortTargetOrder =
+                SubmitOrderUnmanaged(
+                    0,
+                    OrderAction.BuyToCover,
+                    OrderType.Limit,
+                    filledQuantity,
+                    targetPrice,
+                    0,
+                    oco,
+                    ShortTargetName);
+
+            DebugPrint(
+                "SHORT BRACKET"
+                + " | Entry="
+                + PriceText(entryPrice)
+                + " | SL="
+                + PriceText(stopPrice)
+                + " | TP="
+                + PriceText(targetPrice));
+        }
+
+        // =========================================================
+        // ORDER UPDATE
+        // =========================================================
+
+        protected override void OnOrderUpdate(
+            Order order,
+            double limitPrice,
+            double stopPrice,
+            int quantity,
+            int filled,
+            double averageFillPrice,
+            OrderState orderState,
+            DateTime time,
+            ErrorCode error,
+            string comment)
+        {
+            if (order == null)
+                return;
+
+            /*
+                Historical -> Realtime
+
+                NT8 can replace historical order objects when a strategy
+                transitions into realtime.
+
+                Refresh our references.
+            */
+            if (State == State.Realtime)
+            {
+                if (longEntryOrder != null &&
+                    longEntryOrder.IsBacktestOrder)
+                {
+                    longEntryOrder =
+                        GetRealtimeOrder(longEntryOrder);
+                }
+
+                if (shortEntryOrder != null &&
+                    shortEntryOrder.IsBacktestOrder)
+                {
+                    shortEntryOrder =
+                        GetRealtimeOrder(shortEntryOrder);
+                }
+
+                if (longStopOrder != null &&
+                    longStopOrder.IsBacktestOrder)
+                {
+                    longStopOrder =
+                        GetRealtimeOrder(longStopOrder);
+                }
+
+                if (longTargetOrder != null &&
+                    longTargetOrder.IsBacktestOrder)
+                {
+                    longTargetOrder =
+                        GetRealtimeOrder(longTargetOrder);
+                }
+
+                if (shortStopOrder != null &&
+                    shortStopOrder.IsBacktestOrder)
+                {
+                    shortStopOrder =
+                        GetRealtimeOrder(shortStopOrder);
+                }
+
+                if (shortTargetOrder != null &&
+                    shortTargetOrder.IsBacktestOrder)
+                {
+                    shortTargetOrder =
+                        GetRealtimeOrder(shortTargetOrder);
+                }
+            }
+
+            // -----------------------------
+            // LONG ENTRY
+            // -----------------------------
+
+            if (order.Name == LongEntryName)
+            {
+                longEntryOrder = order;
+
+                if (orderState == OrderState.Cancelled ||
+                    orderState == OrderState.Rejected ||
+                    orderState == OrderState.Filled)
+                {
+                    longEntryOrder = null;
+                }
+
+                if (orderState == OrderState.Rejected)
+                {
+                    DebugPrint(
+                        "BUY STOP REJECTED"
+                        + " | Error=" + error
+                        + " | Comment=" + comment);
+                }
+            }
+
+            // -----------------------------
+            // SHORT ENTRY
+            // -----------------------------
+
+            else if (order.Name == ShortEntryName)
+            {
+                shortEntryOrder = order;
+
+                if (orderState == OrderState.Cancelled ||
+                    orderState == OrderState.Rejected ||
+                    orderState == OrderState.Filled)
+                {
+                    shortEntryOrder = null;
+                }
+
+                if (orderState == OrderState.Rejected)
+                {
+                    DebugPrint(
+                        "SELL STOP REJECTED"
+                        + " | Error=" + error
+                        + " | Comment=" + comment);
+                }
+            }
+
+            // -----------------------------
+            // LONG STOP
+            // -----------------------------
+
+            else if (order.Name == LongStopName)
+            {
+                longStopOrder = order;
+
+                if (orderState == OrderState.Cancelled ||
+                    orderState == OrderState.Filled ||
+                    orderState == OrderState.Rejected)
+                {
+                    longStopOrder = null;
+                }
+            }
+
+            // -----------------------------
+            // LONG TARGET
+            // -----------------------------
+
+            else if (order.Name == LongTargetName)
+            {
+                longTargetOrder = order;
+
+                if (orderState == OrderState.Cancelled ||
+                    orderState == OrderState.Filled ||
+                    orderState == OrderState.Rejected)
+                {
+                    longTargetOrder = null;
+                }
+            }
+
+            // -----------------------------
+            // SHORT STOP
+            // -----------------------------
+
+            else if (order.Name == ShortStopName)
+            {
+                shortStopOrder = order;
+
+                if (orderState == OrderState.Cancelled ||
+                    orderState == OrderState.Filled ||
+                    orderState == OrderState.Rejected)
+                {
+                    shortStopOrder = null;
+                }
+            }
+
+            // -----------------------------
+            // SHORT TARGET
+            // -----------------------------
+
+            else if (order.Name == ShortTargetName)
+            {
+                shortTargetOrder = order;
+
+                if (orderState == OrderState.Cancelled ||
+                    orderState == OrderState.Filled ||
+                    orderState == OrderState.Rejected)
+                {
+                    shortTargetOrder = null;
+                }
+            }
+
+            if (DebugMode &&
+                (orderState == OrderState.Cancelled ||
+                 orderState == OrderState.Rejected))
+            {
+                DebugPrint(
+                    "ORDER UPDATE"
+                    + " | Order=" + order.Name
+                    + " | State=" + orderState
+                    + " | Error=" + error
+                    + " | Comment=" + comment);
+            }
+        }
+
+        // =========================================================
+        // SESSION END
+        // =========================================================
+
+        private void HandleSessionEnd()
+        {
+            if (sessionExitSubmitted)
+                return;
+
+            /*
+                Pending breakout orders should not survive the session.
+            */
+            CancelPendingEntryOrders();
+
+            if (!ExitAtSessionEnd)
+            {
+                sessionExitSubmitted = true;
+
+                DebugPrint(
+                    "SESSION END"
+                    + " | ExitAtSessionEnd=false");
+
+                return;
+            }
+
+            // -----------------------------
+            // CLOSE LONG
+            // -----------------------------
+
+            if (Position.MarketPosition == MarketPosition.Long)
+            {
+                CancelLongProtection();
+
+                sessionExitSubmitted = true;
+
+                SubmitOrderUnmanaged(
+                    0,
+                    OrderAction.Sell,
+                    OrderType.Market,
+                    Position.Quantity,
+                    0,
+                    0,
+                    string.Empty,
+                    SessionExitLongName);
+
+                DebugPrint(
+                    "SESSION END"
+                    + " | Closing LONG position");
+            }
+
+            // -----------------------------
+            // CLOSE SHORT
+            // -----------------------------
+
+            else if (Position.MarketPosition ==
+                     MarketPosition.Short)
+            {
+                CancelShortProtection();
+
+                sessionExitSubmitted = true;
+
+                SubmitOrderUnmanaged(
+                    0,
+                    OrderAction.BuyToCover,
+                    OrderType.Market,
+                    Position.Quantity,
+                    0,
+                    0,
+                    string.Empty,
+                    SessionExitShortName);
+
+                DebugPrint(
+                    "SESSION END"
+                    + " | Closing SHORT position");
+            }
+            else
+            {
+                sessionExitSubmitted = true;
+
+                DebugPrint(
+                    "SESSION END"
+                    + " | Strategy FLAT");
+            }
+        }
+
+        // =========================================================
+        // CANCEL ENTRY ORDERS
+        // =========================================================
+
+        private void CancelPendingEntryOrders()
+        {
+            if (IsWorking(longEntryOrder))
+            {
+                DebugPrint(
+                    "CANCEL BUY STOP");
+
+                CancelOrder(longEntryOrder);
+            }
+
+            if (IsWorking(shortEntryOrder))
+            {
+                DebugPrint(
+                    "CANCEL SELL STOP");
+
+                CancelOrder(shortEntryOrder);
+            }
+        }
+
+        private void CancelLongEntryOrder()
+        {
+            if (IsWorking(longEntryOrder))
+            {
+                DebugPrint(
+                    "CANCEL OPPOSITE BUY STOP");
+
+                CancelOrder(longEntryOrder);
+            }
+        }
+
+        private void CancelShortEntryOrder()
+        {
+            if (IsWorking(shortEntryOrder))
+            {
+                DebugPrint(
+                    "CANCEL OPPOSITE SELL STOP");
+
+                CancelOrder(shortEntryOrder);
+            }
+        }
+
+        // =========================================================
+        // CANCEL PROTECTION
+        // =========================================================
+
+        private void CancelProtectiveOrders()
+        {
+            CancelLongProtection();
+            CancelShortProtection();
+        }
+
+        private void CancelLongProtection()
+        {
+            if (IsWorking(longStopOrder))
+                CancelOrder(longStopOrder);
+
+            if (IsWorking(longTargetOrder))
+                CancelOrder(longTargetOrder);
+        }
+
+        private void CancelShortProtection()
+        {
+            if (IsWorking(shortStopOrder))
+                CancelOrder(shortStopOrder);
+
+            if (IsWorking(shortTargetOrder))
+                CancelOrder(shortTargetOrder);
+        }
+
+        // =========================================================
+        // ORDER STATE
+        // =========================================================
+
+        private bool IsWorking(Order order)
+        {
+            if (order == null)
+                return false;
+
+            return
+                order.OrderState == OrderState.Initialized ||
+                order.OrderState == OrderState.Submitted ||
+                order.OrderState == OrderState.Accepted ||
+                order.OrderState == OrderState.Working ||
+                order.OrderState == OrderState.TriggerPending ||
+                order.OrderState == OrderState.PartFilled ||
+                order.OrderState == OrderState.ChangePending ||
+                order.OrderState == OrderState.ChangeSubmitted ||
+                order.OrderState == OrderState.CancelPending ||
+                order.OrderState == OrderState.CancelSubmitted;
+        }
+
+        // =========================================================
+        // POINT -> TICK CONVERSION
+        // =========================================================
+
+        private int PointsToTicks(double points)
+        {
+            if (TickSize <= 0)
+                return 1;
+
+            /*
+                Example:
+
+                    TickSize = 0.25
+                    StopLossPoints = 50
+
+                    50 / 0.25 = 200 ticks
+            */
+
+            return Math.Max(
+                1,
+                (int)Math.Round(
+                    points / TickSize,
+                    MidpointRounding.AwayFromZero));
+        }
+
+        // =========================================================
+        // TARGET CALCULATION
+        // =========================================================
+
+        private double GetTargetPoints()
+        {
+            if (TakeProfitMode ==
+                PDHPLTakeProfitMode.RiskReward)
+            {
+                return StopLossPoints * RiskReward;
+            }
+
+            return TakeProfitPoints;
+        }
+
+        // =========================================================
+        // TRADING WINDOW
+        // =========================================================
+
+        private bool IsWithinTradingWindow(DateTime time)
+        {
+            int now = ToTime(time);
+
+            int start = TradingStartTime;
+            int end = TradingEndTime;
+
+            /*
+                Start == End means no custom restriction.
+            */
+            if (start == end)
+                return true;
+
+            /*
+                Normal daytime window.
+
+                    09:30 -> 16:00
+            */
+            if (start < end)
+            {
+                return now >= start &&
+                       now < end;
+            }
+
+            /*
+                Overnight window.
+
+                    Example:
+                    18:00 -> 16:00
+            */
+            return now >= start ||
+                   now < end;
+        }
+
+        private bool HasPassedTradingEnd(DateTime time)
+        {
+            int now = ToTime(time);
+
+            int start = TradingStartTime;
+            int end = TradingEndTime;
+
+            if (start == end)
+                return false;
+
+            if (start < end)
+            {
+                return now >= end;
+            }
+
+            /*
+                Overnight window.
+            */
+            return now >= end &&
+                   now < start;
+        }
+
+        // =========================================================
+        // PRICE ROUNDING
+        // =========================================================
+
+        private double RoundToTickSize(double price)
+        {
+            return Instrument.MasterInstrument
+                .RoundToTickSize(price);
+        }
+
+        private string PriceText(double price)
+        {
+            if (double.IsNaN(price))
+                return "NaN";
+
+            return price.ToString("0.########");
+        }
+
+        // =========================================================
+        // DEBUG
+        // =========================================================
+
+        private void DebugPrint(string message)
+        {
+            if (!DebugMode)
+                return;
+
+            Print(
+                Time[0].ToString(
+                    "yyyy-MM-dd HH:mm:ss.fff")
+                + " | "
+                + message);
+        }
+
+        // =========================================================
+        // CHART LEVELS
+        // =========================================================
+
+        private void DrawPreviousDayLevels()
+        {
+            if (!DebugMode ||
+                ChartControl == null)
+                return;
+
+            string tag =
+                previousTradingDay
+                .ToString("yyyyMMdd");
+
+            Draw.HorizontalLine(
+                this,
+                "PDH_" + tag,
+                pdh,
+                Brushes.DodgerBlue);
+
+            Draw.HorizontalLine(
+                this,
+                "PDL_" + tag,
+                pdl,
+                Brushes.OrangeRed);
+
+            Draw.Text(
+                this,
+                "PDH_Text_" + tag,
+                "PDH " + PriceText(pdh),
+                0,
+                pdh,
+                Brushes.DodgerBlue);
+
+            Draw.Text(
+                this,
+                "PDL_Text_" + tag,
+                "PDL " + PriceText(pdl),
+                0,
+                pdl,
+                Brushes.OrangeRed);
+        }
+
+        // =========================================================
+        // PARAMETERS
+        // =========================================================
+
+        [NinjaScriptProperty]
+        [Display(
+            Name = "TradeDirection",
+            Description = "Both, LongOnly, or ShortOnly.",
+            Order = 1,
+            GroupName = "Parameters")]
+        public PDHPLTradeDirection TradeDirection
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0.25, double.MaxValue)]
+        [Display(
+            Name = "StopLossPoints",
+            Description = "Fixed stop distance in actual instrument price points.",
+            Order = 2,
+            GroupName = "Parameters")]
+        public double StopLossPoints
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(
+            Name = "TakeProfitMode",
+            Description = "RiskReward or FixedPoints.",
+            Order = 3,
+            GroupName = "Parameters")]
+        public PDHPLTakeProfitMode TakeProfitMode
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0.1, double.MaxValue)]
+        [Display(
+            Name = "RiskReward",
+            Description = "Target = StopLossPoints multiplied by RiskReward.",
+            Order = 4,
+            GroupName = "Parameters")]
+        public double RiskReward
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0.25, double.MaxValue)]
+        [Display(
+            Name = "TakeProfitPoints",
+            Description = "Fixed target distance in instrument price points.",
+            Order = 5,
+            GroupName = "Parameters")]
+        public double TakeProfitPoints
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(
+            Name = "OppositeOrderBehavior",
+            Description = "CancelOpposite or KeepOpposite.",
+            Order = 6,
+            GroupName = "Parameters")]
+        public PDHPLOppositeOrderBehavior OppositeOrderBehavior
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(
+            Name = "MaxTradesPerDay",
+            Description = "Maximum filled entry trades per trading session.",
+            Order = 7,
+            GroupName = "Parameters")]
+        public int MaxTradesPerDay
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(1, int.MaxValue)]
+        [Display(
+            Name = "Quantity",
+            Description = "Contracts per breakout entry.",
+            Order = 8,
+            GroupName = "Parameters")]
+        public int Quantity
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0, 235959)]
+        [Display(
+            Name = "TradingStartTime",
+            Description = "Entry window start in HHmmss using NT8 session/bar time.",
+            Order = 9,
+            GroupName = "Trading Hours")]
+        public int TradingStartTime
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0, 235959)]
+        [Display(
+            Name = "TradingEndTime",
+            Description = "Entry window end in HHmmss using NT8 session/bar time.",
+            Order = 10,
+            GroupName = "Trading Hours")]
+        public int TradingEndTime
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(
+            Name = "ExitAtSessionEnd",
+            Description = "Close an open position and cancel pending entries at the NT8 session end.",
+            Order = 11,
+            GroupName = "Trading Hours")]
+        public bool ExitAtSessionEnd
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Range(0, int.MaxValue)]
+        [Display(
+            Name = "SlippageTicks",
+            Description = "Historical Strategy Analyzer slippage assumption in ticks.",
+            Order = 12,
+            GroupName = "Execution")]
+        public int SlippageTicks
+        { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(
+            Name = "DebugMode",
+            Description = "Print diagnostics and draw PDH/PDL and trade markers.",
+            Order = 13,
+            GroupName = "Diagnostics")]
+        public bool DebugMode
+        { get; set; }
+    }
+}

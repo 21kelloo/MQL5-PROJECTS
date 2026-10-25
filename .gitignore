@@ -1,0 +1,18 @@
+
+# --- added for GitHub backup ---
+node_modules/
+.next/
+dist/
+build/
+out/
+.netlify/
+.vercel/
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.zip
+*.rar
+*.log
+.DS_Store
+Thumbs.db
