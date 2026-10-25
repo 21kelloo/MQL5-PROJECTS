@@ -1,0 +1,42 @@
+Sep_Session====== Session Times (Broker Server Time, HH:MM) =====
+InpMarketOpenTime=16:30
+InpNoTradeBeforeTime=17:30
+InpLastEntryTime=22:30
+InpForceCloseTime=22:55
+Sep_DST====== Automatic DST Session Switching =====
+InpUseAutoDST=true
+InpSummerMarketOpen=16:30
+InpSummerNoTradeBefore=17:30
+InpSummerLastEntry=22:30
+InpSummerForceClose=22:55
+InpWinterMarketOpen=15:30
+InpWinterNoTradeBefore=16:30
+InpWinterLastEntry=21:30
+InpWinterForceClose=21:55
+Sep_Trend====== Trend & Pullback Logic =====
+InpTrendThresholdPct=0.1
+Sep_Size====== Position Sizing =====
+InpLotMode=0
+InpFixedLots=0.1
+InpFixedDollarRisk=100.0
+InpRiskPercent=1.0
+Sep_SLTP====== Stop Loss / Take Profit (Index Points) =====
+InpStopLossPoints=80
+InpLongTakeProfitPoints=40
+InpShortTakeProfitPoints=50
+Sep_Limits====== Daily Limits (counts, reset at Market Open) =====
+InpMaxTradesPerDay=3
+InpMaxLossesPerDay=2
+Sep_VWAP====== VWAP Display =====
+InpShowVWAP=true
+InpVWAPColor=16748574
+InpVWAPWidth=2
+InpVWAPStyle=0
+Sep_Exec====== Trade Execution =====
+InpSlippagePoints=50
+InpMagicNumber=20260808
+InpTradeComment=NAS100_VWAP_PB
+Sep_Panel====== On-Chart Panel =====
+InpShowPanel=true
+InpPanelTextColor=16777215
+InpPanelBgColor=0

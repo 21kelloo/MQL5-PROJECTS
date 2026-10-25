@@ -1,0 +1,40 @@
+{
+  "params": {
+    "session_timezone": "America/New_York",
+    "entry_time": "17:05",
+    "exit_time": "03:00",
+    "use_vwap_filter": false,
+    "use_red_day_filter": false,
+    "rth_start": "09:30",
+    "rth_end": "16:00",
+    "stop_loss_points": 0,
+    "take_profit_points": 0,
+    "fixed_sizing_reference_points": 100,
+    "lot_mode": "FIXED_LOTS",
+    "fixed_lots": 1.0
+  },
+  "stats": {
+    "total_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate": 0.0,
+    "net_profit": 0,
+    "gross_profit": 0,
+    "gross_loss": 0,
+    "profit_factor": 0.0,
+    "expectancy": 0.0,
+    "avg_win": 0.0,
+    "avg_loss": 0.0,
+    "largest_win": 0.0,
+    "largest_loss": 0.0,
+    "max_drawdown": 0.0,
+    "max_drawdown_pct": 0.0,
+    "sharpe": 0.0,
+    "sortino": 0.0,
+    "calmar": 0.0,
+    "recovery_factor": 0.0,
+    "cagr": 0.0,
+    "total_return_pct": 0.0,
+    "same_bar_sl_tp_conflicts": 0
+  }
+}

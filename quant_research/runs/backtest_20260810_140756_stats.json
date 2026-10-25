@@ -1,0 +1,23 @@
+{
+  "total_trades": 125,
+  "wins": 87,
+  "losses": 38,
+  "win_rate": 69.6,
+  "net_profit": 86.13700000000063,
+  "gross_profit": 392.0,
+  "gross_loss": -305.8629999999994,
+  "profit_factor": 1.2816195486214443,
+  "expectancy": 0.689096000000005,
+  "avg_win": 4.505747126436781,
+  "avg_loss": -8.049026315789456,
+  "largest_win": 5.0,
+  "largest_loss": -14.779999999999928,
+  "max_drawdown": -51.47999999999956,
+  "max_drawdown_pct": -0.5091935246963267,
+  "sharpe": 2.241041712867443,
+  "sortino": 3.6546706046550503,
+  "calmar": 9.400503586796567,
+  "cagr": 4.7866755552814055,
+  "total_return_pct": 0.8613700000000168,
+  "same_bar_sl_tp_conflicts": 0
+}

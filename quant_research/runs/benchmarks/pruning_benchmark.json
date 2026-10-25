@@ -1,0 +1,27 @@
+{
+  "symbol": "NQ.c.0",
+  "date_from": "2018-01-01",
+  "date_to": "2019-06-01",
+  "mode": "anchored",
+  "optimize_keys": [
+    "trend_threshold_pct",
+    "stop_loss_points",
+    "long_take_profit_points"
+  ],
+  "n_trials_per_fold": 12,
+  "pruner": "median",
+  "baseline_wall_clock_seconds": 359.2664791999996,
+  "baseline_total_trials": 12,
+  "pruned_wall_clock_seconds": 400.9076982999977,
+  "pruned_total_trials": 12,
+  "pruned_completed_trials": 12,
+  "pruned_pruned_trials": 0,
+  "pruned_pct": 0.0,
+  "speedup_x": 0.8961326527862327,
+  "time_saved_pct": -11.590621867290029,
+  "champion_params_identical_per_fold": [
+    true
+  ],
+  "baseline_aggregate_net_profit": 1955.0,
+  "pruned_aggregate_net_profit": 1955.0
+}

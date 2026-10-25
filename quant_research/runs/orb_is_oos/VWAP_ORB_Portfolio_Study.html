@@ -1,0 +1,222 @@
+<title>VWAP + ORB Portfolio Study</title>
+<style>
+  :root {
+    --bg: #F3F2ED; --surface: #FFFFFF; --surface-2: #ECEAE2; --border: #DEDBD1;
+    --text-primary: #1C2128; --text-secondary: #545F6E; --text-muted: #808993;
+    --accent: #B87A1F; --accent-soft: rgba(184,122,31,0.14);
+    --line-a: #6C8FA8; --line-b: #B87A1F; --line-c: #7C8695; --line-d: #8B6BAE;
+    --good: #3C8558; --bad: #A8452F;
+    --shadow: 0 1px 2px rgba(28,33,40,0.06), 0 8px 24px -12px rgba(28,33,40,0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #10151C; --surface: #171F29; --surface-2: #1E2732; --border: #2C3846;
+      --text-primary: #EDEBE3; --text-secondary: #9CA8B8; --text-muted: #6B7688;
+      --accent: #E3A23C; --accent-soft: rgba(227,162,60,0.14);
+      --line-a: #7FA8C9; --line-b: #E3A23C; --line-c: #6B7688; --line-d: #B39DDB;
+      --good: #5FAE7B; --bad: #C4634F;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10151C; --surface: #171F29; --surface-2: #1E2732; --border: #2C3846;
+    --text-primary: #EDEBE3; --text-secondary: #9CA8B8; --text-muted: #6B7688;
+    --accent: #E3A23C; --accent-soft: rgba(227,162,60,0.14);
+    --line-a: #7FA8C9; --line-b: #E3A23C; --line-c: #6B7688; --line-d: #B39DDB;
+    --good: #5FAE7B; --bad: #C4634F;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased;
+    padding: 36px 20px 100px; }
+  .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  h1, h2, h3 { font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-weight: 600; text-wrap: balance; margin: 0; }
+  .mono { font-family: "SF Mono", "Cascadia Mono", Consolas, "Roboto Mono", monospace; font-variant-numeric: tabular-nums; }
+  header { display: flex; flex-direction: column; gap: 7px; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  header h1 { font-size: 30px; }
+  header p { margin: 0; color: var(--text-secondary); font-size: 14.5px; max-width: 82ch; line-height: 1.55; }
+  .method-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px;
+    background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .method-tile { background: var(--surface); padding: 12px 15px; display: flex; flex-direction: column; gap: 4px; }
+  .method-tile .label { font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+  .method-tile .value { font-size: 14.5px; font-weight: 600; }
+  .callout { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 14px 18px; font-size: 13.5px; line-height: 1.6; color: var(--text-primary); }
+  .callout b { color: var(--accent); }
+  .callout.finding { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+  .callout.finding b { color: var(--bad); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 20px 22px 6px; flex-wrap: wrap; }
+  .card-head h2 { font-size: 19px; }
+  .card-head .hint { font-size: 12.5px; color: var(--text-muted); }
+  .card-body { padding: 4px 22px 22px; }
+  .card-body p { line-height: 1.68; font-size: 14px; color: var(--text-primary); max-width: 86ch; margin: 8px 0; }
+  .card-body h3 { font-size: 14.5px; margin-top: 14px; }
+  .card-body ul { margin: 4px 0 0; padding-left: 20px; line-height: 1.75; font-size: 13.5px; color: var(--text-secondary); }
+  .card-body ul li b { color: var(--text-primary); }
+  .table-wrap { overflow-x: auto; padding: 8px 22px 22px; }
+  table.cmp { border-collapse: collapse; width: 100%; font-size: 12.5px; min-width: 640px; }
+  table.cmp th, table.cmp td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  table.cmp th:first-child, table.cmp td:first-child { text-align: left; }
+  table.cmp th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.03em; }
+  table.cmp td { font-family: "SF Mono", "Cascadia Mono", Consolas, monospace; color: var(--text-primary); }
+  table.cmp td.label-cell { font-weight: 700; font-family: inherit; }
+  table.cmp tbody tr:hover { background: var(--surface-2); }
+  table.cmp tr.best td { background: var(--accent-soft); }
+  table.cmp tr.worst td { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+  table.cmp .neg { color: var(--bad); } table.cmp .pos { color: var(--good); }
+  .chart-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 10px 22px 20px; }
+  .chart-block { display: flex; flex-direction: column; gap: 4px; }
+  .chart-block .chart-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
+  .chart-block svg { width: 100%; height: 220px; display: block; }
+  .bar-track { fill: var(--surface-2); }
+  .legend-mini { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--text-secondary); padding: 0 22px 6px; }
+  .legend-mini span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-mini i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .rec-card { border: 1.5px solid var(--accent); }
+  .rec-pick { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 4px 0 8px; }
+  .rec-pick .pick-name { font-family: "SF Mono", "Cascadia Mono", Consolas, monospace; font-size: 22px; font-weight: 800; color: var(--accent); }
+  .rec-pick .pick-sub { font-size: 13px; color: var(--text-secondary); }
+  footer { text-align: center; color: var(--text-muted); font-size: 12px; padding-top: 8px; }
+  @media (max-width: 720px) { .chart-row { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">NQ &middot; VWAP + ORB &middot; Portfolio Combination Study</div>
+    <h1>VWAP + ORB Portfolio Study</h1>
+    <p>Answers one question: does combining the VWAP Pullback strategy and ORB trial16 into a single funded account, each risking $400/trade, produce a better $500/week payout outcome than running either strategy alone? Same corrected rule as the last report: the $2,000 drawdown trails the peak equity only until it first reaches $52,100, then locks permanently at a static $50,100 floor.</p>
+  </header>
+
+  <div class="method-strip">
+    <div class="method-tile"><div class="label">Eval balance</div><div class="value mono">$50,000</div></div>
+    <div class="method-tile"><div class="label">Lock trigger</div><div class="value mono">+$2,100</div></div>
+    <div class="method-tile"><div class="label">Locked floor</div><div class="value mono">$50,100</div></div>
+    <div class="method-tile"><div class="label">Weekly payout</div><div class="value mono">$500</div></div>
+    <div class="method-tile"><div class="label">Simulations</div><div class="value mono">10,000/scenario</div></div>
+    <div class="method-tile"><div class="label">Combined trading days</div><div class="value mono">1,421</div></div>
+  </div>
+
+  <div class="callout">
+    <b>Methodology:</b> for every real historical calendar day either strategy traded, that day's VWAP trades and ORB trial16 trades are merged (sorted by real timestamp) into ONE combined day-block. Resampling then draws whole days with replacement, so both strategies' real, jointly-realized outcome for a given historical day travels together &mdash; preserving the fact that they trade the same instrument (NQ) during overlapping session hours, rather than pretending they're independent. Position sizing uses the same MNQ-granularity fixed-dollar-risk method validated against a real engine re-run in the equal-risk report; no entries, exits, filters, or stops were changed for either strategy.
+  </div>
+
+  <div class="callout finding">
+    <b>Headline finding: combining hurts, it doesn't help.</b> VWAP alone and ORB trial16 alone at $500/trade both outperform the combined portfolio at every risk split tested ($400 each, and $250 each to match the same $500 total exposure). The reason is structural, not a fluke: both strategies trade the same instrument during the same session, so running them together does not diversify away risk &mdash; it just adds trade frequency (6,451 combined trades vs. ~2,600-3,900 for either alone) against the exact same fixed $2,000 drawdown budget.
+  </div>
+
+  <div class="card" id="comparison">
+    <div class="card-head"><h2>Four-Way Comparison</h2><div class="hint">green row = best, red row = worst</div></div>
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead><tr><th>Scenario</th><th>P(reach lock)</th><th>Median days to lock</th><th>P(&ge;1 payout)</th>
+          <th>Avg payouts if locked</th><th>$ if locked</th><th>P(&ge;8 weeks)</th><th>P(&ge;12 weeks)</th><th>P(&ge;26 weeks)</th></tr></thead>
+        <tbody>
+          <tr class="best">
+            <td class="label-cell">VWAP alone @ $500</td><td>54.9%</td><td>12</td><td>52.4%</td>
+            <td>10.65</td><td class="pos">$5,323</td><td>21.4%</td><td>14.7%</td><td>5.9%</td></tr>
+          <tr>
+            <td class="label-cell">ORB trial16 alone @ $500</td><td>53.2%</td><td>11</td><td>50.5%</td>
+            <td>9.77</td><td class="pos">$4,883</td><td>19.6%</td><td>13.3%</td><td>5.0%</td></tr>
+          <tr>
+            <td class="label-cell">Combined, $400 each ($800 total)</td><td>46.7%</td><td>9</td><td>42.4%</td>
+            <td>7.61</td><td>$3,804</td><td>13.7%</td><td>8.9%</td><td>3.0%</td></tr>
+          <tr class="worst">
+            <td class="label-cell">Combined, $250 each ($500 total)</td><td>38.7%</td><td>21</td><td>37.8%</td>
+            <td>4.75</td><td class="neg">$2,376</td><td>7.1%</td><td>2.7%</td><td>0.1%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="chart-row">
+      <div class="chart-block"><div class="chart-title">P(receives at least one payout)</div><svg id="chartPaid"></svg></div>
+      <div class="chart-block"><div class="chart-title">Avg $ extracted, given it locks</div><svg id="chartDollars"></svg></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Why Combining Doesn't Help Here</h2></div>
+    <div class="card-body">
+      <p>Diversification works when combined strategies fail for <i>different reasons at different times</i> &mdash; so one's bad day is offset by the other's good day. That's not what's happening here: both VWAP and ORB trial16 trade the same NQ futures contract during the same New York session hours, so they're both exposed to the same underlying price action. When the market has a genuinely bad, choppy, or trending-against-both day, there's a real tendency for BOTH strategies to lose on that same day rather than offsetting each other.</p>
+      <p>Meanwhile, running both simultaneously roughly <b>doubles trade frequency</b> against the exact same fixed drawdown budget: VWAP contributes ~3,866 trades and ORB trial16 contributes ~2,585 over the same 1,421-day span, for 6,451 combined trades &mdash; versus 2,585-3,866 for either alone. More trades per day means more chances for a cluster of losses to breach the $2,000 pre-lock trailing limit before it ever locks in. That's exactly what the numbers show: the combined portfolio takes longer to reach the lock (or never does) more often than either strategy running alone.</p>
+      <p>Testing the $250-each split (matching the SAME $500 total risk exposure as the solo baselines) rules out "it's just more total risk" as the explanation &mdash; it's still worse than either strategy alone, confirming the frequency/correlation effect is the real driver, not simply having more dollars at risk.</p>
+    </div>
+  </div>
+
+  <div class="card rec-card">
+    <div class="card-head"><h2>Recommendation</h2></div>
+    <div class="card-body">
+      <div class="rec-pick">
+        <span class="pick-name">VWAP alone</span>
+        <span class="pick-sub">at $500/trade &mdash; marginally ahead of ORB trial16 alone, and clearly ahead of any combined variant</span>
+      </div>
+      <p>Don't run VWAP and ORB trial16 together on the same funded account. Run <b>one strategy alone at $500/trade</b> &mdash; VWAP edges out trial16 slightly on every metric here (54.9% vs. 53.2% chance of ever locking in the buffer; $5,323 vs. $4,883 average extracted once locked), though the two are close enough that either is a reasonable, defensible choice on its own.</p>
+      <h3>If a second strategy is wanted for genuine diversification</h3>
+      <ul>
+        <li>Look for a strategy trading a <b>different instrument or a materially different session/timeframe</b> so its losing days aren't correlated with VWAP/ORB's losing days &mdash; that's what would actually let two strategies share a fixed drawdown budget without simply adding correlated risk.</li>
+        <li>If a second correlated NQ strategy is used anyway, keep TOTAL combined risk per trade at or below what a single strategy would use alone (e.g., $250 + $250, not $400 + $400) &mdash; and expect it to still underperform running one strategy alone, per the $250-each result above, unless the strategies are shown to be genuinely uncorrelated.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>10,000 simulations per scenario &middot; day-block bootstrap on real trades only &middot; $50,000 account, $2,000 pre-lock trailing DD, static $50,100 floor once locked, $500/week payout policy</footer>
+</div>
+
+<script>
+(function() {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const scenarios = ["VWAP alone", "ORB trial16 alone", "Combined $400ea", "Combined $250ea"];
+  const colors = ["var(--line-a)", "var(--line-b)", "var(--line-c)", "var(--bad)"];
+  const paidVals = [52.4, 50.5, 42.4, 37.8];
+  const dollarVals = [5323, 4883, 3804, 2376];
+
+  function drawBarChart(svg, values, fmt, maxVal) {
+    const w = svg.clientWidth || 400, h = 220;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const M = { top: 10, right: 10, bottom: 46, left: 44 };
+    const n = values.length;
+    const barW = (w - M.left - M.right) / n * 0.6;
+    const gap = (w - M.left - M.right) / n;
+    const vMax = maxVal || Math.max(...values) * 1.15;
+    const Y = v => M.top + (1 - v / vMax) * (h - M.top - M.bottom);
+    for (let i = 0; i <= 3; i++) {
+      const v = vMax * i / 3, y = Y(v);
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", M.left); line.setAttribute("x2", w - M.right);
+      line.setAttribute("y1", y); line.setAttribute("y2", y);
+      line.setAttribute("stroke", "var(--border)"); line.setAttribute("stroke-width", "1");
+      svg.appendChild(line);
+      const lbl = document.createElementNS(svgNS, "text");
+      lbl.setAttribute("x", 2); lbl.setAttribute("y", y + 3);
+      lbl.setAttribute("fill", "var(--text-muted)"); lbl.setAttribute("font-size", "9");
+      lbl.setAttribute("font-family", "monospace");
+      lbl.textContent = fmt(v); svg.appendChild(lbl);
+    }
+    values.forEach((v, i) => {
+      const x = M.left + i * gap + (gap - barW) / 2;
+      const y = Y(v);
+      const rect = document.createElementNS(svgNS, "rect");
+      rect.setAttribute("x", x); rect.setAttribute("y", y);
+      rect.setAttribute("width", barW); rect.setAttribute("height", (h - M.bottom) - y);
+      rect.setAttribute("fill", colors[i]); rect.setAttribute("rx", "3");
+      svg.appendChild(rect);
+      const vlbl = document.createElementNS(svgNS, "text");
+      vlbl.setAttribute("x", x + barW/2); vlbl.setAttribute("y", y - 6);
+      vlbl.setAttribute("text-anchor", "middle"); vlbl.setAttribute("fill", "var(--text-primary)");
+      vlbl.setAttribute("font-size", "11"); vlbl.setAttribute("font-family", "monospace"); vlbl.setAttribute("font-weight", "700");
+      vlbl.textContent = fmt(v); svg.appendChild(vlbl);
+      const words = scenarios[i].split(" ");
+      words.forEach((word, wi) => {
+        const lbl = document.createElementNS(svgNS, "text");
+        lbl.setAttribute("x", x + barW/2); lbl.setAttribute("y", h - M.bottom + 14 + wi*11);
+        lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("fill", "var(--text-secondary)");
+        lbl.setAttribute("font-size", "10");
+        lbl.textContent = word; svg.appendChild(lbl);
+      });
+    });
+  }
+
+  drawBarChart(document.getElementById("chartPaid"), paidVals, v => v.toFixed(0)+"%", 60);
+  drawBarChart(document.getElementById("chartDollars"), dollarVals, v => "$"+Math.round(v/1000*10)/10+"k", 6000);
+})();
+</script>

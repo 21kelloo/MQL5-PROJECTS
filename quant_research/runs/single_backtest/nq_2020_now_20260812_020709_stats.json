@@ -1,0 +1,42 @@
+{
+  "params": {
+    "stop_loss_points": 80.0,
+    "long_take_profit_points": 40.0,
+    "short_take_profit_points": 50.0,
+    "trend_threshold_pct": 0.1,
+    "max_trades_per_day": 4,
+    "max_losses_per_day": 2,
+    "use_trend_filter": true,
+    "lot_mode": "FIXED_DOLLARS",
+    "session_timezone": "America/New_York",
+    "market_open_time": "09:30",
+    "no_trade_before_time": "10:30",
+    "last_entry_time": "15:30",
+    "force_close_time": "15:55",
+    "fixed_dollar_risk": 2000.0
+  },
+  "stats": {
+    "total_trades": 3509,
+    "wins": 2211,
+    "losses": 1298,
+    "win_rate": 63.00940438871473,
+    "net_profit": 241285.0,
+    "gross_profit": 1852780.0,
+    "gross_loss": -1611495.0,
+    "profit_factor": 1.149727427016528,
+    "expectancy": 68.76175548589342,
+    "avg_win": 837.9828132066938,
+    "avg_loss": -1241.5215716486903,
+    "largest_win": 1000.0,
+    "largest_loss": -1865.0,
+    "max_drawdown": -48485.0,
+    "max_drawdown_pct": -13.615557427688852,
+    "sharpe": 1.4754265347319053,
+    "sortino": 1.9879482275539813,
+    "calmar": 1.5003964986885565,
+    "recovery_factor": 4.976487573476333,
+    "cagr": 20.428734692197324,
+    "total_return_pct": 241.28500000000003,
+    "same_bar_sl_tp_conflicts": 1
+  }
+}

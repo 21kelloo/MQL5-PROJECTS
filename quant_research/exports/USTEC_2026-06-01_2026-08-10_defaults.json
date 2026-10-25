@@ -1,0 +1,164 @@
+{
+  "strategy": "quant_research.strategies.nas100_vwap_pullback.NAS100VWAPPullbackStrategy",
+  "trading_params": {
+    "InpTrendThresholdPct": 0.1,
+    "InpStopLossPoints": 80,
+    "InpLongTakeProfitPoints": 40,
+    "InpShortTakeProfitPoints": 50,
+    "InpMaxTradesPerDay": 3,
+    "InpMaxLossesPerDay": 2,
+    "InpLotMode": "FIXED_LOTS",
+    "InpFixedLots": 0.1,
+    "InpFixedDollarRisk": 100.0,
+    "InpRiskPercent": 1.0,
+    "InpMarketOpenTime": "16:30",
+    "InpNoTradeBeforeTime": "17:30",
+    "InpLastEntryTime": "22:30",
+    "InpForceCloseTime": "22:55",
+    "InpUseAutoDST": true,
+    "InpSummerMarketOpen": "16:30",
+    "InpSummerNoTradeBefore": "17:30",
+    "InpSummerLastEntry": "22:30",
+    "InpSummerForceClose": "22:55",
+    "InpWinterMarketOpen": "15:30",
+    "InpWinterNoTradeBefore": "16:30",
+    "InpWinterLastEntry": "21:30",
+    "InpWinterForceClose": "21:55",
+    "InpTradeComment": "NAS100_VWAP_PB"
+  },
+  "non_trading_params": {
+    "InpShowVWAP": true,
+    "InpVWAPColor": 16748574,
+    "InpVWAPWidth": 2,
+    "InpVWAPStyle": 0,
+    "InpSlippagePoints": 50,
+    "InpMagicNumber": 20260808,
+    "InpShowPanel": true,
+    "InpPanelTextColor": 16777215,
+    "InpPanelBgColor": 0
+  },
+  "generated_at": "2026-08-10T13:53:45.042452+00:00",
+  "notes": "Parity experiment: Python engine vs MQL5 Strategy Tester (1 Minute OHLC), all EA inputs at compiled defaults",
+  "symbol": "USTEC",
+  "date_range": {
+    "from": "2026-06-01",
+    "to": "2026-08-10"
+  },
+  "symbol_spec": {
+    "symbol": "USTEC",
+    "digits": 2,
+    "point": 0.01,
+    "tick_size": 0.01,
+    "tick_value": 0.01,
+    "volume_step": 0.01,
+    "volume_min": 0.01,
+    "volume_max": 250.0,
+    "commission_per_lot": 0.0,
+    "swap_long_per_lot": -5.11,
+    "swap_short_per_lot": 0.93,
+    "spec_version": "1238d8e97760ec79"
+  },
+  "run_config": {
+    "magic": 20260808,
+    "starting_balance": 10000.0,
+    "tie_break": "SameBarTieBreak.PESSIMISTIC",
+    "default_spread_points": 0.0
+  },
+  "mt5_tester_settings_required": {
+    "modelling_mode": "1 Minute OHLC (NOT Every Tick -- must match the engine's M1-clock design)",
+    "spread_handling": "Leave at 'Current' / historical -- do NOT override to a fixed spread value",
+    "commission_handling": "0 -- verify the Tester's commission template is zeroed to match SymbolSpec.commission_per_lot=0.0",
+    "leverage": "Any reasonable value; Python models no margin/leverage logic at all",
+    "execution_mode": "Default (irrelevant under OHLC modeling)"
+  },
+  "internal_assumptions": [
+    {
+      "assumption": "Simulation clock resolution",
+      "detail": "M1-clocked, not true per-tick. Force-close/session-boundary checks resolve to the minute rather than the exact tick (accepted approximation vs. the EA's true OnTick)."
+    },
+    {
+      "assumption": "Spread source",
+      "detail": "Historical per-bar 'spread' field from MT5's own downloaded native bars, applied only at the instants the EA reads SYMBOL_ASK/SYMBOL_BID (entry, force-close). Falls back to RunConfig.default_spread_points only if that field is unavailable/zero."
+    },
+    {
+      "assumption": "Same-bar SL/TP tie-break",
+      "detail": "RunConfig.tie_break, default PESSIMISTIC (assumes SL hit first when one M1 bar's range contains both levels). Count of actual occurrences is tracked per run (BacktestResult.same_bar_conflicts) so this is a measured fact, not a guess, for each experiment."
+    },
+    {
+      "assumption": "Gap-through fill",
+      "detail": "If a bar's Open is already beyond SL/TP, fills at the worse-of {Open, level} for the trader."
+    },
+    {
+      "assumption": "Commission",
+      "detail": "SymbolSpec.commission_per_lot, default 0.0."
+    },
+    {
+      "assumption": "Swap",
+      "detail": "Always 0.0 in backtest_engine's fill logic. Legitimately correct for this strategy regardless (every position force-closes same trading day before any swap rollover), not a modeling gap."
+    },
+    {
+      "assumption": "Margin/leverage",
+      "detail": "Not modeled at all -- no margin calls, no rejected orders."
+    },
+    {
+      "assumption": "InpSlippagePoints",
+      "detail": "No equivalent in the fill model; MT5's own OHLC-mode tester generally doesn't reject fills on deviation either, so not expected to matter."
+    }
+  ],
+  "reproduce_commands": [
+    "python -m quant_research.cli.run_download --symbol USTEC --from 2026-06-01 --to 2026-08-10",
+    "python -m quant_research.cli.run_backtest --symbol USTEC --from 2026-06-01 --to 2026-08-10",
+    "python -m quant_research.cli.run_export --name USTEC_2026-06-01_2026-08-10_defaults"
+  ],
+  "results": {
+    "total_trades": 125,
+    "wins": 87,
+    "losses": 38,
+    "win_rate": 69.6,
+    "net_profit": 86.13700000000063,
+    "gross_profit": 392.0,
+    "gross_loss": -305.8629999999994,
+    "profit_factor": 1.2816195486214443,
+    "expectancy": 0.689096000000005,
+    "avg_win": 4.505747126436781,
+    "avg_loss": -8.049026315789456,
+    "largest_win": 5.0,
+    "largest_loss": -14.779999999999928,
+    "max_drawdown": -51.47999999999956,
+    "max_drawdown_pct": -0.5091935246963267,
+    "sharpe": 2.241041712867443,
+    "sortino": 3.6546706046550503,
+    "calmar": 9.400503586796567,
+    "cagr": 4.7866755552814055,
+    "total_return_pct": 0.8613700000000168,
+    "same_bar_sl_tp_conflicts": 0
+  },
+  "environment": {
+    "python_version": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "MetaTrader5": "5.0.6090",
+      "pandas": "3.0.5",
+      "numpy": "2.5.2",
+      "pyarrow": "25.0.0",
+      "optuna": "4.9.0",
+      "scipy": "1.18.0",
+      "matplotlib": "3.11.1",
+      "pyyaml": "6.0.3",
+      "pytest": "9.1.1",
+      "lxml": "6.1.1",
+      "beautifulsoup4": "4.15.0",
+      "html5lib": "1.1"
+    }
+  },
+  "mt5_terminal": {
+    "api_version": [
+      500,
+      6090,
+      "31 Jul 2026"
+    ],
+    "terminal_build": 6090,
+    "terminal_path": "C:\\Program Files\\MetaTrader 5",
+    "data_path": "C:\\Users\\kevin\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075"
+  }
+}
