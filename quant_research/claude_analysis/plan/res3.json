@@ -1,0 +1,82 @@
+{
+ "backtest": {
+  "5k only (option 2)": {
+   "net_mean": 19147.8337041008,
+   "net_median": 10858.98266666668,
+   "net_p10": 1630.7333866666659,
+   "net_p25": 6890.7742666666545,
+   "net_p75": 35737.11773333333,
+   "net_p90": 47032.36938666667,
+   "p_loss": 0.06872852233676977,
+   "fees_mean": 544.0,
+   "payouts_mean": 19691.8337041008,
+   "p_switch": 0.0,
+   "switch_median_days": null,
+   "switch_p25": null,
+   "switch_p75": null,
+   "first_pay_median": 67.0,
+   "n25_mean": 0.0,
+   "funded25_mean": 0.0,
+   "funded5_mean": 11.947079037800687
+  },
+  "5k, then 25k after $5k payouts": {
+   "net_mean": 30201.82486542955,
+   "net_median": 12026.836266666653,
+   "net_p10": 1630.7333866666659,
+   "net_p25": 6781.357466666647,
+   "net_p75": 61412.394,
+   "net_p90": 84558.27503999995,
+   "p_loss": 0.06872852233676977,
+   "fees_mean": 1322.6164948453609,
+   "payouts_mean": 31524.44136027491,
+   "p_switch": 0.8378006872852234,
+   "switch_median_days": 172.0,
+   "switch_p25": 142.5,
+   "switch_p75": 236.5,
+   "first_pay_median": 67.0,
+   "n25_mean": 10.665979381443298,
+   "funded25_mean": 4.73127147766323,
+   "funded5_mean": 7.215807560137457
+  }
+ },
+ "extra costs": {
+  "5k only (option 2)": {
+   "net_mean": 14097.014941778763,
+   "net_median": 6658.148024773122,
+   "net_p10": 827.2364916780832,
+   "net_p25": 3485.037626706936,
+   "net_p75": 28282.713555127244,
+   "net_p90": 38877.70634517025,
+   "p_loss": 0.08453608247422681,
+   "fees_mean": 544.0,
+   "payouts_mean": 14641.014941778767,
+   "p_switch": 0.0,
+   "switch_median_days": null,
+   "switch_p25": null,
+   "switch_p75": null,
+   "first_pay_median": 78.0,
+   "n25_mean": 0.0,
+   "funded25_mean": 0.0,
+   "funded5_mean": 10.610996563573883
+  },
+  "5k, then 25k after $5k payouts": {
+   "net_mean": 19775.69786650236,
+   "net_median": 6074.148024773122,
+   "net_p10": 827.2364916780832,
+   "net_p25": 3451.1638413509277,
+   "net_p75": 40479.1040057853,
+   "net_p90": 59507.98593788303,
+   "p_loss": 0.08453608247422681,
+   "fees_mean": 1133.2178694158076,
+   "payouts_mean": 20908.915735918166,
+   "p_switch": 0.6865979381443299,
+   "switch_median_days": 185.0,
+   "switch_p25": 155.0,
+   "switch_p75": 237.0,
+   "first_pay_median": 78.0,
+   "n25_mean": 8.07147766323024,
+   "funded25_mean": 3.38213058419244,
+   "funded5_mean": 7.228865979381443
+  }
+ }
+}

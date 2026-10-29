@@ -1,0 +1,110 @@
+[
+{
+"variant": "As backtested",
+"risk_pct": 0.5,
+"two_step_mc": 0.88675,
+"two_step_hist": 0.9008313539192399,
+"one_step_mc": 0.86015,
+"one_step_hist": 0.910413030831879,
+"days_med": 138.0
+},
+{
+"variant": "As backtested",
+"risk_pct": 0.75,
+"two_step_mc": 0.7623,
+"two_step_hist": 0.8440954043048284,
+"one_step_mc": 0.59665,
+"one_step_hist": 0.6439909297052154,
+"days_med": 77.0
+},
+{
+"variant": "As backtested",
+"risk_pct": 1.0,
+"two_step_mc": 0.6284,
+"two_step_hist": 0.674163783160323,
+"one_step_mc": 0.3772,
+"one_step_hist": 0.36054421768707484,
+"days_med": 48.0
+},
+{
+"variant": "Without GoldSpring",
+"risk_pct": 0.5,
+"two_step_mc": 0.9149,
+"two_step_hist": 0.9255952380952381,
+"one_step_mc": 0.8897,
+"one_step_hist": 0.9493891797556719,
+"days_med": 161.0
+},
+{
+"variant": "Without GoldSpring",
+"risk_pct": 0.75,
+"two_step_mc": 0.80645,
+"two_step_hist": 0.8539848749272833,
+"one_step_mc": 0.7112,
+"one_step_hist": 0.7986111111111112,
+"days_med": 93.0
+},
+{
+"variant": "Without GoldSpring",
+"risk_pct": 1.0,
+"two_step_mc": 0.7111,
+"two_step_hist": 0.8057803468208092,
+"one_step_mc": 0.44795,
+"one_step_hist": 0.47165532879818595,
+"days_med": 61.0
+},
+{
+"variant": "Extra costs",
+"risk_pct": 0.5,
+"two_step_mc": 0.7742,
+"two_step_hist": 0.7676523838261919,
+"one_step_mc": 0.75495,
+"one_step_hist": 0.7760325770796975,
+"days_med": 161.0
+},
+{
+"variant": "Extra costs",
+"risk_pct": 0.75,
+"two_step_mc": 0.64235,
+"two_step_hist": 0.7126236183827807,
+"one_step_mc": 0.48525,
+"one_step_hist": 0.5436507936507936,
+"days_med": 84.0
+},
+{
+"variant": "Extra costs",
+"risk_pct": 1.0,
+"two_step_mc": 0.5182,
+"two_step_hist": 0.5127167630057804,
+"one_step_mc": 0.31175,
+"one_step_hist": 0.31405895691609975,
+"days_med": 51.0
+},
+{
+"variant": "Without GoldSpring + extra costs",
+"risk_pct": 0.5,
+"two_step_mc": 0.81655,
+"two_step_hist": 0.8333333333333334,
+"one_step_mc": 0.78915,
+"one_step_hist": 0.9150668993600931,
+"days_med": 193.0
+},
+{
+"variant": "Without GoldSpring + extra costs",
+"risk_pct": 0.75,
+"two_step_mc": 0.6908,
+"two_step_hist": 0.7562536358347877,
+"one_step_mc": 0.62355,
+"one_step_hist": 0.6780544296467863,
+"days_med": 102.0
+},
+{
+"variant": "Without GoldSpring + extra costs",
+"risk_pct": 1.0,
+"two_step_mc": 0.6016,
+"two_step_hist": 0.6776620370370371,
+"one_step_mc": 0.39135,
+"one_step_hist": 0.4280045351473923,
+"days_med": 64.0
+}
+]

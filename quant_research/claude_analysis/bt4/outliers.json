@@ -1,0 +1,177 @@
+[
+{
+"strategy": "Portfolio",
+"scenario": "All trades",
+"removed": 0,
+"net_R": 335.00365999999997,
+"pf": 1.2265320989637198
+},
+{
+"strategy": "Portfolio",
+"scenario": "Best 5 removed",
+"removed": 5,
+"net_R": 319.98640666666665,
+"pf": 1.2163773146301098
+},
+{
+"strategy": "Portfolio",
+"scenario": "Best 10 removed",
+"removed": 10,
+"net_R": 304.9813733333333,
+"pf": 1.2062307935562189
+},
+{
+"strategy": "Portfolio",
+"scenario": "Best 1% removed",
+"removed": 36,
+"net_R": 233.9774266666666,
+"pf": 1.1582173686488375
+},
+{
+"strategy": "Portfolio",
+"scenario": "Best 5% removed",
+"removed": 182,
+"net_R": -60.40108000000032,
+"pf": 0.9591563165844949
+},
+{
+"strategy": "Overnight Bias ORB",
+"scenario": "All trades",
+"removed": 0,
+"net_R": 87.72637999999999,
+"pf": 1.4327223977272776
+},
+{
+"strategy": "Overnight Bias ORB",
+"scenario": "Best 5 removed",
+"removed": 5,
+"net_R": 72.70912666666669,
+"pf": 1.3586477366084904
+},
+{
+"strategy": "Overnight Bias ORB",
+"scenario": "Best 10 removed",
+"removed": 10,
+"net_R": 57.70409333333336,
+"pf": 1.2846333523152174
+},
+{
+"strategy": "Overnight Bias ORB",
+"scenario": "Best 1% removed",
+"removed": 5,
+"net_R": 72.70912666666669,
+"pf": 1.3586477366084904
+},
+{
+"strategy": "Overnight Bias ORB",
+"scenario": "Best 5% removed",
+"removed": 27,
+"net_R": 8.265033333333378,
+"pf": 1.0407684101554846
+},
+{
+"strategy": "Vault Break",
+"scenario": "All trades",
+"removed": 0,
+"net_R": 64.58866666666667,
+"pf": 1.2240333542221162
+},
+{
+"strategy": "Vault Break",
+"scenario": "Best 5 removed",
+"removed": 5,
+"net_R": 61.89893333333333,
+"pf": 1.2147036991645257
+},
+{
+"strategy": "Vault Break",
+"scenario": "Best 10 removed",
+"removed": 10,
+"net_R": 59.21399999999994,
+"pf": 1.2053906934690564
+},
+{
+"strategy": "Vault Break",
+"scenario": "Best 1% removed",
+"removed": 11,
+"net_R": 58.67720000000003,
+"pf": 1.203528739805156
+},
+{
+"strategy": "Vault Break",
+"scenario": "Best 5% removed",
+"removed": 56,
+"net_R": 34.56960000000001,
+"pf": 1.1199087059977013
+},
+{
+"strategy": "Smashday",
+"scenario": "All trades",
+"removed": 0,
+"net_R": 77.51575333333334,
+"pf": 1.1385512724751221
+},
+{
+"strategy": "Smashday",
+"scenario": "Best 5 removed",
+"removed": 5,
+"net_R": 66.69854666666663,
+"pf": 1.1192166510098804
+},
+{
+"strategy": "Smashday",
+"scenario": "Best 10 removed",
+"removed": 10,
+"net_R": 56.219960000000015,
+"pf": 1.1004872772506602
+},
+{
+"strategy": "Smashday",
+"scenario": "Best 1% removed",
+"removed": 10,
+"net_R": 56.219960000000015,
+"pf": 1.1004872772506602
+},
+{
+"strategy": "Smashday",
+"scenario": "Best 5% removed",
+"removed": 50,
+"net_R": -25.12397999999996,
+"pf": 0.9550935229427404
+},
+{
+"strategy": "GoldSpring",
+"scenario": "All trades",
+"removed": 0,
+"net_R": 105.17286,
+"pf": 1.2455409624355653
+},
+{
+"strategy": "GoldSpring",
+"scenario": "Best 5 removed",
+"removed": 5,
+"net_R": 97.48629333333332,
+"pf": 1.2275955820669184
+},
+{
+"strategy": "GoldSpring",
+"scenario": "Best 10 removed",
+"removed": 10,
+"net_R": 92.35638666666665,
+"pf": 1.215619087178998
+},
+{
+"strategy": "GoldSpring",
+"scenario": "Best 1% removed",
+"removed": 10,
+"net_R": 92.35638666666665,
+"pf": 1.215619087178998
+},
+{
+"strategy": "GoldSpring",
+"scenario": "Best 5% removed",
+"removed": 49,
+"net_R": 53.53224666666671,
+"pf": 1.1249786244081545
+}
+]

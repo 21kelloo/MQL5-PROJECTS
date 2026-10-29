@@ -1,0 +1,2052 @@
+[
+{
+"month": "2020-01",
+"strategy": "Portfolio",
+"cum_R": 11.741
+},
+{
+"month": "2020-01",
+"strategy": "Overnight Bias ORB",
+"cum_R": 2.866
+},
+{
+"month": "2020-01",
+"strategy": "Vault Break",
+"cum_R": 2.339
+},
+{
+"month": "2020-01",
+"strategy": "Smashday",
+"cum_R": -0.639
+},
+{
+"month": "2020-01",
+"strategy": "GoldSpring",
+"cum_R": 7.176
+},
+{
+"month": "2020-02",
+"strategy": "Portfolio",
+"cum_R": 11.332
+},
+{
+"month": "2020-02",
+"strategy": "Overnight Bias ORB",
+"cum_R": 3.82
+},
+{
+"month": "2020-02",
+"strategy": "Vault Break",
+"cum_R": 3.484
+},
+{
+"month": "2020-02",
+"strategy": "Smashday",
+"cum_R": -5.396
+},
+{
+"month": "2020-02",
+"strategy": "GoldSpring",
+"cum_R": 9.424
+},
+{
+"month": "2020-03",
+"strategy": "Portfolio",
+"cum_R": 19.104
+},
+{
+"month": "2020-03",
+"strategy": "Overnight Bias ORB",
+"cum_R": 2.818
+},
+{
+"month": "2020-03",
+"strategy": "Vault Break",
+"cum_R": 4.683
+},
+{
+"month": "2020-03",
+"strategy": "Smashday",
+"cum_R": 0.338
+},
+{
+"month": "2020-03",
+"strategy": "GoldSpring",
+"cum_R": 11.265
+},
+{
+"month": "2020-04",
+"strategy": "Portfolio",
+"cum_R": 34.565
+},
+{
+"month": "2020-04",
+"strategy": "Overnight Bias ORB",
+"cum_R": 3.842
+},
+{
+"month": "2020-04",
+"strategy": "Vault Break",
+"cum_R": 6.893
+},
+{
+"month": "2020-04",
+"strategy": "Smashday",
+"cum_R": 9.091
+},
+{
+"month": "2020-04",
+"strategy": "GoldSpring",
+"cum_R": 14.738
+},
+{
+"month": "2020-05",
+"strategy": "Portfolio",
+"cum_R": 30.471
+},
+{
+"month": "2020-05",
+"strategy": "Overnight Bias ORB",
+"cum_R": 2.397
+},
+{
+"month": "2020-05",
+"strategy": "Vault Break",
+"cum_R": 6.907
+},
+{
+"month": "2020-05",
+"strategy": "Smashday",
+"cum_R": 6.009
+},
+{
+"month": "2020-05",
+"strategy": "GoldSpring",
+"cum_R": 15.158
+},
+{
+"month": "2020-06",
+"strategy": "Portfolio",
+"cum_R": 36.694
+},
+{
+"month": "2020-06",
+"strategy": "Overnight Bias ORB",
+"cum_R": 6.475
+},
+{
+"month": "2020-06",
+"strategy": "Vault Break",
+"cum_R": 8.594
+},
+{
+"month": "2020-06",
+"strategy": "Smashday",
+"cum_R": 3.178
+},
+{
+"month": "2020-06",
+"strategy": "GoldSpring",
+"cum_R": 18.447
+},
+{
+"month": "2020-07",
+"strategy": "Portfolio",
+"cum_R": 44.641
+},
+{
+"month": "2020-07",
+"strategy": "Overnight Bias ORB",
+"cum_R": 10.391
+},
+{
+"month": "2020-07",
+"strategy": "Vault Break",
+"cum_R": 9.43
+},
+{
+"month": "2020-07",
+"strategy": "Smashday",
+"cum_R": 1.173
+},
+{
+"month": "2020-07",
+"strategy": "GoldSpring",
+"cum_R": 23.648
+},
+{
+"month": "2020-08",
+"strategy": "Portfolio",
+"cum_R": 58.831
+},
+{
+"month": "2020-08",
+"strategy": "Overnight Bias ORB",
+"cum_R": 12.988
+},
+{
+"month": "2020-08",
+"strategy": "Vault Break",
+"cum_R": 12.401
+},
+{
+"month": "2020-08",
+"strategy": "Smashday",
+"cum_R": 8.036
+},
+{
+"month": "2020-08",
+"strategy": "GoldSpring",
+"cum_R": 25.406
+},
+{
+"month": "2020-09",
+"strategy": "Portfolio",
+"cum_R": 60.623
+},
+{
+"month": "2020-09",
+"strategy": "Overnight Bias ORB",
+"cum_R": 15.708
+},
+{
+"month": "2020-09",
+"strategy": "Vault Break",
+"cum_R": 14.572
+},
+{
+"month": "2020-09",
+"strategy": "Smashday",
+"cum_R": 9.91
+},
+{
+"month": "2020-09",
+"strategy": "GoldSpring",
+"cum_R": 20.433
+},
+{
+"month": "2020-10",
+"strategy": "Portfolio",
+"cum_R": 59.5
+},
+{
+"month": "2020-10",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.882
+},
+{
+"month": "2020-10",
+"strategy": "Vault Break",
+"cum_R": 15.251
+},
+{
+"month": "2020-10",
+"strategy": "Smashday",
+"cum_R": 8.937
+},
+{
+"month": "2020-10",
+"strategy": "GoldSpring",
+"cum_R": 18.43
+},
+{
+"month": "2020-11",
+"strategy": "Portfolio",
+"cum_R": 52.86
+},
+{
+"month": "2020-11",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.399
+},
+{
+"month": "2020-11",
+"strategy": "Vault Break",
+"cum_R": 13.853
+},
+{
+"month": "2020-11",
+"strategy": "Smashday",
+"cum_R": 5.659
+},
+{
+"month": "2020-11",
+"strategy": "GoldSpring",
+"cum_R": 16.948
+},
+{
+"month": "2020-12",
+"strategy": "Portfolio",
+"cum_R": 52.852
+},
+{
+"month": "2020-12",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.507
+},
+{
+"month": "2020-12",
+"strategy": "Vault Break",
+"cum_R": 13.281
+},
+{
+"month": "2020-12",
+"strategy": "Smashday",
+"cum_R": 4.87
+},
+{
+"month": "2020-12",
+"strategy": "GoldSpring",
+"cum_R": 18.194
+},
+{
+"month": "2021-01",
+"strategy": "Portfolio",
+"cum_R": 45.972
+},
+{
+"month": "2021-01",
+"strategy": "Overnight Bias ORB",
+"cum_R": 9.404
+},
+{
+"month": "2021-01",
+"strategy": "Vault Break",
+"cum_R": 11.886
+},
+{
+"month": "2021-01",
+"strategy": "Smashday",
+"cum_R": 6.616
+},
+{
+"month": "2021-01",
+"strategy": "GoldSpring",
+"cum_R": 18.066
+},
+{
+"month": "2021-02",
+"strategy": "Portfolio",
+"cum_R": 36.59
+},
+{
+"month": "2021-02",
+"strategy": "Overnight Bias ORB",
+"cum_R": 9.126
+},
+{
+"month": "2021-02",
+"strategy": "Vault Break",
+"cum_R": 15.693
+},
+{
+"month": "2021-02",
+"strategy": "Smashday",
+"cum_R": -2.443
+},
+{
+"month": "2021-02",
+"strategy": "GoldSpring",
+"cum_R": 14.213
+},
+{
+"month": "2021-03",
+"strategy": "Portfolio",
+"cum_R": 32.023
+},
+{
+"month": "2021-03",
+"strategy": "Overnight Bias ORB",
+"cum_R": 12.567
+},
+{
+"month": "2021-03",
+"strategy": "Vault Break",
+"cum_R": 15.302
+},
+{
+"month": "2021-03",
+"strategy": "Smashday",
+"cum_R": -9.738
+},
+{
+"month": "2021-03",
+"strategy": "GoldSpring",
+"cum_R": 13.892
+},
+{
+"month": "2021-04",
+"strategy": "Portfolio",
+"cum_R": 41.476
+},
+{
+"month": "2021-04",
+"strategy": "Overnight Bias ORB",
+"cum_R": 17.43
+},
+{
+"month": "2021-04",
+"strategy": "Vault Break",
+"cum_R": 18.338
+},
+{
+"month": "2021-04",
+"strategy": "Smashday",
+"cum_R": -12.371
+},
+{
+"month": "2021-04",
+"strategy": "GoldSpring",
+"cum_R": 18.078
+},
+{
+"month": "2021-05",
+"strategy": "Portfolio",
+"cum_R": 44.873
+},
+{
+"month": "2021-05",
+"strategy": "Overnight Bias ORB",
+"cum_R": 19.251
+},
+{
+"month": "2021-05",
+"strategy": "Vault Break",
+"cum_R": 16.034
+},
+{
+"month": "2021-05",
+"strategy": "Smashday",
+"cum_R": -14.535
+},
+{
+"month": "2021-05",
+"strategy": "GoldSpring",
+"cum_R": 24.123
+},
+{
+"month": "2021-06",
+"strategy": "Portfolio",
+"cum_R": 45.076
+},
+{
+"month": "2021-06",
+"strategy": "Overnight Bias ORB",
+"cum_R": 19.438
+},
+{
+"month": "2021-06",
+"strategy": "Vault Break",
+"cum_R": 18.067
+},
+{
+"month": "2021-06",
+"strategy": "Smashday",
+"cum_R": -11.522
+},
+{
+"month": "2021-06",
+"strategy": "GoldSpring",
+"cum_R": 19.093
+},
+{
+"month": "2021-07",
+"strategy": "Portfolio",
+"cum_R": 33.932
+},
+{
+"month": "2021-07",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2021-07",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2021-07",
+"strategy": "Smashday",
+"cum_R": -16.785
+},
+{
+"month": "2021-07",
+"strategy": "GoldSpring",
+"cum_R": 16.633
+},
+{
+"month": "2021-08",
+"strategy": "Portfolio",
+"cum_R": 48.889
+},
+{
+"month": "2021-08",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2021-08",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2021-08",
+"strategy": "Smashday",
+"cum_R": -11.049
+},
+{
+"month": "2021-08",
+"strategy": "GoldSpring",
+"cum_R": 25.855
+},
+{
+"month": "2021-09",
+"strategy": "Portfolio",
+"cum_R": 34.894
+},
+{
+"month": "2021-09",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2021-09",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2021-09",
+"strategy": "Smashday",
+"cum_R": -16.364
+},
+{
+"month": "2021-09",
+"strategy": "GoldSpring",
+"cum_R": 17.174
+},
+{
+"month": "2021-10",
+"strategy": "Portfolio",
+"cum_R": 36.305
+},
+{
+"month": "2021-10",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2021-10",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2021-10",
+"strategy": "Smashday",
+"cum_R": -20.029
+},
+{
+"month": "2021-10",
+"strategy": "GoldSpring",
+"cum_R": 22.251
+},
+{
+"month": "2021-11",
+"strategy": "Portfolio",
+"cum_R": 42.749
+},
+{
+"month": "2021-11",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2021-11",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2021-11",
+"strategy": "Smashday",
+"cum_R": -15.943
+},
+{
+"month": "2021-11",
+"strategy": "GoldSpring",
+"cum_R": 24.609
+},
+{
+"month": "2021-12",
+"strategy": "Portfolio",
+"cum_R": 49.881
+},
+{
+"month": "2021-12",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2021-12",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2021-12",
+"strategy": "Smashday",
+"cum_R": -11.965
+},
+{
+"month": "2021-12",
+"strategy": "GoldSpring",
+"cum_R": 27.762
+},
+{
+"month": "2022-01",
+"strategy": "Portfolio",
+"cum_R": 56.479
+},
+{
+"month": "2022-01",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-01",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-01",
+"strategy": "Smashday",
+"cum_R": -4.383
+},
+{
+"month": "2022-01",
+"strategy": "GoldSpring",
+"cum_R": 26.778
+},
+{
+"month": "2022-02",
+"strategy": "Portfolio",
+"cum_R": 69.526
+},
+{
+"month": "2022-02",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-02",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-02",
+"strategy": "Smashday",
+"cum_R": 0.289
+},
+{
+"month": "2022-02",
+"strategy": "GoldSpring",
+"cum_R": 35.153
+},
+{
+"month": "2022-03",
+"strategy": "Portfolio",
+"cum_R": 75.764
+},
+{
+"month": "2022-03",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-03",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-03",
+"strategy": "Smashday",
+"cum_R": -0.97
+},
+{
+"month": "2022-03",
+"strategy": "GoldSpring",
+"cum_R": 42.651
+},
+{
+"month": "2022-04",
+"strategy": "Portfolio",
+"cum_R": 76.919
+},
+{
+"month": "2022-04",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-04",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-04",
+"strategy": "Smashday",
+"cum_R": 3.038
+},
+{
+"month": "2022-04",
+"strategy": "GoldSpring",
+"cum_R": 39.798
+},
+{
+"month": "2022-05",
+"strategy": "Portfolio",
+"cum_R": 74.198
+},
+{
+"month": "2022-05",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-05",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-05",
+"strategy": "Smashday",
+"cum_R": 1.672
+},
+{
+"month": "2022-05",
+"strategy": "GoldSpring",
+"cum_R": 38.443
+},
+{
+"month": "2022-06",
+"strategy": "Portfolio",
+"cum_R": 78.316
+},
+{
+"month": "2022-06",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-06",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-06",
+"strategy": "Smashday",
+"cum_R": 8.266
+},
+{
+"month": "2022-06",
+"strategy": "GoldSpring",
+"cum_R": 35.966
+},
+{
+"month": "2022-07",
+"strategy": "Portfolio",
+"cum_R": 78.583
+},
+{
+"month": "2022-07",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-07",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-07",
+"strategy": "Smashday",
+"cum_R": 8.774
+},
+{
+"month": "2022-07",
+"strategy": "GoldSpring",
+"cum_R": 35.726
+},
+{
+"month": "2022-08",
+"strategy": "Portfolio",
+"cum_R": 70.198
+},
+{
+"month": "2022-08",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-08",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-08",
+"strategy": "Smashday",
+"cum_R": 5.026
+},
+{
+"month": "2022-08",
+"strategy": "GoldSpring",
+"cum_R": 31.089
+},
+{
+"month": "2022-09",
+"strategy": "Portfolio",
+"cum_R": 69.993
+},
+{
+"month": "2022-09",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-09",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-09",
+"strategy": "Smashday",
+"cum_R": 7.177
+},
+{
+"month": "2022-09",
+"strategy": "GoldSpring",
+"cum_R": 28.732
+},
+{
+"month": "2022-10",
+"strategy": "Portfolio",
+"cum_R": 78.505
+},
+{
+"month": "2022-10",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-10",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-10",
+"strategy": "Smashday",
+"cum_R": 14.942
+},
+{
+"month": "2022-10",
+"strategy": "GoldSpring",
+"cum_R": 29.48
+},
+{
+"month": "2022-11",
+"strategy": "Portfolio",
+"cum_R": 75.123
+},
+{
+"month": "2022-11",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-11",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-11",
+"strategy": "Smashday",
+"cum_R": 7.987
+},
+{
+"month": "2022-11",
+"strategy": "GoldSpring",
+"cum_R": 33.052
+},
+{
+"month": "2022-12",
+"strategy": "Portfolio",
+"cum_R": 79.788
+},
+{
+"month": "2022-12",
+"strategy": "Overnight Bias ORB",
+"cum_R": 16.398
+},
+{
+"month": "2022-12",
+"strategy": "Vault Break",
+"cum_R": 17.686
+},
+{
+"month": "2022-12",
+"strategy": "Smashday",
+"cum_R": 6.966
+},
+{
+"month": "2022-12",
+"strategy": "GoldSpring",
+"cum_R": 38.739
+},
+{
+"month": "2023-01",
+"strategy": "Portfolio",
+"cum_R": 89.669
+},
+{
+"month": "2023-01",
+"strategy": "Overnight Bias ORB",
+"cum_R": 18.801
+},
+{
+"month": "2023-01",
+"strategy": "Vault Break",
+"cum_R": 20.563
+},
+{
+"month": "2023-01",
+"strategy": "Smashday",
+"cum_R": 12.163
+},
+{
+"month": "2023-01",
+"strategy": "GoldSpring",
+"cum_R": 38.142
+},
+{
+"month": "2023-02",
+"strategy": "Portfolio",
+"cum_R": 89.207
+},
+{
+"month": "2023-02",
+"strategy": "Overnight Bias ORB",
+"cum_R": 20.715
+},
+{
+"month": "2023-02",
+"strategy": "Vault Break",
+"cum_R": 20.077
+},
+{
+"month": "2023-02",
+"strategy": "Smashday",
+"cum_R": 13.02
+},
+{
+"month": "2023-02",
+"strategy": "GoldSpring",
+"cum_R": 35.395
+},
+{
+"month": "2023-03",
+"strategy": "Portfolio",
+"cum_R": 92.342
+},
+{
+"month": "2023-03",
+"strategy": "Overnight Bias ORB",
+"cum_R": 17.529
+},
+{
+"month": "2023-03",
+"strategy": "Vault Break",
+"cum_R": 17.08
+},
+{
+"month": "2023-03",
+"strategy": "Smashday",
+"cum_R": 14.889
+},
+{
+"month": "2023-03",
+"strategy": "GoldSpring",
+"cum_R": 42.844
+},
+{
+"month": "2023-04",
+"strategy": "Portfolio",
+"cum_R": 97.84
+},
+{
+"month": "2023-04",
+"strategy": "Overnight Bias ORB",
+"cum_R": 19.887
+},
+{
+"month": "2023-04",
+"strategy": "Vault Break",
+"cum_R": 20.548
+},
+{
+"month": "2023-04",
+"strategy": "Smashday",
+"cum_R": 15.951
+},
+{
+"month": "2023-04",
+"strategy": "GoldSpring",
+"cum_R": 41.455
+},
+{
+"month": "2023-05",
+"strategy": "Portfolio",
+"cum_R": 115.34
+},
+{
+"month": "2023-05",
+"strategy": "Overnight Bias ORB",
+"cum_R": 24.417
+},
+{
+"month": "2023-05",
+"strategy": "Vault Break",
+"cum_R": 24.701
+},
+{
+"month": "2023-05",
+"strategy": "Smashday",
+"cum_R": 20.201
+},
+{
+"month": "2023-05",
+"strategy": "GoldSpring",
+"cum_R": 46.02
+},
+{
+"month": "2023-06",
+"strategy": "Portfolio",
+"cum_R": 103.491
+},
+{
+"month": "2023-06",
+"strategy": "Overnight Bias ORB",
+"cum_R": 24.644
+},
+{
+"month": "2023-06",
+"strategy": "Vault Break",
+"cum_R": 28.207
+},
+{
+"month": "2023-06",
+"strategy": "Smashday",
+"cum_R": 10.686
+},
+{
+"month": "2023-06",
+"strategy": "GoldSpring",
+"cum_R": 39.955
+},
+{
+"month": "2023-07",
+"strategy": "Portfolio",
+"cum_R": 104.731
+},
+{
+"month": "2023-07",
+"strategy": "Overnight Bias ORB",
+"cum_R": 26.784
+},
+{
+"month": "2023-07",
+"strategy": "Vault Break",
+"cum_R": 28.748
+},
+{
+"month": "2023-07",
+"strategy": "Smashday",
+"cum_R": 10.382
+},
+{
+"month": "2023-07",
+"strategy": "GoldSpring",
+"cum_R": 38.818
+},
+{
+"month": "2023-08",
+"strategy": "Portfolio",
+"cum_R": 100.8
+},
+{
+"month": "2023-08",
+"strategy": "Overnight Bias ORB",
+"cum_R": 28.272
+},
+{
+"month": "2023-08",
+"strategy": "Vault Break",
+"cum_R": 27.593
+},
+{
+"month": "2023-08",
+"strategy": "Smashday",
+"cum_R": 10.551
+},
+{
+"month": "2023-08",
+"strategy": "GoldSpring",
+"cum_R": 34.385
+},
+{
+"month": "2023-09",
+"strategy": "Portfolio",
+"cum_R": 83.752
+},
+{
+"month": "2023-09",
+"strategy": "Overnight Bias ORB",
+"cum_R": 26.342
+},
+{
+"month": "2023-09",
+"strategy": "Vault Break",
+"cum_R": 23.844
+},
+{
+"month": "2023-09",
+"strategy": "Smashday",
+"cum_R": 6.027
+},
+{
+"month": "2023-09",
+"strategy": "GoldSpring",
+"cum_R": 27.538
+},
+{
+"month": "2023-10",
+"strategy": "Portfolio",
+"cum_R": 101.798
+},
+{
+"month": "2023-10",
+"strategy": "Overnight Bias ORB",
+"cum_R": 29.531
+},
+{
+"month": "2023-10",
+"strategy": "Vault Break",
+"cum_R": 23.466
+},
+{
+"month": "2023-10",
+"strategy": "Smashday",
+"cum_R": 13.893
+},
+{
+"month": "2023-10",
+"strategy": "GoldSpring",
+"cum_R": 34.907
+},
+{
+"month": "2023-11",
+"strategy": "Portfolio",
+"cum_R": 121.129
+},
+{
+"month": "2023-11",
+"strategy": "Overnight Bias ORB",
+"cum_R": 34.56
+},
+{
+"month": "2023-11",
+"strategy": "Vault Break",
+"cum_R": 29.208
+},
+{
+"month": "2023-11",
+"strategy": "Smashday",
+"cum_R": 10.217
+},
+{
+"month": "2023-11",
+"strategy": "GoldSpring",
+"cum_R": 47.144
+},
+{
+"month": "2023-12",
+"strategy": "Portfolio",
+"cum_R": 124.755
+},
+{
+"month": "2023-12",
+"strategy": "Overnight Bias ORB",
+"cum_R": 34.697
+},
+{
+"month": "2023-12",
+"strategy": "Vault Break",
+"cum_R": 27.475
+},
+{
+"month": "2023-12",
+"strategy": "Smashday",
+"cum_R": 12.794
+},
+{
+"month": "2023-12",
+"strategy": "GoldSpring",
+"cum_R": 49.789
+},
+{
+"month": "2024-01",
+"strategy": "Portfolio",
+"cum_R": 112.97
+},
+{
+"month": "2024-01",
+"strategy": "Overnight Bias ORB",
+"cum_R": 32.728
+},
+{
+"month": "2024-01",
+"strategy": "Vault Break",
+"cum_R": 21.625
+},
+{
+"month": "2024-01",
+"strategy": "Smashday",
+"cum_R": 12.188
+},
+{
+"month": "2024-01",
+"strategy": "GoldSpring",
+"cum_R": 46.429
+},
+{
+"month": "2024-02",
+"strategy": "Portfolio",
+"cum_R": 121.31
+},
+{
+"month": "2024-02",
+"strategy": "Overnight Bias ORB",
+"cum_R": 34.002
+},
+{
+"month": "2024-02",
+"strategy": "Vault Break",
+"cum_R": 22.147
+},
+{
+"month": "2024-02",
+"strategy": "Smashday",
+"cum_R": 16.431
+},
+{
+"month": "2024-02",
+"strategy": "GoldSpring",
+"cum_R": 48.73
+},
+{
+"month": "2024-03",
+"strategy": "Portfolio",
+"cum_R": 136.73
+},
+{
+"month": "2024-03",
+"strategy": "Overnight Bias ORB",
+"cum_R": 36.683
+},
+{
+"month": "2024-03",
+"strategy": "Vault Break",
+"cum_R": 21.134
+},
+{
+"month": "2024-03",
+"strategy": "Smashday",
+"cum_R": 21.477
+},
+{
+"month": "2024-03",
+"strategy": "GoldSpring",
+"cum_R": 57.436
+},
+{
+"month": "2024-04",
+"strategy": "Portfolio",
+"cum_R": 137.95
+},
+{
+"month": "2024-04",
+"strategy": "Overnight Bias ORB",
+"cum_R": 41.016
+},
+{
+"month": "2024-04",
+"strategy": "Vault Break",
+"cum_R": 19.249
+},
+{
+"month": "2024-04",
+"strategy": "Smashday",
+"cum_R": 19.599
+},
+{
+"month": "2024-04",
+"strategy": "GoldSpring",
+"cum_R": 58.086
+},
+{
+"month": "2024-05",
+"strategy": "Portfolio",
+"cum_R": 143.125
+},
+{
+"month": "2024-05",
+"strategy": "Overnight Bias ORB",
+"cum_R": 39.812
+},
+{
+"month": "2024-05",
+"strategy": "Vault Break",
+"cum_R": 22.629
+},
+{
+"month": "2024-05",
+"strategy": "Smashday",
+"cum_R": 19.055
+},
+{
+"month": "2024-05",
+"strategy": "GoldSpring",
+"cum_R": 61.629
+},
+{
+"month": "2024-06",
+"strategy": "Portfolio",
+"cum_R": 149.829
+},
+{
+"month": "2024-06",
+"strategy": "Overnight Bias ORB",
+"cum_R": 41.832
+},
+{
+"month": "2024-06",
+"strategy": "Vault Break",
+"cum_R": 25.459
+},
+{
+"month": "2024-06",
+"strategy": "Smashday",
+"cum_R": 21.217
+},
+{
+"month": "2024-06",
+"strategy": "GoldSpring",
+"cum_R": 61.322
+},
+{
+"month": "2024-07",
+"strategy": "Portfolio",
+"cum_R": 165.305
+},
+{
+"month": "2024-07",
+"strategy": "Overnight Bias ORB",
+"cum_R": 48.4
+},
+{
+"month": "2024-07",
+"strategy": "Vault Break",
+"cum_R": 28.901
+},
+{
+"month": "2024-07",
+"strategy": "Smashday",
+"cum_R": 19.18
+},
+{
+"month": "2024-07",
+"strategy": "GoldSpring",
+"cum_R": 68.824
+},
+{
+"month": "2024-08",
+"strategy": "Portfolio",
+"cum_R": 167.766
+},
+{
+"month": "2024-08",
+"strategy": "Overnight Bias ORB",
+"cum_R": 51.351
+},
+{
+"month": "2024-08",
+"strategy": "Vault Break",
+"cum_R": 28.202
+},
+{
+"month": "2024-08",
+"strategy": "Smashday",
+"cum_R": 18.774
+},
+{
+"month": "2024-08",
+"strategy": "GoldSpring",
+"cum_R": 69.439
+},
+{
+"month": "2024-09",
+"strategy": "Portfolio",
+"cum_R": 174.419
+},
+{
+"month": "2024-09",
+"strategy": "Overnight Bias ORB",
+"cum_R": 53.918
+},
+{
+"month": "2024-09",
+"strategy": "Vault Break",
+"cum_R": 26.879
+},
+{
+"month": "2024-09",
+"strategy": "Smashday",
+"cum_R": 18.548
+},
+{
+"month": "2024-09",
+"strategy": "GoldSpring",
+"cum_R": 75.075
+},
+{
+"month": "2024-10",
+"strategy": "Portfolio",
+"cum_R": 184.101
+},
+{
+"month": "2024-10",
+"strategy": "Overnight Bias ORB",
+"cum_R": 56.784
+},
+{
+"month": "2024-10",
+"strategy": "Vault Break",
+"cum_R": 26.671
+},
+{
+"month": "2024-10",
+"strategy": "Smashday",
+"cum_R": 21.898
+},
+{
+"month": "2024-10",
+"strategy": "GoldSpring",
+"cum_R": 78.749
+},
+{
+"month": "2024-11",
+"strategy": "Portfolio",
+"cum_R": 189.091
+},
+{
+"month": "2024-11",
+"strategy": "Overnight Bias ORB",
+"cum_R": 59.158
+},
+{
+"month": "2024-11",
+"strategy": "Vault Break",
+"cum_R": 26.457
+},
+{
+"month": "2024-11",
+"strategy": "Smashday",
+"cum_R": 23.172
+},
+{
+"month": "2024-11",
+"strategy": "GoldSpring",
+"cum_R": 80.303
+},
+{
+"month": "2024-12",
+"strategy": "Portfolio",
+"cum_R": 208.842
+},
+{
+"month": "2024-12",
+"strategy": "Overnight Bias ORB",
+"cum_R": 68.229
+},
+{
+"month": "2024-12",
+"strategy": "Vault Break",
+"cum_R": 31.267
+},
+{
+"month": "2024-12",
+"strategy": "Smashday",
+"cum_R": 28.474
+},
+{
+"month": "2024-12",
+"strategy": "GoldSpring",
+"cum_R": 80.87
+},
+{
+"month": "2025-01",
+"strategy": "Portfolio",
+"cum_R": 215.933
+},
+{
+"month": "2025-01",
+"strategy": "Overnight Bias ORB",
+"cum_R": 67.794
+},
+{
+"month": "2025-01",
+"strategy": "Vault Break",
+"cum_R": 32.082
+},
+{
+"month": "2025-01",
+"strategy": "Smashday",
+"cum_R": 22.905
+},
+{
+"month": "2025-01",
+"strategy": "GoldSpring",
+"cum_R": 93.153
+},
+{
+"month": "2025-02",
+"strategy": "Portfolio",
+"cum_R": 224.675
+},
+{
+"month": "2025-02",
+"strategy": "Overnight Bias ORB",
+"cum_R": 70.148
+},
+{
+"month": "2025-02",
+"strategy": "Vault Break",
+"cum_R": 31.125
+},
+{
+"month": "2025-02",
+"strategy": "Smashday",
+"cum_R": 28.741
+},
+{
+"month": "2025-02",
+"strategy": "GoldSpring",
+"cum_R": 94.662
+},
+{
+"month": "2025-03",
+"strategy": "Portfolio",
+"cum_R": 226.349
+},
+{
+"month": "2025-03",
+"strategy": "Overnight Bias ORB",
+"cum_R": 72.014
+},
+{
+"month": "2025-03",
+"strategy": "Vault Break",
+"cum_R": 34.829
+},
+{
+"month": "2025-03",
+"strategy": "Smashday",
+"cum_R": 22.412
+},
+{
+"month": "2025-03",
+"strategy": "GoldSpring",
+"cum_R": 97.095
+},
+{
+"month": "2025-04",
+"strategy": "Portfolio",
+"cum_R": 232.805
+},
+{
+"month": "2025-04",
+"strategy": "Overnight Bias ORB",
+"cum_R": 70.988
+},
+{
+"month": "2025-04",
+"strategy": "Vault Break",
+"cum_R": 37.428
+},
+{
+"month": "2025-04",
+"strategy": "Smashday",
+"cum_R": 27.418
+},
+{
+"month": "2025-04",
+"strategy": "GoldSpring",
+"cum_R": 96.972
+},
+{
+"month": "2025-05",
+"strategy": "Portfolio",
+"cum_R": 236.519
+},
+{
+"month": "2025-05",
+"strategy": "Overnight Bias ORB",
+"cum_R": 72.136
+},
+{
+"month": "2025-05",
+"strategy": "Vault Break",
+"cum_R": 41.838
+},
+{
+"month": "2025-05",
+"strategy": "Smashday",
+"cum_R": 27.737
+},
+{
+"month": "2025-05",
+"strategy": "GoldSpring",
+"cum_R": 94.808
+},
+{
+"month": "2025-06",
+"strategy": "Portfolio",
+"cum_R": 242.52
+},
+{
+"month": "2025-06",
+"strategy": "Overnight Bias ORB",
+"cum_R": 71.144
+},
+{
+"month": "2025-06",
+"strategy": "Vault Break",
+"cum_R": 42.317
+},
+{
+"month": "2025-06",
+"strategy": "Smashday",
+"cum_R": 28.801
+},
+{
+"month": "2025-06",
+"strategy": "GoldSpring",
+"cum_R": 100.258
+},
+{
+"month": "2025-07",
+"strategy": "Portfolio",
+"cum_R": 253.753
+},
+{
+"month": "2025-07",
+"strategy": "Overnight Bias ORB",
+"cum_R": 74.148
+},
+{
+"month": "2025-07",
+"strategy": "Vault Break",
+"cum_R": 43.913
+},
+{
+"month": "2025-07",
+"strategy": "Smashday",
+"cum_R": 34.694
+},
+{
+"month": "2025-07",
+"strategy": "GoldSpring",
+"cum_R": 100.999
+},
+{
+"month": "2025-08",
+"strategy": "Portfolio",
+"cum_R": 263.571
+},
+{
+"month": "2025-08",
+"strategy": "Overnight Bias ORB",
+"cum_R": 70.771
+},
+{
+"month": "2025-08",
+"strategy": "Vault Break",
+"cum_R": 50.367
+},
+{
+"month": "2025-08",
+"strategy": "Smashday",
+"cum_R": 42.766
+},
+{
+"month": "2025-08",
+"strategy": "GoldSpring",
+"cum_R": 99.667
+},
+{
+"month": "2025-09",
+"strategy": "Portfolio",
+"cum_R": 254.933
+},
+{
+"month": "2025-09",
+"strategy": "Overnight Bias ORB",
+"cum_R": 71.209
+},
+{
+"month": "2025-09",
+"strategy": "Vault Break",
+"cum_R": 48.59
+},
+{
+"month": "2025-09",
+"strategy": "Smashday",
+"cum_R": 37.696
+},
+{
+"month": "2025-09",
+"strategy": "GoldSpring",
+"cum_R": 97.438
+},
+{
+"month": "2025-10",
+"strategy": "Portfolio",
+"cum_R": 273.111
+},
+{
+"month": "2025-10",
+"strategy": "Overnight Bias ORB",
+"cum_R": 73.263
+},
+{
+"month": "2025-10",
+"strategy": "Vault Break",
+"cum_R": 54.233
+},
+{
+"month": "2025-10",
+"strategy": "Smashday",
+"cum_R": 48.335
+},
+{
+"month": "2025-10",
+"strategy": "GoldSpring",
+"cum_R": 97.28
+},
+{
+"month": "2025-11",
+"strategy": "Portfolio",
+"cum_R": 276.636
+},
+{
+"month": "2025-11",
+"strategy": "Overnight Bias ORB",
+"cum_R": 75.088
+},
+{
+"month": "2025-11",
+"strategy": "Vault Break",
+"cum_R": 54.505
+},
+{
+"month": "2025-11",
+"strategy": "Smashday",
+"cum_R": 45.219
+},
+{
+"month": "2025-11",
+"strategy": "GoldSpring",
+"cum_R": 101.825
+},
+{
+"month": "2025-12",
+"strategy": "Portfolio",
+"cum_R": 274.476
+},
+{
+"month": "2025-12",
+"strategy": "Overnight Bias ORB",
+"cum_R": 73.153
+},
+{
+"month": "2025-12",
+"strategy": "Vault Break",
+"cum_R": 52.57
+},
+{
+"month": "2025-12",
+"strategy": "Smashday",
+"cum_R": 46.169
+},
+{
+"month": "2025-12",
+"strategy": "GoldSpring",
+"cum_R": 102.585
+},
+{
+"month": "2026-01",
+"strategy": "Portfolio",
+"cum_R": 277.586
+},
+{
+"month": "2026-01",
+"strategy": "Overnight Bias ORB",
+"cum_R": 73.441
+},
+{
+"month": "2026-01",
+"strategy": "Vault Break",
+"cum_R": 50.976
+},
+{
+"month": "2026-01",
+"strategy": "Smashday",
+"cum_R": 45.822
+},
+{
+"month": "2026-01",
+"strategy": "GoldSpring",
+"cum_R": 107.347
+},
+{
+"month": "2026-02",
+"strategy": "Portfolio",
+"cum_R": 280.149
+},
+{
+"month": "2026-02",
+"strategy": "Overnight Bias ORB",
+"cum_R": 77.138
+},
+{
+"month": "2026-02",
+"strategy": "Vault Break",
+"cum_R": 49.184
+},
+{
+"month": "2026-02",
+"strategy": "Smashday",
+"cum_R": 49.632
+},
+{
+"month": "2026-02",
+"strategy": "GoldSpring",
+"cum_R": 104.195
+},
+{
+"month": "2026-03",
+"strategy": "Portfolio",
+"cum_R": 295.43
+},
+{
+"month": "2026-03",
+"strategy": "Overnight Bias ORB",
+"cum_R": 80.635
+},
+{
+"month": "2026-03",
+"strategy": "Vault Break",
+"cum_R": 52.127
+},
+{
+"month": "2026-03",
+"strategy": "Smashday",
+"cum_R": 59.279
+},
+{
+"month": "2026-03",
+"strategy": "GoldSpring",
+"cum_R": 103.39
+},
+{
+"month": "2026-04",
+"strategy": "Portfolio",
+"cum_R": 310.989
+},
+{
+"month": "2026-04",
+"strategy": "Overnight Bias ORB",
+"cum_R": 82.672
+},
+{
+"month": "2026-04",
+"strategy": "Vault Break",
+"cum_R": 57.098
+},
+{
+"month": "2026-04",
+"strategy": "Smashday",
+"cum_R": 63.377
+},
+{
+"month": "2026-04",
+"strategy": "GoldSpring",
+"cum_R": 107.843
+},
+{
+"month": "2026-05",
+"strategy": "Portfolio",
+"cum_R": 313.398
+},
+{
+"month": "2026-05",
+"strategy": "Overnight Bias ORB",
+"cum_R": 82.205
+},
+{
+"month": "2026-05",
+"strategy": "Vault Break",
+"cum_R": 58.536
+},
+{
+"month": "2026-05",
+"strategy": "Smashday",
+"cum_R": 62.957
+},
+{
+"month": "2026-05",
+"strategy": "GoldSpring",
+"cum_R": 109.7
+},
+{
+"month": "2026-06",
+"strategy": "Portfolio",
+"cum_R": 317.118
+},
+{
+"month": "2026-06",
+"strategy": "Overnight Bias ORB",
+"cum_R": 82.005
+},
+{
+"month": "2026-06",
+"strategy": "Vault Break",
+"cum_R": 59.547
+},
+{
+"month": "2026-06",
+"strategy": "Smashday",
+"cum_R": 66.923
+},
+{
+"month": "2026-06",
+"strategy": "GoldSpring",
+"cum_R": 108.644
+},
+{
+"month": "2026-07",
+"strategy": "Portfolio",
+"cum_R": 320.371
+},
+{
+"month": "2026-07",
+"strategy": "Overnight Bias ORB",
+"cum_R": 82.279
+},
+{
+"month": "2026-07",
+"strategy": "Vault Break",
+"cum_R": 59.83
+},
+{
+"month": "2026-07",
+"strategy": "Smashday",
+"cum_R": 70.83
+},
+{
+"month": "2026-07",
+"strategy": "GoldSpring",
+"cum_R": 107.432
+},
+{
+"month": "2026-08",
+"strategy": "Portfolio",
+"cum_R": 337.342
+},
+{
+"month": "2026-08",
+"strategy": "Overnight Bias ORB",
+"cum_R": 84.801
+},
+{
+"month": "2026-08",
+"strategy": "Vault Break",
+"cum_R": 62.052
+},
+{
+"month": "2026-08",
+"strategy": "Smashday",
+"cum_R": 79.254
+},
+{
+"month": "2026-08",
+"strategy": "GoldSpring",
+"cum_R": 111.235
+},
+{
+"month": "2026-09",
+"strategy": "Portfolio",
+"cum_R": 342.636
+},
+{
+"month": "2026-09",
+"strategy": "Overnight Bias ORB",
+"cum_R": 86.937
+},
+{
+"month": "2026-09",
+"strategy": "Vault Break",
+"cum_R": 65.903
+},
+{
+"month": "2026-09",
+"strategy": "Smashday",
+"cum_R": 82.59
+},
+{
+"month": "2026-09",
+"strategy": "GoldSpring",
+"cum_R": 107.206
+},
+{
+"month": "2026-10",
+"strategy": "Portfolio",
+"cum_R": 335.004
+},
+{
+"month": "2026-10",
+"strategy": "Overnight Bias ORB",
+"cum_R": 87.726
+},
+{
+"month": "2026-10",
+"strategy": "Vault Break",
+"cum_R": 64.589
+},
+{
+"month": "2026-10",
+"strategy": "Smashday",
+"cum_R": 77.516
+},
+{
+"month": "2026-10",
+"strategy": "GoldSpring",
+"cum_R": 105.173
+}
+]

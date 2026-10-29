@@ -1,0 +1,164 @@
+[
+{
+"variant": "As backtested",
+"risk_pct": 0.5,
+"two_step_mc": 0.9213,
+"two_step_hist": 0.8418549346016647,
+"one_step_mc": 0.8932,
+"one_step_hist": 0.8493310063990692,
+"days_med": 119.0
+},
+{
+"variant": "As backtested",
+"risk_pct": 0.75,
+"two_step_mc": 0.80425,
+"two_step_hist": 0.7911576497963932,
+"one_step_mc": 0.62855,
+"one_step_hist": 0.665699361578642,
+"days_med": 69.0
+},
+{
+"variant": "As backtested",
+"risk_pct": 1.0,
+"two_step_mc": 0.66345,
+"two_step_hist": 0.7032332563510393,
+"one_step_mc": 0.39495,
+"one_step_hist": 0.42630385487528344,
+"days_med": 44.0
+},
+{
+"variant": "Without GoldSpring",
+"risk_pct": 0.5,
+"two_step_mc": 0.90635,
+"two_step_hist": 0.9399881164587047,
+"one_step_mc": 0.88055,
+"one_step_hist": 0.9528795811518325,
+"days_med": 164.0
+},
+{
+"variant": "Without GoldSpring",
+"risk_pct": 0.75,
+"two_step_mc": 0.7972,
+"two_step_hist": 0.8214077952297848,
+"one_step_mc": 0.7184,
+"one_step_hist": 0.7905092592592593,
+"days_med": 94.0
+},
+{
+"variant": "Without GoldSpring",
+"risk_pct": 1.0,
+"two_step_mc": 0.69985,
+"two_step_hist": 0.7971098265895954,
+"one_step_mc": 0.47165,
+"one_step_hist": 0.5317460317460317,
+"days_med": 61.0
+},
+{
+"variant": "Extra costs",
+"risk_pct": 0.5,
+"two_step_mc": 0.8373,
+"two_step_hist": 0.7615894039735099,
+"one_step_mc": 0.81145,
+"one_step_hist": 0.7905759162303665,
+"days_med": 139.0
+},
+{
+"variant": "Extra costs",
+"risk_pct": 0.75,
+"two_step_mc": 0.69995,
+"two_step_hist": 0.7114601512507271,
+"one_step_mc": 0.5433,
+"one_step_hist": 0.6197674418604651,
+"days_med": 75.0
+},
+{
+"variant": "Extra costs",
+"risk_pct": 1.0,
+"two_step_mc": 0.5563,
+"two_step_hist": 0.6425287356321839,
+"one_step_mc": 0.3184,
+"one_step_hist": 0.35090702947845803,
+"days_med": 46.0
+},
+{
+"variant": "Without GoldSpring + extra costs",
+"risk_pct": 0.5,
+"two_step_mc": 0.80155,
+"two_step_hist": 0.8130277442702051,
+"one_step_mc": 0.7762,
+"one_step_hist": 0.83304246655032,
+"days_med": 197.0
+},
+{
+"variant": "Without GoldSpring + extra costs",
+"risk_pct": 0.75,
+"two_step_mc": 0.67705,
+"two_step_hist": 0.7492728330424665,
+"one_step_mc": 0.61455,
+"one_step_hist": 0.6776620370370371,
+"days_med": 103.0
+},
+{
+"variant": "Without GoldSpring + extra costs",
+"risk_pct": 1.0,
+"two_step_mc": 0.58625,
+"two_step_hist": 0.6548928778228141,
+"one_step_mc": 0.3777,
+"one_step_hist": 0.4552154195011338,
+"days_med": 65.0
+},
+{
+"variant": "Friday hard close",
+"risk_pct": 0.5,
+"two_step_mc": 0.90805,
+"two_step_hist": 0.8666267942583732,
+"one_step_mc": 0.88355,
+"one_step_hist": 0.8406050029086678,
+"days_med": 128.0
+},
+{
+"variant": "Friday hard close",
+"risk_pct": 0.75,
+"two_step_mc": 0.78835,
+"two_step_hist": 0.79173938336242,
+"one_step_mc": 0.6194,
+"one_step_hist": 0.7038327526132404,
+"days_med": 73.0
+},
+{
+"variant": "Friday hard close",
+"risk_pct": 1.0,
+"two_step_mc": 0.65205,
+"two_step_hist": 0.7062896710905944,
+"one_step_mc": 0.3976,
+"one_step_hist": 0.4331065759637188,
+"days_med": 46.0
+},
+{
+"variant": "Friday hard close + extra costs",
+"risk_pct": 0.5,
+"two_step_mc": 0.81515,
+"two_step_hist": 0.7457729468599034,
+"one_step_mc": 0.7846,
+"one_step_hist": 0.7824316463059918,
+"days_med": 150.0
+},
+{
+"variant": "Friday hard close + extra costs",
+"risk_pct": 0.75,
+"two_step_mc": 0.6745,
+"two_step_hist": 0.6883720930232559,
+"one_step_mc": 0.5298,
+"one_step_hist": 0.631609529343405,
+"days_med": 81.0
+},
+{
+"variant": "Friday hard close + extra costs",
+"risk_pct": 1.0,
+"two_step_mc": 0.5377,
+"two_step_hist": 0.6222732491389208,
+"one_step_mc": 0.3137,
+"one_step_hist": 0.3673469387755102,
+"days_med": 49.0
+}
+]

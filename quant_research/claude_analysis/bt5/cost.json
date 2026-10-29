@@ -1,0 +1,317 @@
+[
+{
+"level": 0,
+"ustec_pts": 0,
+"gold_usd": 0,
+"strategy": "Portfolio",
+"pf": 1.2305569529078142,
+"avgR": 0.09038694950463406,
+"net_R": 377.09435333333334
+},
+{
+"level": 0,
+"ustec_pts": 0,
+"gold_usd": 0,
+"strategy": "Overnight Bias ORB",
+"pf": 1.440887069186292,
+"avgR": 0.16604874651810586,
+"net_R": 119.223
+},
+{
+"level": 0,
+"ustec_pts": 0,
+"gold_usd": 0,
+"strategy": "Vault Break",
+"pf": 1.202024902384502,
+"avgR": 0.05244388777555108,
+"net_R": 78.50849999999997
+},
+{
+"level": 0,
+"ustec_pts": 0,
+"gold_usd": 0,
+"strategy": "Smashday",
+"pf": 1.1216503011651566,
+"avgR": 0.06818668646864685,
+"net_R": 68.86855333333332
+},
+{
+"level": 0,
+"ustec_pts": 0,
+"gold_usd": 0,
+"strategy": "GoldSpring",
+"pf": 1.269211497078795,
+"avgR": 0.11667824709609291,
+"net_R": 110.49429999999998
+},
+{
+"level": 1,
+"ustec_pts": 0.5,
+"gold_usd": 0.05,
+"strategy": "Portfolio",
+"pf": 1.1987525301913102,
+"avgR": 0.07895708929989828,
+"net_R": 329.40897655917564
+},
+{
+"level": 1,
+"ustec_pts": 0.5,
+"gold_usd": 0.05,
+"strategy": "Overnight Bias ORB",
+"pf": 1.4034040169330442,
+"avgR": 0.1542342572782385,
+"net_R": 110.74019672577525
+},
+{
+"level": 1,
+"ustec_pts": 0.5,
+"gold_usd": 0.05,
+"strategy": "Vault Break",
+"pf": 1.1480135329517085,
+"avgR": 0.03911056334892021,
+"net_R": 58.54851333333356
+},
+{
+"level": 1,
+"ustec_pts": 0.5,
+"gold_usd": 0.05,
+"strategy": "Smashday",
+"pf": 1.0990582648339404,
+"avgR": 0.05628136744280816,
+"net_R": 56.84418111723624
+},
+{
+"level": 1,
+"ustec_pts": 0.5,
+"gold_usd": 0.05,
+"strategy": "GoldSpring",
+"pf": 1.2497847203227324,
+"avgR": 0.10905605637046527,
+"net_R": 103.27608538283062
+},
+{
+"level": 2,
+"ustec_pts": 1,
+"gold_usd": 0.1,
+"strategy": "Portfolio",
+"pf": 1.1677644565958842,
+"avgR": 0.06752722909516254,
+"net_R": 281.7235997850181
+},
+{
+"level": 2,
+"ustec_pts": 1,
+"gold_usd": 0.1,
+"strategy": "Overnight Bias ORB",
+"pf": 1.367004423820715,
+"avgR": 0.14241976803837114,
+"net_R": 102.25739345155048
+},
+{
+"level": 2,
+"ustec_pts": 1,
+"gold_usd": 0.1,
+"strategy": "Vault Break",
+"pf": 1.0958591870582175,
+"avgR": 0.025777238922289402,
+"net_R": 38.588526666667235
+},
+{
+"level": 2,
+"ustec_pts": 1,
+"gold_usd": 0.1,
+"strategy": "Smashday",
+"pf": 1.0770609302979006,
+"avgR": 0.044376048416969446,
+"net_R": 44.81980890113914
+},
+{
+"level": 2,
+"ustec_pts": 1,
+"gold_usd": 0.1,
+"strategy": "GoldSpring",
+"pf": 1.2306400134902218,
+"avgR": 0.10143386564483763,
+"net_R": 96.05787076566124
+},
+{
+"level": 3,
+"ustec_pts": 2,
+"gold_usd": 0.2,
+"strategy": "Portfolio",
+"pf": 1.10812856333696,
+"avgR": 0.04466750868569098,
+"net_R": 186.35284623670276
+},
+{
+"level": 3,
+"ustec_pts": 2,
+"gold_usd": 0.2,
+"strategy": "Overnight Bias ORB",
+"pf": 1.2972598732387803,
+"avgR": 0.11879078955863646,
+"net_R": 85.29178690310098
+},
+{
+"level": 3,
+"ustec_pts": 2,
+"gold_usd": 0.2,
+"strategy": "Vault Break",
+"pf": 0.9968056780070295,
+"avgR": -0.0008894099309723902,
+"net_R": -1.3314466666656681
+},
+{
+"level": 3,
+"ustec_pts": 2,
+"gold_usd": 0.2,
+"strategy": "Smashday",
+"pf": 1.0347828939175403,
+"avgR": 0.020565410365292025,
+"net_R": 20.771064468944946
+},
+{
+"level": 3,
+"ustec_pts": 2,
+"gold_usd": 0.2,
+"strategy": "GoldSpring",
+"pf": 1.193172587952734,
+"avgR": 0.08618948419358234,
+"net_R": 81.62144153132247
+},
+{
+"level": 4,
+"ustec_pts": 3,
+"gold_usd": 0.3,
+"strategy": "Portfolio",
+"pf": 1.0514582787771294,
+"avgR": 0.021807788276219407,
+"net_R": 90.98209268838737
+},
+{
+"level": 4,
+"ustec_pts": 3,
+"gold_usd": 0.3,
+"strategy": "Overnight Bias ORB",
+"pf": 1.2313972083766116,
+"avgR": 0.09516181107890179,
+"net_R": 68.32618035465148
+},
+{
+"level": 4,
+"ustec_pts": 3,
+"gold_usd": 0.3,
+"strategy": "Vault Break",
+"pf": 0.9044009860751009,
+"avgR": -0.027556058784234186,
+"net_R": -41.251419999998575
+},
+{
+"level": 4,
+"ustec_pts": 3,
+"gold_usd": 0.3,
+"strategy": "Smashday",
+"pf": 0.9946505660966648,
+"avgR": -0.0032452276863853733,
+"net_R": -3.277679963249227
+},
+{
+"level": 4,
+"ustec_pts": 3,
+"gold_usd": 0.3,
+"strategy": "GoldSpring",
+"pf": 1.156762486005439,
+"avgR": 0.07094510274232706,
+"net_R": 67.18501229698373
+},
+{
+"level": 5,
+"ustec_pts": 4,
+"gold_usd": 0.4,
+"strategy": "Portfolio",
+"pf": 0.9975798235429635,
+"avgR": -0.0010519321332521255,
+"net_R": -4.388660859927867
+},
+{
+"level": 5,
+"ustec_pts": 4,
+"gold_usd": 0.4,
+"strategy": "Overnight Bias ORB",
+"pf": 1.1691023679612154,
+"avgR": 0.07153283259916707,
+"net_R": 51.360573806201955
+},
+{
+"level": 5,
+"ustec_pts": 4,
+"gold_usd": 0.4,
+"strategy": "Vault Break",
+"pf": 0.8182812912551176,
+"avgR": -0.05422270763749591,
+"net_R": -81.17139333333138
+},
+{
+"level": 5,
+"ustec_pts": 4,
+"gold_usd": 0.4,
+"strategy": "Smashday",
+"pf": 0.9565092051877339,
+"avgR": -0.027055865738062814,
+"net_R": -27.326424395443443
+},
+{
+"level": 5,
+"ustec_pts": 4,
+"gold_usd": 0.4,
+"strategy": "GoldSpring",
+"pf": 1.1213655741630417,
+"avgR": 0.05570072129107177,
+"net_R": 52.74858306264497
+},
+{
+"level": 6,
+"ustec_pts": 5,
+"gold_usd": 0.5,
+"strategy": "Portfolio",
+"pf": 0.946338509734978,
+"avgR": -0.02391165254272367,
+"net_R": -99.75941440824315
+},
+{
+"level": 6,
+"ustec_pts": 5,
+"gold_usd": 0.5,
+"strategy": "Overnight Bias ORB",
+"pf": 1.1101217799106786,
+"avgR": 0.04790385411943239,
+"net_R": 34.394967257752455
+},
+{
+"level": 6,
+"ustec_pts": 5,
+"gold_usd": 0.5,
+"strategy": "Vault Break",
+"pf": 0.7379531171700017,
+"avgR": -0.08088935649075765,
+"net_R": -121.09136666666421
+},
+{
+"level": 6,
+"ustec_pts": 5,
+"gold_usd": 0.5,
+"strategy": "Smashday",
+"pf": 0.9202179274726157,
+"avgR": -0.05086650378974023,
+"net_R": -51.37516882763764
+},
+{
+"level": 6,
+"ustec_pts": 5,
+"gold_usd": 0.5,
+"strategy": "GoldSpring",
+"pf": 1.086940141454406,
+"avgR": 0.040456339839816495,
+"net_R": 38.31215382830622
+}
+]

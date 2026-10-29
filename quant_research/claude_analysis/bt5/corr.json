@@ -1,0 +1,98 @@
+[
+{
+"a": "Overnight Bias ORB",
+"b": "Overnight Bias ORB",
+"daily": 1.0,
+"monthly": 1.0
+},
+{
+"a": "Overnight Bias ORB",
+"b": "Vault Break",
+"daily": 0.286,
+"monthly": 0.321
+},
+{
+"a": "Overnight Bias ORB",
+"b": "Smashday",
+"daily": 0.056,
+"monthly": 0.027
+},
+{
+"a": "Overnight Bias ORB",
+"b": "GoldSpring",
+"daily": 0.02,
+"monthly": 0.261
+},
+{
+"a": "Vault Break",
+"b": "Overnight Bias ORB",
+"daily": 0.286,
+"monthly": 0.321
+},
+{
+"a": "Vault Break",
+"b": "Vault Break",
+"daily": 1.0,
+"monthly": 1.0
+},
+{
+"a": "Vault Break",
+"b": "Smashday",
+"daily": 0.012,
+"monthly": 0.173
+},
+{
+"a": "Vault Break",
+"b": "GoldSpring",
+"daily": 0.035,
+"monthly": 0.097
+},
+{
+"a": "Smashday",
+"b": "Overnight Bias ORB",
+"daily": 0.056,
+"monthly": 0.027
+},
+{
+"a": "Smashday",
+"b": "Vault Break",
+"daily": 0.012,
+"monthly": 0.173
+},
+{
+"a": "Smashday",
+"b": "Smashday",
+"daily": 1.0,
+"monthly": 1.0
+},
+{
+"a": "Smashday",
+"b": "GoldSpring",
+"daily": 0.013,
+"monthly": 0.085
+},
+{
+"a": "GoldSpring",
+"b": "Overnight Bias ORB",
+"daily": 0.02,
+"monthly": 0.261
+},
+{
+"a": "GoldSpring",
+"b": "Vault Break",
+"daily": 0.035,
+"monthly": 0.097
+},
+{
+"a": "GoldSpring",
+"b": "Smashday",
+"daily": 0.013,
+"monthly": 0.085
+},
+{
+"a": "GoldSpring",
+"b": "GoldSpring",
+"daily": 1.0,
+"monthly": 1.0
+}
+]

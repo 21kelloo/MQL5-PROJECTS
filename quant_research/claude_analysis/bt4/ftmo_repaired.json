@@ -1,0 +1,29 @@
+[
+{
+"variant": "USTEC gap filled",
+"risk_pct": 0.5,
+"two_step_mc": 0.91005,
+"two_step_hist": 0.8357314148681055,
+"one_step_mc": 0.88945,
+"one_step_hist": 0.8470040721349622,
+"days_med": 120.0
+},
+{
+"variant": "USTEC gap filled",
+"risk_pct": 0.75,
+"two_step_mc": 0.79695,
+"two_step_hist": 0.794066317626527,
+"one_step_mc": 0.59175,
+"one_step_hist": 0.6292517006802721,
+"days_med": 69.0
+},
+{
+"variant": "USTEC gap filled",
+"risk_pct": 1.0,
+"two_step_mc": 0.6729,
+"two_step_hist": 0.7020665901262916,
+"one_step_mc": 0.37175,
+"one_step_hist": 0.3798185941043084,
+"days_med": 44.0
+}
+]

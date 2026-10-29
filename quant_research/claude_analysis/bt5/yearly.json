@@ -1,0 +1,247 @@
+[
+{
+"year": 2020,
+"strategy": "Portfolio",
+"net_R": 58.32,
+"pf": 1.2954552585147983,
+"trades": 546
+},
+{
+"year": 2020,
+"strategy": "Overnight Bias ORB",
+"net_R": 17.31,
+"pf": 1.534122595342697,
+"trades": 96
+},
+{
+"year": 2020,
+"strategy": "Vault Break",
+"net_R": 11.9,
+"pf": 1.27432017853959,
+"trades": 193
+},
+{
+"year": 2020,
+"strategy": "Smashday",
+"net_R": 6.81,
+"pf": 1.1050397052851089,
+"trades": 117
+},
+{
+"year": 2020,
+"strategy": "GoldSpring",
+"net_R": 22.31,
+"pf": 1.3926804298506483,
+"trades": 140
+},
+{
+"year": 2021,
+"strategy": "Portfolio",
+"net_R": 3.23,
+"pf": 1.0125322022749839,
+"trades": 608
+},
+{
+"year": 2021,
+"strategy": "Overnight Bias ORB",
+"net_R": 5.07,
+"pf": 1.1026748406347633,
+"trades": 108
+},
+{
+"year": 2021,
+"strategy": "Vault Break",
+"net_R": 11.16,
+"pf": 1.2488762696536702,
+"trades": 201
+},
+{
+"year": 2021,
+"strategy": "Smashday",
+"net_R": -21.53,
+"pf": 0.7846718830508546,
+"trades": 161
+},
+{
+"year": 2021,
+"strategy": "GoldSpring",
+"net_R": 8.53,
+"pf": 1.1338941381826193,
+"trades": 138
+},
+{
+"year": 2022,
+"strategy": "Portfolio",
+"net_R": 56.8,
+"pf": 1.2065093220891783,
+"trades": 654
+},
+{
+"year": 2022,
+"strategy": "Overnight Bias ORB",
+"net_R": 24.67,
+"pf": 1.564600006926379,
+"trades": 118
+},
+{
+"year": 2022,
+"strategy": "Vault Break",
+"net_R": 4.42,
+"pf": 1.0683516098084325,
+"trades": 217
+},
+{
+"year": 2022,
+"strategy": "Smashday",
+"net_R": 17.61,
+"pf": 1.1770767380590652,
+"trades": 173
+},
+{
+"year": 2022,
+"strategy": "GoldSpring",
+"net_R": 10.09,
+"pf": 1.1501168516172835,
+"trades": 146
+},
+{
+"year": 2023,
+"strategy": "Portfolio",
+"net_R": 46.03,
+"pf": 1.1790220901567026,
+"trades": 639
+},
+{
+"year": 2023,
+"strategy": "Overnight Bias ORB",
+"net_R": 19.42,
+"pf": 1.4824016724290001,
+"trades": 101
+},
+{
+"year": 2023,
+"strategy": "Vault Break",
+"net_R": 10.93,
+"pf": 1.1892535342012773,
+"trades": 223
+},
+{
+"year": 2023,
+"strategy": "Smashday",
+"net_R": 1.54,
+"pf": 1.0166968774200134,
+"trades": 165
+},
+{
+"year": 2023,
+"strategy": "GoldSpring",
+"net_R": 14.15,
+"pf": 1.210674844311746,
+"trades": 150
+},
+{
+"year": 2024,
+"strategy": "Portfolio",
+"net_R": 81.66,
+"pf": 1.3431402769969187,
+"trades": 620
+},
+{
+"year": 2024,
+"strategy": "Overnight Bias ORB",
+"net_R": 33.19,
+"pf": 1.8158980909672655,
+"trades": 112
+},
+{
+"year": 2024,
+"strategy": "Vault Break",
+"net_R": 4.02,
+"pf": 1.061327606768669,
+"trades": 229
+},
+{
+"year": 2024,
+"strategy": "Smashday",
+"net_R": 15.22,
+"pf": 1.1917279540790235,
+"trades": 143
+},
+{
+"year": 2024,
+"strategy": "GoldSpring",
+"net_R": 29.22,
+"pf": 1.559023609341706,
+"trades": 136
+},
+{
+"year": 2025,
+"strategy": "Portfolio",
+"net_R": 69.38,
+"pf": 1.3025948983341264,
+"trades": 611
+},
+{
+"year": 2025,
+"strategy": "Overnight Bias ORB",
+"net_R": 4.97,
+"pf": 1.131948789275727,
+"trades": 102
+},
+{
+"year": 2025,
+"strategy": "Vault Break",
+"net_R": 23.17,
+"pf": 1.458181300487208,
+"trades": 217
+},
+{
+"year": 2025,
+"strategy": "Smashday",
+"net_R": 18.31,
+"pf": 1.2249846585918274,
+"trades": 147
+},
+{
+"year": 2025,
+"strategy": "GoldSpring",
+"net_R": 22.93,
+"pf": 1.3844111637604222,
+"trades": 145
+},
+{
+"year": 2026,
+"strategy": "Portfolio",
+"net_R": 61.66,
+"pf": 1.3409721867928774,
+"trades": 494
+},
+{
+"year": 2026,
+"strategy": "Overnight Bias ORB",
+"net_R": 14.59,
+"pf": 1.5543937590782502,
+"trades": 81
+},
+{
+"year": 2026,
+"strategy": "Vault Break",
+"net_R": 12.9,
+"pf": 1.2087788820170549,
+"trades": 217
+},
+{
+"year": 2026,
+"strategy": "Smashday",
+"net_R": 30.91,
+"pf": 1.6294009118609951,
+"trades": 104
+},
+{
+"year": 2026,
+"strategy": "GoldSpring",
+"net_R": 3.27,
+"pf": 1.0748510859739229,
+"trades": 92
+}
+]

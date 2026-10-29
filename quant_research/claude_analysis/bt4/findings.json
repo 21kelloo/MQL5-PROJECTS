@@ -1,0 +1,74 @@
+[
+{
+"order": 1,
+"kind": "Data issue",
+"title": "USTEC stopped trading for 17 months",
+"body": "Vault Break and Overnight ORB took only 3 trades between 29 Jul 2021 and 12 Jan 2023, against 467 trades (+35.4R) in the previous run. Another 107 USTEC trades (+11.1R) were skipped at other times, mostly in 2020-2021. The likely cause is the new spread filter (100 points): Tickmill's USTEC spread was probably wider than that in those periods. The 'USTEC gap filled' version on this page puts the previous run's trades back for the main gap, for a fair comparison."
+},
+{
+"order": 2,
+"kind": "Data issue",
+"title": "GoldSpring long-only uses hindsight",
+"body": "Shorts were switched off on a market that rose from about $1,500 to $4,200 during the test. In the previous run both sides made money (longs +0.051R per trade, shorts +0.025R), so removing shorts flatters this backtest. In a falling gold market a long-only GoldSpring could lose."
+},
+{
+"order": 3,
+"kind": "Strength",
+"title": "Overall edge is stronger",
+"body": "Average trade +0.092R (was +0.075R), profit factor 1.23 (was 1.19), t-statistic 5.4. Only 2021 lost money (-3.0R), and the chance of a losing year falls to about 3%."
+},
+{
+"order": 4,
+"kind": "Strength",
+"title": "GoldSpring now has a real edge in this backtest",
+"body": "974 trades at +0.108R each, profit factor 1.25, p = 0.0003, and every year positive. It can also absorb more slippage: it breaks even at $0.71 extra per side (was $0.27). Remember point 2: part of this comes from going long-only."
+},
+{
+"order": 5,
+"kind": "Strength",
+"title": "Shallower drawdown, still diversified",
+"body": "Worst drawdown 38.1R (29.8% in MT5), down from 44.7R. It is far smaller than the 77.3R you get by adding up each strategy's own worst drawdown, and daily correlations stay near zero (highest: Vault Break vs Overnight ORB at 0.30)."
+},
+{
+"order": 6,
+"kind": "Strength",
+"title": "Still not carried by a few lucky trades",
+"body": "Removing the 10 best trades leaves +305R and a profit factor of 1.21. Randomly skipping 30% of trades never turned the result negative."
+},
+{
+"order": 7,
+"kind": "Weakness",
+"title": "The Friday rule did not stop weekend holds",
+"body": "235 trades were still held over a weekend, 128 of them GoldSpring. Without an expiry, trades opened Monday to Thursday stay open, up to 29 days. For a funded FTMO Standard account, GoldSpring and Smashday need a forced Friday close, or you need the Swing account."
+},
+{
+"order": 8,
+"kind": "Weakness",
+"title": "Stacking creates bigger bad days",
+"body": "Up to 5 GoldSpring trades can be open at once. The worst day lost 6.3R (11 Feb 2021: three GoldSpring stops plus Smashday, ORB and Vault Break), and 2 days lost 5R or more (none before). At 1% risk that breaches FTMO's 5% daily limit; at 0.75% it is 4.7%. The EA's 3% daily loss limit cannot help when open trades all hit their stops together."
+},
+{
+"order": 9,
+"kind": "Weakness",
+"title": "Smashday is unchanged and still the weak link",
+"body": "Profit factor 1.14, p = 0.03, worst drawdown 31.8R, losing streak of 15, 24% chance of a losing year, and -16.8R in 2021. It breaks even at only $0.33 of extra gold slippage per side, with profit factor 0.78 at $1."
+},
+{
+"order": 10,
+"kind": "Weakness",
+"title": "The edge is still thin against costs",
+"body": "Extra slippage of 3.6 points per side on USTEC or $0.47 per side on gold wipes out the portfolio's edge. Adding 1 point on USTEC and 10 cents on gold cuts the average trade from 0.092R to 0.070R."
+},
+{
+"order": 11,
+"kind": "Weakness",
+"title": "Drawdowns are still long",
+"body": "The worst drawdown ran from October 2020 to March 2021 and took until February 2022 to recover, about 16 months. The actual drawdown sits at the 89th percentile of the shuffled Monte Carlo runs."
+},
+{
+"order": 12,
+"kind": "Caution",
+"title": "The daily limits did not drive the improvement",
+"body": "Smashday took the same trades as before, and the USTEC trades that did run produced the same per-trade results. The 3% daily loss limit and 3% profit target removed at most a handful of trades. The improvement comes from the GoldSpring changes."
+}
+]
