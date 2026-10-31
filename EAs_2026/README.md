@@ -4,12 +4,14 @@ Current versions are in this folder; `sets/` holds tester/optimisation `.set` fi
 
 | EA | Notes |
 |---|---|
-| `nas_gold_v441.mq5` / `nas_gold_v440.mq5` | Main "nas & gold" portfolio EA (VaultBreak, Overnight ORB, SmashDay, GoldSpring, IBS, 6J range, Nas momentum). |
+| `nas_gold_v442.mq5` | **Current** "nas & gold" portfolio EA. v4.42: Range6J trades USDJPY + XAUUSD (range 100-400 = 19:40-00:40 NY, gold at 0.5x risk), restart-safe, no late entries, Friday 11:55 CT close. Backtest 2020-2026 with weights (AC/GS/SD/NM 0.5, IBS 1.5): net ~$955k on $1k risk, max DD ~$41k. |
+| `nas_gold_v441.mq5` | Previous version (USDJPY 6J only, 300-600). |
 | `Liquidity_Hunter_V3.0.mq5` | Gold X9 engine + London model, prop protections (sets: `LH_V3_*`). |
 | `PivotLadder.mq5` | D1 + H4 swing-rung breakout, ATR / % / candle stops, NasMom-style trailing (v2.00). |
 | `BBSqueeze.mq5` | M15 Bollinger squeeze breakout. |
 | `NasMomentum_5m.mq5`, `NasMom_GoldVWAP.mq5` | Nasdaq 5-min momentum (+ gold RSI-VWAP, dropped). |
-| `IBS_MultiMarket.mq5`, `RangeBreakout_6J.mq5`, `InfluencerTrio.mq5`, `QS_SwingMR.mq5` | Portfolio candidates. |
+| `RangeBreakout_6J.mq5` | v2.00 standalone: USDJPY + XAUUSD from one chart, R:R take profit, optional HTF EMA filter, restart-safe. |
+| `IBS_MultiMarket.mq5`, `InfluencerTrio.mq5`, `QS_SwingMR.mq5` | Portfolio candidates. |
 | `AsianMR_4Pairs`, `TrendD1_Basket`, `SpecialORB_Fade`, `LondonBreakout_FX`, `WPR_ATH_Combo`, `VWAP_RSI`, `DailyVWAP` | Tested and judged no edge – kept for the record. |
 
 All EAs hide the chart grid in OnInit and support fixed cash / fixed lot / % risk.
