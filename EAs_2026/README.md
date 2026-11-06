@@ -4,7 +4,8 @@ Current versions are in this folder; `sets/` holds tester/optimisation `.set` fi
 
 | EA | Notes |
 |---|---|
-| `nas_gold_v442.mq5` | **Current** "nas & gold" portfolio EA. v4.42: Range6J trades USDJPY + XAUUSD (range 100-400 = 19:40-00:40 NY, gold at 0.5x risk), restart-safe, no late entries, Friday 11:55 CT close. Backtest 2020-2026 with weights (AC/GS/SD/NM 0.5, IBS 1.5): net ~$955k on $1k risk, max DD ~$41k. |
+| `Sapsan_Portfolio.mq5` | **Current** portfolio EA, renamed SAPSAN 1.0 (formerly nas & gold v4.42). Same 11 strategies and risk engine; new canvas dashboard (status pill, equity/today cards, open-risk and daily-loss bars, strategies grouped by market, minimise button). New inputs: InpDashAccent, InpDashStartMin. |
+| `nas_gold_v442.mq5` | Previous version (v4.42). "nas & gold" portfolio EA. v4.42: Range6J trades USDJPY + XAUUSD (range 100-400 = 19:40-00:40 NY, gold at 0.5x risk), restart-safe, no late entries, Friday 11:55 CT close. Backtest 2020-2026 with weights (AC/GS/SD/NM 0.5, IBS 1.5): net ~$955k on $1k risk, max DD ~$41k. |
 | `nas_gold_v441.mq5` | Previous version (USDJPY 6J only, 300-600). |
 | `Liquidity_Hunter_V3.0.mq5` | Gold X9 engine + London model, prop protections (sets: `LH_V3_*`). |
 | `PivotLadder.mq5` | D1 + H4 swing-rung breakout, ATR / % / candle stops, NasMom-style trailing (v2.00). |
