@@ -46,6 +46,9 @@
 //    re-entered at market (seen live 6 Nov 2026 13:44:41). Now only positions/orders
 //    from an earlier day are closed, and a strategy that already traded today does
 //    not place again after a restart.
+//  - [D1.01] Dashboard in high quality: anti-aliased rounded cards, pills, bars and
+//    dots (own coverage-based renderer, no jagged corners) and automatic high-DPI
+//    scaling from the screen DPI (new input InpDashScale, 0 = auto). Layout unchanged.
 //
 //  CHANGELOG v4.42 -> SAPSAN 1.0
 //  - Renamed to SAPSAN. New dashboard drawn on one canvas: status pill, equity and
@@ -441,6 +444,7 @@ input int              InpDashX      = 12;
 input int              InpDashY      = 22;
 input color            InpDashAccent = C'45,212,191';   // Dashboard accent colour
 input bool             InpDashStartMin = false;          // Start the dashboard minimised
+input double           InpDashScale  = 0.0;              // Dashboard scale (0 = auto from screen DPI; e.g. 1.25, 1.5, 2)
 input bool             InpClampStops = true;   // Clamp SL/TP to the broker stops level instead of skipping
 
 //====================================================================
@@ -3027,7 +3031,7 @@ CDonchian   g_dc;
 CATRCandle  g_ac;
 
 //====================================================================
-//  DASHBOARD  (SAPSAN 1.0)  -- drawn on one CCanvas bitmap.
+//  DASHBOARD  (SAPSAN 1.01)  -- drawn on one CCanvas bitmap.
 //  Skipped in non-visual tester runs. Click the - / + button to
 //  minimise / expand. Read-only: it never touches orders.
 //====================================================================
@@ -3059,36 +3063,126 @@ int      g_btnX     = 0, g_btnY  = 0;
 
 uint DbA(const color c) { return ColorToARGB(c, 255); }
 
-void DbFillRound(int x, int y, int w, int h, int r, uint c)
+//--- [D1.01] high-quality rendering: everything is laid out in LOGICAL units and
+//    scaled to physical pixels (auto from screen DPI), shapes are anti-aliased.
+double g_ds = 1.0;                                   // logical -> pixel scale
+void   DbInitScale()
+{
+   double s = InpDashScale;
+   if(s <= 0.0)
+   {
+      int dpi = TerminalInfoInteger(TERMINAL_SCREEN_DPI);
+      s = (dpi > 0) ? dpi / 96.0 : 1.0;
+   }
+   g_ds = MathMax(0.75, MathMin(3.0, s));
+}
+int    DbS(double v) { return (int)MathRound(v * g_ds); }
+
+// alpha-blend one pixel (straight ARGB) with coverage 0..1
+void DbBlend(int x, int y, uint c, double cov)
+{
+   if(cov <= 0.0 || x < 0 || y < 0 || x >= g_dashW || y >= g_dashH) return;
+   if(cov > 1.0) cov = 1.0;
+   double sa = ((c >> 24) & 0xFF) / 255.0 * cov;
+   if(sa >= 0.999) { g_cv.PixelSet(x, y, c | 0xFF000000); return; }
+   uint   d  = g_cv.PixelGet(x, y);
+   double da = ((d >> 24) & 0xFF) / 255.0;
+   double oa = sa + da * (1.0 - sa);
+   if(oa <= 0.0) return;
+   double k  = da * (1.0 - sa);
+   int r = (int)MathRound((((c >> 16) & 0xFF) * sa + ((d >> 16) & 0xFF) * k) / oa);
+   int g = (int)MathRound((((c >> 8)  & 0xFF) * sa + ((d >> 8)  & 0xFF) * k) / oa);
+   int b = (int)MathRound((( c        & 0xFF) * sa + ( d        & 0xFF) * k) / oa);
+   int a = (int)MathRound(oa * 255.0);
+   if(r > 255) r = 255;
+   if(g > 255) g = 255;
+   if(b > 255) b = 255;
+   if(a > 255) a = 255;
+   g_cv.PixelSet(x, y, ((uint)a << 24) | ((uint)r << 16) | ((uint)g << 8) | (uint)b);
+}
+
+// anti-aliased filled rounded rectangle in PIXELS
+void DbRoundPx(int x, int y, int w, int h, double r, uint c)
 {
    if(w <= 0 || h <= 0) return;
-   if(r * 2 > h) r = h / 2;
-   if(r * 2 > w) r = w / 2;
-   if(r <= 0) { g_cv.FillRectangle(x, y, x + w - 1, y + h - 1, c); return; }
-   g_cv.FillRectangle(x + r, y, x + w - 1 - r, y + h - 1, c);
-   g_cv.FillRectangle(x, y + r, x + w - 1, y + h - 1 - r, c);
-   g_cv.FillCircle(x + r,         y + r,         r, c);
-   g_cv.FillCircle(x + w - 1 - r, y + r,         r, c);
-   g_cv.FillCircle(x + r,         y + h - 1 - r, r, c);
-   g_cv.FillCircle(x + w - 1 - r, y + h - 1 - r, r, c);
+   double rmax = MathMin(w, h) / 2.0;
+   if(r > rmax) r = rmax;
+   if(r < 0.5) { g_cv.FillRectangle(x, y, x + w - 1, y + h - 1, c); return; }
+   int ri = (int)MathCeil(r);
+   if(w - 2 * ri > 0) g_cv.FillRectangle(x + ri, y, x + w - 1 - ri, y + h - 1, c);
+   if(h - 2 * ri > 0)
+   {
+      g_cv.FillRectangle(x, y + ri, x + ri - 1, y + h - 1 - ri, c);
+      g_cv.FillRectangle(x + w - ri, y + ri, x + w - 1, y + h - 1 - ri, c);
+   }
+   for(int yy = 0; yy < h; yy++)
+   {
+      if(yy >= ri && yy < h - ri) continue;
+      for(int xx = 0; xx < w; xx++)
+      {
+         if(xx >= ri && xx < w - ri) continue;
+         double pcx = xx + 0.5, pcy = yy + 0.5;
+         double cx  = (pcx < r) ? r : ((pcx > w - r) ? w - r : pcx);
+         double cy  = (pcy < r) ? r : ((pcy > h - r) ? h - r : pcy);
+         double dx  = pcx - cx, dy = pcy - cy;
+         double dd  = MathSqrt(dx * dx + dy * dy);
+         DbBlend(x + xx, y + yy, c, r - dd + 0.5);
+      }
+   }
+}
+
+// anti-aliased filled circle in PIXELS (float centre / radius)
+void DbCirclePx(double cx, double cy, double r, uint c)
+{
+   int x0 = (int)MathFloor(cx - r - 1), x1 = (int)MathCeil(cx + r + 1);
+   int y0 = (int)MathFloor(cy - r - 1), y1 = (int)MathCeil(cy + r + 1);
+   for(int yy = y0; yy <= y1; yy++)
+      for(int xx = x0; xx <= x1; xx++)
+      {
+         double dx = xx + 0.5 - cx, dy = yy + 0.5 - cy;
+         DbBlend(xx, yy, c, r - MathSqrt(dx * dx + dy * dy) + 0.5);
+      }
+}
+
+// logical-unit wrappers
+void DbFillRound(int x, int y, int w, int h, int r, uint c)
+{
+   int px = DbS(x), py = DbS(y);
+   DbRoundPx(px, py, DbS(x + w) - px, DbS(y + h) - py, r * g_ds, c);
+}
+
+void DbRect(int x1, int y1, int x2, int y2, uint c)          // inclusive logical corners
+{
+   int px1 = DbS(x1), py1 = DbS(y1), px2 = DbS(x2 + 1) - 1, py2 = DbS(y2 + 1) - 1;
+   if(px2 < px1) px2 = px1;
+   if(py2 < py1) py2 = py1;
+   g_cv.FillRectangle(px1, py1, px2, py2, c);
+}
+
+void DbDot(int x, int y, double r, color c)                  // centred on logical pixel (x, y)
+{
+   DbCirclePx((x + 0.5) * g_ds, (y + 0.5) * g_ds, r * g_ds, DbA(c));
 }
 
 void DbCard(int x, int y, int w, int h, int r, color bg, color border)
 {
-   DbFillRound(x, y, w, h, r, DbA(border));
-   DbFillRound(x + 1, y + 1, w - 2, h - 2, (r > 1 ? r - 1 : 0), DbA(bg));
+   int px = DbS(x), py = DbS(y), pw = DbS(x + w) - px, ph = DbS(y + h) - py;
+   int bw = MathMax(1, (int)MathRound(g_ds));
+   double rr = r * g_ds;
+   DbRoundPx(px, py, pw, ph, rr, DbA(border));
+   DbRoundPx(px + bw, py + bw, pw - 2 * bw, ph - 2 * bw, MathMax(0.0, rr - bw), DbA(bg));
 }
 
 void DbText(int x, int y, string s, color c, string font, int size, uint weight, uint align)
 {
-   g_cv.FontSet(font, size, weight);
-   g_cv.TextOut(x, y, s, DbA(c), align);
+   g_cv.FontSet(font, MathMax(6, DbS(size)), weight);
+   g_cv.TextOut(DbS(x), DbS(y), s, DbA(c), align);
 }
 
-int DbTextW(string s, string font, int size, uint weight)
+int DbTextW(string s, string font, int size, uint weight)    // width in LOGICAL units
 {
-   g_cv.FontSet(font, size, weight);
-   return g_cv.TextWidth(s);
+   g_cv.FontSet(font, MathMax(6, DbS(size)), weight);
+   return (int)MathCeil(g_cv.TextWidth(s) / g_ds);
 }
 
 // 12,345.67 style
@@ -3120,7 +3214,7 @@ int DbPill(int x, int yMid, string txt, color fg, color bg, color bd, int size)
    int h = size + 9;
    int y = yMid - h / 2;
    DbCard(x, y, w, h, h / 2, bg, bd);
-   g_cv.FillCircle(x + 10, yMid, 3, DbA(fg));
+   DbDot(x + 10, yMid, 3.0, fg);
    DbText(x + 17, yMid, txt, fg, "Segoe UI", size, FW_SEMIBOLD, TA_LEFT | TA_VCENTER);
    return w;
 }
@@ -3130,20 +3224,20 @@ void DbBar(int x, int y, int w, int h, double frac, color fill)
    DbCard(x, y, w, h, h / 2, DB_TRACK, DB_CBRD);
    if(frac < 0.0) frac = 0.0;
    if(frac > 1.0) frac = 1.0;
-   int fw = (int)MathRound((w - 2) * frac);
+   int px = DbS(x), py = DbS(y), pw = DbS(x + w) - px, ph = DbS(y + h) - py;
+   int bw = MathMax(1, (int)MathRound(g_ds));
+   int fw = (int)MathRound((pw - 2 * bw) * frac);
    if(fw <= 0) return;
-   int r = (h - 2) / 2;
-   if(fw < 2 * r) r = fw / 2;
-   DbFillRound(x + 1, y + 1, fw, h - 2, r, DbA(fill));
+   DbRoundPx(px + bw, py + bw, fw, ph - 2 * bw, (ph - 2 * bw) / 2.0, DbA(fill));
 }
 
 void DbButton(int x, int y, bool plus)
 {
    DbCard(x, y, 28, 28, 8, DB_HEAD, C'40,49,66');
    uint c = DbA(DB_TXT2);
-   g_cv.FillRectangle(x + 9, y + 13, x + 18, y + 14, c);
-   if(plus) g_cv.FillRectangle(x + 13, y + 9, x + 14, y + 18, c);
-   g_btnX = x; g_btnY = y;
+   DbRect(x + 9, y + 13, x + 18, y + 14, c);
+   if(plus) DbRect(x + 13, y + 9, x + 14, y + 18, c);
+   g_btnX = DbS(x); g_btnY = DbS(y);                          // stored in PIXELS for the click test
 }
 
 void DbStatusStyle(EStratStatus st, color &fg, color &bg, color &bd, string &lab)
@@ -3172,7 +3266,7 @@ string DbPretty(string n)
 void DbRow(int x0, int w, int y, CStratBase &s)
 {
    bool en = s.IsEnabled();
-   g_cv.FillRectangle(x0 + 1, y, x0 + w - 2, y, DbA(DB_LINE));
+   DbRect(x0 + 1, y, x0 + w - 2, y, DbA(DB_LINE));
    int mid = y + 15;
    DbText(x0 + 12, mid, DbPretty(s.Name()), en ? DB_TXT : DB_DIM, "Segoe UI", 13, 0, TA_LEFT | TA_VCENTER);
    string wt = en ? StringFormat("x%.1f", RiskMult(s.Name())) : "-";
@@ -3191,7 +3285,7 @@ int DbGroup(int x0, int w, int y, string title, string syms, CStratBase &a, CStr
    int h = 28 + rows * 30;
    DbCard(x0, y, w, h, 10, DB_CARD, DB_CBRD);
    DbFillRound(x0 + 1, y + 1, w - 2, 27, 9, DbA(DB_HEAD));
-   g_cv.FillRectangle(x0 + 1, y + 14, x0 + w - 2, y + 27, DbA(DB_HEAD));
+   DbRect(x0 + 1, y + 14, x0 + w - 2, y + 27, DbA(DB_HEAD));
    DbText(x0 + 12, y + 14, title, DB_TXT, "Segoe UI", 12, FW_SEMIBOLD, TA_LEFT | TA_VCENTER);
    DbText(x0 + w - 12, y + 14, syms, DB_MUT, "Consolas", 11, 0, TA_RIGHT | TA_VCENTER);
    int yy = y + 28;
@@ -3203,8 +3297,10 @@ int DbGroup(int x0, int w, int y, string title, string syms, CStratBase &a, CStr
    return h;
 }
 
-bool DashEnsure(int w, int h)
+bool DashEnsure(int lw, int lh)                                // logical size in, pixels on the chart
 {
+   if(!g_cvOK) DbInitScale();
+   int w = DbS(lw), h = DbS(lh);
    if(!g_cvOK)
    {
       if(!g_cv.CreateBitmapLabel(DASH_NAME, 0, 0, w, h, COLOR_FORMAT_ARGB_NORMALIZE))
@@ -3305,7 +3401,7 @@ void UpdateDashboard()
       if(!DashEnsure(W, H)) return;
       g_cv.Erase(0);
       DbCard(0, 0, W, H, 14, DB_BG, DB_BORD);
-      g_cv.FillCircle(20, 32, 5, DbA(stFg));
+      DbDot(20, 32, 5.0, stFg);
       DbText(34, 12, DbNum(eq) + " " + cur, DB_TXT, "Consolas", 16, FW_BOLD, TA_LEFT | TA_TOP);
       DbText(34, 36, "Today " + DbSigned(dayPL) + "  |  " + (string)inTrade + " in trade", DB_MUT, "Consolas", 11, 0, TA_LEFT | TA_TOP);
       DbText(250, 14, StringFormat("Risk %.2f / %.2f%%", orPct, cap), DB_TXT2, "Consolas", 11, 0, TA_LEFT | TA_TOP);
@@ -3369,7 +3465,7 @@ void UpdateDashboard()
    string lockTxt = g_pfLocked ? ("PROP LOCK: " + g_pfLockReason)
                   : g_dailyLocked ? ("DAILY LOCK: " + g_dailyLockReason) : "No locks active";
    color lockClr = locked ? DB_RED : InpDashAccent;
-   g_cv.FillCircle(x0 + 16, y + 110, 4, DbA(lockClr));
+   DbDot(x0 + 16, y + 110, 4.0, lockClr);
    DbText(x0 + 26, y + 110, lockTxt, lockClr, "Segoe UI", 12, 0, TA_LEFT | TA_VCENTER);
 
    // strategies
@@ -3383,7 +3479,7 @@ void UpdateDashboard()
 
    // footer
    y += 12;
-   g_cv.FillRectangle(x0, y, x0 + cw - 1, y, DbA(DB_BORD));
+   DbRect(x0, y, x0 + cw - 1, y, DbA(DB_BORD));
    string spTxt = !InpUseSpreadFilter ? "Spread filter OFF" : (spreadHigh == "" ? "Spreads OK" : "Spread high: " + spreadHigh);
    DbText(x0, y + 10, spTxt, spreadHigh == "" ? DB_MUT : DB_AMB, "Consolas", 11, 0, TA_LEFT | TA_TOP);
    DbText(x0 + cw, y + 10, "Updated " + TimeToString(nowL, TIME_SECONDS), DB_MUT, "Consolas", 11, 0, TA_RIGHT | TA_TOP);
@@ -3401,7 +3497,8 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
    if(InpDashCorner == CORNER_RIGHT_UPPER || InpDashCorner == CORNER_RIGHT_LOWER) ox = cw - InpDashX - g_dashW;
    if(InpDashCorner == CORNER_LEFT_LOWER  || InpDashCorner == CORNER_RIGHT_LOWER) oy = ch - InpDashY - g_dashH;
    int lx = (int)lparam - ox, ly = (int)dparam - oy;
-   if(lx >= g_btnX - 4 && lx <= g_btnX + 32 && ly >= g_btnY - 4 && ly <= g_btnY + 32)
+   int bs = DbS(28), pad = DbS(4);
+   if(lx >= g_btnX - pad && lx <= g_btnX + bs + pad && ly >= g_btnY - pad && ly <= g_btnY + bs + pad)
    {
       g_dashMin  = !g_dashMin;
       g_dashLast = 0;
