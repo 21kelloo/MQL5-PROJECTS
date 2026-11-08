@@ -40,6 +40,13 @@
 //  every symbol gets its own real tick feed. The EA prints a warning
 //  when it detects a tester run with both pairs enabled.
 //
+//  CHANGELOG SAPSAN 1.0 -> 1.01
+//  - [F1.01] RangeDE40 restart bug: on an EA restart (re-attach, settings change,
+//    terminal restart) the day reset CLOSED today's open RB trade as "left over" and
+//    re-entered at market (seen live 6 Nov 2026 13:44:41). Now only positions/orders
+//    from an earlier day are closed, and a strategy that already traded today does
+//    not place again after a restart.
+//
 //  CHANGELOG v4.42 -> SAPSAN 1.0
 //  - Renamed to SAPSAN. New dashboard drawn on one canvas: status pill, equity and
 //    today cards, open-risk and daily-loss bars, strategies grouped by market with
@@ -172,7 +179,7 @@
 //  All v3.00 performance work is retained -- see the [P#] tags.
 //
 #property copyright "Built for Elyse"
-#property version   "1.00"
+#property version   "1.01"
 #property description "SAPSAN - gold, NAS100, USDJPY and DAX multi-strategy portfolio (formerly nas & gold v4.42)"
 #property strict
 
@@ -2750,6 +2757,50 @@ class CRangeDE40 : public CStratBase
       if(!ok) LogFail(m_name);
       return ok;
    }
+   // [F1.01] close / delete only what was opened before today (server day)
+   void CloseOld(long day)
+   {
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = OrderGetTicket(i); if(tk == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_magic) continue;
+         if((long)OrderGetInteger(ORDER_TIME_SETUP) / 86400 >= day) continue;
+         if(!m_trade.OrderDelete(tk)) PrintFormat("[%s] delete old order FAILED #%I64u", m_name, tk);
+      }
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         if((long)PositionGetInteger(POSITION_TIME) / 86400 >= day) continue;
+         if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, "Closed: left over from the previous day");
+         else PrintFormat("[%s] close old position FAILED #%I64u retcode=%u", m_name, tk, m_trade.ResultRetcode());
+      }
+   }
+   // [F1.01] true if this strategy already placed or filled an order today (survives EA restarts)
+   bool TradedToday(long day)
+   {
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = OrderGetTicket(i); if(tk == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) == m_sym && OrderGetInteger(ORDER_MAGIC) == m_magic
+            && (long)OrderGetInteger(ORDER_TIME_SETUP) / 86400 >= day) return true;
+      }
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) == m_sym && PositionGetInteger(POSITION_MAGIC) == m_magic
+            && (long)PositionGetInteger(POSITION_TIME) / 86400 >= day) return true;
+      }
+      datetime d0 = (datetime)(day * 86400);
+      if(!HistorySelect(d0, TimeCurrent() + 60)) return false;
+      for(int i = HistoryOrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = HistoryOrderGetTicket(i); if(tk == 0) continue;
+         if(HistoryOrderGetString(tk, ORDER_SYMBOL) == m_sym && HistoryOrderGetInteger(tk, ORDER_MAGIC) == m_magic
+            && (long)HistoryOrderGetInteger(tk, ORDER_TIME_SETUP) / 86400 >= day) return true;
+      }
+      return false;
+   }
    void Place(datetime now)
    {
       long d0 = ((long)now / 86400) * 86400;
@@ -2814,8 +2865,11 @@ public:
       int  tm  = (int)(((long)now % 86400) / 60);
       if(day != m_day)
       {
-         if(HasActive()) CloseAll("left over from the previous day");
-         m_day = day; m_placed = false; m_closed = false;
+         // [F1.01] only close/delete what was opened on an EARLIER day; after an EA restart
+         // (re-attach, settings change, terminal restart) today's trade is kept and not re-entered
+         m_placed = TradedToday(day);          // check BEFORE closing leftovers (that close order is dated today)
+         CloseOld(day);
+         m_day = day; m_closed = false;
          RollDay(day);
       }
       if(CountPositions() > 0 && CountPending() > 0)                   // OCO safety net
@@ -3511,7 +3565,7 @@ int OnInit()
                "almost 24h (USTEC) so nothing waits long for a tick.");
    }
 
-   PrintFormat("SAPSAN 1.0 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
+   PrintFormat("SAPSAN 1.01 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
                InpRJ_Enable ? "on" : "off", InpRJ_Symbol, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_RiskMult,
                InpRG_Enable ? "on" : "off", InpRG_Symbol, InpRG_RangeStart, InpRG_RangeEnd, InpRG_RiskMult,
                InpRJ_CloseMin, InpRJ_FriCloseMin, InpRJ_MaxLateMin);
