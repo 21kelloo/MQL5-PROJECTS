@@ -40,12 +40,18 @@
 //  every symbol gets its own real tick feed. The EA prints a warning
 //  when it detects a tester run with both pairs enabled.
 //
-//  CHANGELOG SAPSAN 1.0 -> 1.01
+//  CHANGELOG SAPSAN 1.0 -> 1.02
 //  - [F1.01] RangeDE40 restart bug: on an EA restart (re-attach, settings change,
 //    terminal restart) the day reset CLOSED today's open RB trade as "left over" and
 //    re-entered at market (seen live 6 Nov 2026 13:44:41). Now only positions/orders
 //    from an earlier day are closed, and a strategy that already traded today does
 //    not place again after a restart.
+//  - [T1.02] REFERENCE CLOCK (NY+7, the backtest broker's clock). RangeDE40 times and
+//    GoldSpring's H4 candles + weekday filter now follow it on ANY broker: on a server
+//    that is 2 h behind (BrightFunded) GoldSpring rebuilds H4 candles from H1 so they
+//    match Vantage's candles exactly. Live time-zone check now compares the settings
+//    with the real server clock (TimeTradeServer vs TimeGMT), so it works for non-NY-
+//    close brokers too. On a NY+7 broker (Vantage) nothing changes.
 //  - [D1.01] Dashboard in high quality: anti-aliased rounded cards, pills, bars and
 //    dots (own coverage-based renderer, no jagged corners) and automatic high-DPI
 //    scaling from the screen DPI (new input InpDashScale, 0 = auto). Layout unchanged.
@@ -182,7 +188,7 @@
 //  All v3.00 performance work is retained -- see the [P#] tags.
 //
 #property copyright "Built for Elyse"
-#property version   "1.01"
+#property version   "1.02"
 #property description "SAPSAN - gold, NAS100, USDJPY and DAX multi-strategy portfolio (formerly nas & gold v4.42)"
 #property strict
 
@@ -569,6 +575,13 @@ int      CT_Minutes(datetime srv)  { long ct = (long)TZ_ServerToCT(srv); return 
 long     CT_DayId(datetime srv)    { return (long)TZ_ServerToCT(srv) / 86400; }
 datetime CT_DayStart(datetime srv) { long ct = (long)TZ_ServerToCT(srv); return (datetime)((long)srv - (ct % 86400)); }
 
+// [T1.02] REFERENCE CLOCK = New York + 7h (= Central + 8h), the server clock of the backtest broker
+// (Vantage / GMT+2/+3 type). Server-time settings (RangeDE40 times) and GoldSpring's H4 candles are
+// read on this clock, so a broker with another server clock (e.g. BrightFunded, 2h behind) trades
+// exactly like the backtest. On a NY+7 broker RefShift() is 0 and nothing changes.
+datetime RefTime(datetime srv)  { return (datetime)((long)TZ_ServerToCT(srv) + 8 * 3600); }
+long     RefShift(datetime srv) { return (long)RefTime(srv) - (long)srv; }
+
 bool TZ_Verify()
 {
    MqlDateTime d; TimeToStruct(TimeCurrent(), d);
@@ -588,6 +601,21 @@ bool TZ_Verify()
    if(MathAbs(offW - offS) > 0.01)
       PrintFormat("[TZ] NOTE: the offset CHANGES between seasons (%.1f vs %.1f). Correct for a broker that does NOT "
                   "follow US DST; wrong for a NY-close broker. Confirm this matches yours.", offW, offS);
+
+   // [T1.02] live account: compare the settings with the real server clock (works for ANY broker)
+   if(!MQLInfoInteger(MQL_TESTER))
+   {
+      long live = (long)MathRound(((double)TimeTradeServer() - (double)TimeGMT()) / 3600.0);
+      long cfg  = (long)MathRound(((double)TimeCurrent() - (double)TZ_ServerToUTC_Raw(TimeCurrent())) / 3600.0);
+      PrintFormat("[TZ] live server clock = UTC%+d, settings give UTC%+d", (int)live, (int)cfg);
+      if(live != cfg)
+      {
+         PrintFormat("[TZ] *** MISMATCH *** set InpTZServerUTC / InpTZMode so the settings give UTC%+d now.", (int)live);
+         return false;
+      }
+      PrintFormat("[TZ] PASS - live clock matches. Reference clock (NY+7) = server %+d h.", (int)(RefShift(TimeCurrent()) / 3600));
+      return true;
+   }
 
    datetime d1 = iTime(g_sym, PERIOD_D1, 1);
    if(d1 <= 0) { Print("[TZ] No daily bar yet - alignment check skipped."); return true; }
@@ -2052,11 +2080,80 @@ class CGoldSpring : public CStratBase
    bool m_brkInDir, m_reqBeyond, m_cancelRetest, m_oneTrade;
    int  m_expiryBars, m_refBars;
    bool m_mon, m_tue, m_wed, m_thu, m_fri;
+   // [T1.02] candles aligned to the reference clock (NY+7) when the server clock is shifted
+   bool     m_custom;
+   long     m_lastKey;
+   MqlRates m_cb[];                       // series order: 0 = forming, 1 = last closed, ...
+   bool     m_warned;
+
+   bool CustomPossible() { long t = PeriodSeconds(m_tf); return (t >= 7200 && t < 86400 && t % 3600 == 0); }
+
+   bool BuildBars()
+   {
+      long tfs = PeriodSeconds(m_tf), sh = RefShift(TimeCurrent());
+      int  per = (int)(tfs / 3600);
+      int  need = per * (m_refBars + 10) + 72;
+      MqlRates h1[];
+      ArraySetAsSeries(h1, false);
+      int n = CopyRates(m_sym, PERIOD_H1, 0, need, h1);
+      if(n <= 0) return false;
+      MqlRates tmp[]; ArrayResize(tmp, n);
+      int cnt = 0; long cur = LONG_MIN;
+      for(int i = 0; i < n; i++)
+      {
+         long key = ((long)h1[i].time + sh) / tfs;
+         if(cnt == 0 || key != cur)
+         {
+            tmp[cnt] = h1[i]; tmp[cnt].time = (datetime)(key * tfs - sh); cur = key; cnt++;
+         }
+         else
+         {
+            int k = cnt - 1;
+            tmp[k].high  = MathMax(tmp[k].high, h1[i].high);
+            tmp[k].low   = MathMin(tmp[k].low,  h1[i].low);
+            tmp[k].close = h1[i].close;
+            tmp[k].tick_volume += h1[i].tick_volume;
+         }
+      }
+      ArrayResize(m_cb, cnt);
+      for(int k = 0; k < cnt; k++) m_cb[k] = tmp[cnt - 1 - k];
+      return cnt > 0;
+   }
+
+   double BO(int i) { if(!m_custom) return iOpen(m_sym, m_tf, i);  return (i < ArraySize(m_cb)) ? m_cb[i].open  : 0.0; }
+   double BH(int i) { if(!m_custom) return iHigh(m_sym, m_tf, i);  return (i < ArraySize(m_cb)) ? m_cb[i].high  : 0.0; }
+   double BL(int i) { if(!m_custom) return iLow(m_sym, m_tf, i);   return (i < ArraySize(m_cb)) ? m_cb[i].low   : 0.0; }
+   double BC(int i) { if(!m_custom) return iClose(m_sym, m_tf, i); return (i < ArraySize(m_cb)) ? m_cb[i].close : 0.0; }
+
+   bool CandleNewBar()
+   {
+      long tfs = PeriodSeconds(m_tf), sh = RefShift(TimeCurrent());
+      bool want = (sh % tfs != 0);
+      if(want && !CustomPossible())
+      {
+         if(!m_warned) { PrintFormat("[GoldSpring] WARNING: server clock is %+d h from NY+7 and %s candles cannot be rebuilt; using broker candles.",
+                                     (int)(sh / 3600), EnumToString(m_tf)); m_warned = true; }
+         want = false;
+      }
+      if(want != m_custom)
+      {
+         m_custom = want; m_lastKey = LONG_MIN;
+         PrintFormat("[GoldSpring] %s candles: %s", EnumToString(m_tf),
+                     m_custom ? StringFormat("rebuilt from H1 on the NY+7 clock (server %+d h)", (int)(sh / 3600)) : "broker candles");
+      }
+      if(!m_custom) return NewBar();
+      long key = ((long)TimeCurrent() + sh) / tfs;
+      if(key == m_lastKey) return false;
+      if(!BuildBars()) return false;
+      m_lastKey = key;
+      return true;
+   }
 
 public:
    bool Init()
    {
       BaseInit(InpGS_Symbol, InpGS_Magic, InpGS_Timeframe, "GS_v4", "GoldSpring", InpGS_Enable);
+      m_custom = false; m_lastKey = LONG_MIN; m_warned = false;
       m_long = InpGS_EnableLongs; m_short = InpGS_EnableShorts; m_rr = InpGS_RR;
       m_brkInDir = InpGS_BreakoutInDir; m_reqBeyond = InpGS_RequireCloseBeyond;
       m_cancelRetest = InpGS_CancelOnRetest; m_expiryBars = InpGS_ExpiryBars;
@@ -2075,7 +2172,7 @@ public:
 
    bool DayAllowed()
    {
-      MqlDateTime dt; TimeToStruct(TimeCurrent(), dt);
+      MqlDateTime dt; TimeToStruct(RefTime(TimeCurrent()), dt);      // [T1.02] weekday on the NY+7 clock
       switch(dt.day_of_week)
       {
          case 1: return m_mon; case 2: return m_tue; case 3: return m_wed;
@@ -2096,8 +2193,8 @@ public:
          else                   SetStatus(STAT_MONITORING);
       }
 
-      if(!NewBar()) return;
-      if(Bars(m_sym, m_tf) < m_refBars + 4) return;
+      if(!CandleNewBar()) return;
+      if(m_custom ? (ArraySize(m_cb) < m_refBars + 4) : (Bars(m_sym, m_tf) < m_refBars + 4)) return;
       if(m_long)  TryLong();
       if(m_short) TryShort();
    }
@@ -2151,14 +2248,14 @@ public:
    // [G5] reference extreme over m_refBars bars ending at bar 3
    double RefLow()
    {
-      double v = iLow(m_sym, m_tf, 3);
-      for(int b = 4; b < 3 + m_refBars; b++) { double l = iLow(m_sym, m_tf, b); if(l < v) v = l; }
+      double v = BL(3);
+      for(int b = 4; b < 3 + m_refBars; b++) { double l = BL(b); if(l < v) v = l; }
       return v;
    }
    double RefHigh()
    {
-      double v = iHigh(m_sym, m_tf, 3);
-      for(int b = 4; b < 3 + m_refBars; b++) { double h = iHigh(m_sym, m_tf, b); if(h > v) v = h; }
+      double v = BH(3);
+      for(int b = 4; b < 3 + m_refBars; b++) { double h = BH(b); if(h > v) v = h; }
       return v;
    }
 
@@ -2169,8 +2266,8 @@ public:
       if(!PendingRoomLeft()) return;
 
       double refLow = RefLow();
-      double bL = iLow(m_sym, m_tf, 2), bO = iOpen(m_sym, m_tf, 2), bC = iClose(m_sym, m_tf, 2);
-      double cH = iHigh(m_sym, m_tf, 1), cL = iLow(m_sym, m_tf, 1), cO = iOpen(m_sym, m_tf, 1), cC = iClose(m_sym, m_tf, 1);
+      double bL = BL(2), bO = BO(2), bC = BC(2);
+      double cH = BH(1), cL = BL(1), cO = BO(1), cC = BC(1);
 
       if(!(bL < refLow)) return;
       if(m_brkInDir  && !(bC < bO))     return;
@@ -2211,8 +2308,8 @@ public:
       if(!PendingRoomLeft()) return;
 
       double refHigh = RefHigh();
-      double bH = iHigh(m_sym, m_tf, 2), bO = iOpen(m_sym, m_tf, 2), bC = iClose(m_sym, m_tf, 2);
-      double cH = iHigh(m_sym, m_tf, 1), cL = iLow(m_sym, m_tf, 1), cO = iOpen(m_sym, m_tf, 1), cC = iClose(m_sym, m_tf, 1);
+      double bH = BH(2), bO = BO(2), bC = BC(2);
+      double cH = BH(1), cL = BL(1), cO = BO(1), cC = BC(1);
 
       if(!(bH > refHigh)) return;
       if(m_brkInDir  && !(bC > bO))      return;
@@ -2768,14 +2865,14 @@ class CRangeDE40 : public CStratBase
       {
          ulong tk = OrderGetTicket(i); if(tk == 0) continue;
          if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_magic) continue;
-         if((long)OrderGetInteger(ORDER_TIME_SETUP) / 86400 >= day) continue;
+         if((long)RefTime((datetime)OrderGetInteger(ORDER_TIME_SETUP)) / 86400 >= day) continue;
          if(!m_trade.OrderDelete(tk)) PrintFormat("[%s] delete old order FAILED #%I64u", m_name, tk);
       }
       for(int i = PositionsTotal() - 1; i >= 0; i--)
       {
          ulong tk = PositionGetTicket(i); if(tk == 0) continue;
          if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
-         if((long)PositionGetInteger(POSITION_TIME) / 86400 >= day) continue;
+         if((long)RefTime((datetime)PositionGetInteger(POSITION_TIME)) / 86400 >= day) continue;
          if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, "Closed: left over from the previous day");
          else PrintFormat("[%s] close old position FAILED #%I64u retcode=%u", m_name, tk, m_trade.ResultRetcode());
       }
@@ -2787,27 +2884,28 @@ class CRangeDE40 : public CStratBase
       {
          ulong tk = OrderGetTicket(i); if(tk == 0) continue;
          if(OrderGetString(ORDER_SYMBOL) == m_sym && OrderGetInteger(ORDER_MAGIC) == m_magic
-            && (long)OrderGetInteger(ORDER_TIME_SETUP) / 86400 >= day) return true;
+            && (long)RefTime((datetime)OrderGetInteger(ORDER_TIME_SETUP)) / 86400 >= day) return true;
       }
       for(int i = PositionsTotal() - 1; i >= 0; i--)
       {
          ulong tk = PositionGetTicket(i); if(tk == 0) continue;
          if(PositionGetString(POSITION_SYMBOL) == m_sym && PositionGetInteger(POSITION_MAGIC) == m_magic
-            && (long)PositionGetInteger(POSITION_TIME) / 86400 >= day) return true;
+            && (long)RefTime((datetime)PositionGetInteger(POSITION_TIME)) / 86400 >= day) return true;
       }
-      datetime d0 = (datetime)(day * 86400);
+      datetime d0 = (datetime)(day * 86400 - RefShift(TimeCurrent()) - 3600);
       if(!HistorySelect(d0, TimeCurrent() + 60)) return false;
       for(int i = HistoryOrdersTotal() - 1; i >= 0; i--)
       {
          ulong tk = HistoryOrderGetTicket(i); if(tk == 0) continue;
          if(HistoryOrderGetString(tk, ORDER_SYMBOL) == m_sym && HistoryOrderGetInteger(tk, ORDER_MAGIC) == m_magic
-            && (long)HistoryOrderGetInteger(tk, ORDER_TIME_SETUP) / 86400 >= day) return true;
+            && (long)RefTime((datetime)HistoryOrderGetInteger(tk, ORDER_TIME_SETUP)) / 86400 >= day) return true;
       }
       return false;
    }
    void Place(datetime now)
    {
-      long d0 = ((long)now / 86400) * 86400;
+      long sh = RefShift(now);                                       // [T1.02] reference-clock range -> server time
+      long d0 = (((long)now + sh) / 86400) * 86400 - sh;
       datetime from = (datetime)(d0 + (long)m_start * 60), to = (datetime)(d0 + (long)m_end * 60 - 1);
       MqlRates r[];
       int n = CopyRates(m_sym, PERIOD_M5, from, to, r);
@@ -2865,8 +2963,9 @@ public:
    {
       if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
       datetime now = TimeCurrent();
-      long day = (long)now / 86400;
-      int  tm  = (int)(((long)now % 86400) / 60);
+      datetime ref = RefTime(now);                                   // [T1.02] times are on the NY+7 clock
+      long day = (long)ref / 86400;
+      int  tm  = (int)(((long)ref % 86400) / 60);
       if(day != m_day)
       {
          // [F1.01] only close/delete what was opened on an EARLIER day; after an EA restart
@@ -2892,7 +2991,7 @@ public:
          else if(m_closed) SetStatus(STAT_COOLDOWN, "day closed");
          else SetStatus(tm < m_end ? STAT_WAITING : STAT_MONITORING);
       }
-      MqlDateTime c; TimeToStruct(now, c);
+      MqlDateTime c; TimeToStruct(ref, c);
       if(c.day_of_week == 0 || c.day_of_week == 6) return;
       if(!m_closed && tm >= m_close) { m_closed = true; CloseAll("18:00 close"); return; }
       if(!m_placed && !m_closed && tm >= m_end)
@@ -3662,7 +3761,7 @@ int OnInit()
                "almost 24h (USTEC) so nothing waits long for a tick.");
    }
 
-   PrintFormat("SAPSAN 1.01 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
+   PrintFormat("SAPSAN 1.02 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
                InpRJ_Enable ? "on" : "off", InpRJ_Symbol, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_RiskMult,
                InpRG_Enable ? "on" : "off", InpRG_Symbol, InpRG_RangeStart, InpRG_RangeEnd, InpRG_RiskMult,
                InpRJ_CloseMin, InpRJ_FriCloseMin, InpRJ_MaxLateMin);

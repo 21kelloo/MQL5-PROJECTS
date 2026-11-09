@@ -1,0 +1,224 @@
+; SAPSAN 1.02 - BrightFunded 10K (2-Step Classic challenge), server 2 h behind Vantage
+; Needs SAPSAN 1.02 or newer (reference clock). Only the time-zone lines differ from the Vantage set.
+; ========== GENERAL ==========
+InpEnableEA=true
+InpDebugMode=2
+InpMaxOpenPos=0
+InpSlippagePts=30
+InpTimerSeconds=1
+; ========== RISK MANAGEMENT ==========
+InpRiskMode=2
+InpFixedLot=0.1
+InpFixedDollarRisk=1000.0
+InpRiskPercent=0.5
+InpMinRiskPts=20
+InpMaxRiskTradePct=0.0
+InpMaxOpenRiskPct=3.5
+InpVB_RiskMult=1.0
+InpNO_RiskMult=1.0
+InpSD_RiskMult=0.5
+InpGS_RiskMult=1.0
+InpIB_RiskMult=1.5
+InpNM_RiskMult=0.5
+InpRB_RiskMult=1.0
+InpDC_RiskMult=1.0
+InpAC_RiskMult=0.5
+; ========== FILTERS / PROTECTION ==========
+InpUseSpreadFilter=false
+InpMaxSpreadPts=40
+InpUseDailyLossLimit=true
+InpDailyLossLimitPct=4.0
+InpUseDailyProfitTarget=false
+InpDailyProfitTargetPct=3.0
+InpUsePropFirm=false
+InpPF_ManualStartBal=false
+InpPF_StartBalance=10000.0
+InpPF_MaxDrawdownPct=10.0
+InpPF_FlattenOnBreach=true
+InpUseCashTarget=false
+InpCashTarget=500.0
+; ========== TIME ZONE (index strategy times are US CENTRAL) ====
+; BrightFunded server = 2 h behind Vantage = UTC+0 in winter.
+; InpTZMode=1 assumes BrightFunded follows UK/EU summer time (UTC+1 in summer).
+; If BrightFunded says their server is UTC+0 ALL YEAR, set InpTZMode=2.
+; SAPSAN 1.02 checks this against the live server clock at start-up and refuses to run if wrong.
+InpTZMode=1
+InpTZServerUTC=0
+InpTZSelfCheck=true
+InpTZFailOnBadTZ=true
+; ========== SHARED SESSION / ATR (index only) ==========
+InpAnchor=00:00
+InpSessStart=00:00
+InpSessEnd=16:00
+InpATRPeriod=14
+InpATRSMA=15
+InpSessTF=0
+; ========== 1. VAULT BREAK (chart symbol, M30, long) ==========
+InpVB_Enable=true
+InpVB_Timeframe=30
+InpVB_Start=10:00
+InpVB_End=14:30
+InpVB_NoiseMult=0.3
+InpVB_UseVWAP=true
+InpVB_TP=40.0
+InpVB_SL=75.0
+InpVB_MaxTrades=3
+InpVB_Magic=770011
+; ========== 2. OVERNIGHT BIAS ORB (chart symbol, M15, L+S) =====
+InpNO_Enable=true
+InpNO_Timeframe=15
+InpNO_ONStart=23:00
+InpNO_ONEnd=08:30
+InpNO_ORMinutes=15
+InpNO_BiasFrac=0.3333
+InpNO_Exit=14:30
+InpNO_ADXPeriod=14
+InpNO_ADXMin=20.0
+InpNO_SLMult=0.3
+InpNO_RR=3.0
+InpNO_AllowLong=true
+InpNO_AllowShort=true
+InpNO_MaxTrades=1
+InpNO_Magic=770013
+; ========== 3. SMASHDAY (gold symbol, breakout + SAR) ==========
+InpSD_Enable=false
+InpSD_Symbol=XAUUSD.sc
+InpSD_Timeframe=16388
+InpSD_Reward=2.0
+InpSD_UseStopReverse=true
+InpSD_TradeDir=0
+InpSD_OnGap=0
+InpSD_UseBreakeven=false
+InpSD_BEActivateRR=0.5
+InpSD_BELockRR=0.25
+InpSD_UseATRTrail=false
+InpSD_ATRPeriod=4
+InpSD_HHVPeriod=14
+InpSD_ATRMult=2.5
+InpSD_DisableTPWithATR=false
+InpSD_Magic=20240626
+; ========== 4. GOLDSPRING (gold symbol, Turtle Soup) ==========
+InpGS_Enable=true
+InpGS_Symbol=XAU/USD
+InpGS_Timeframe=16388
+InpGS_EnableLongs=true
+InpGS_EnableShorts=false
+InpGS_RR=1.0
+InpGS_RefBars=1
+InpGS_BreakoutInDir=false
+InpGS_RequireCloseBeyond=false
+InpGS_CancelOnRetest=true
+InpGS_ExpiryBars=0
+InpGS_MaxPending=1
+InpGS_OneTradeAtTime=false
+InpGS_TradeMon=true
+InpGS_TradeTue=true
+InpGS_TradeWed=true
+InpGS_TradeThu=true
+InpGS_TradeFri=false
+InpGS_Magic=990011
+; ========== 5. IBS (US indices, daily mean reversion) ==========
+InpIB_Enable=true
+InpIB_Symbol1=US500.cash
+InpIB_Symbol2=US100.cash
+InpIB_SessStart=08:30
+InpIB_Decide=14:55
+InpIB_Window=15
+InpIB_EntryIBS=0.1
+InpIB_ExitIBS=0.7
+InpIB_ExitPrev=true
+InpIB_MaxHold=5
+InpIB_UseMA=true
+InpIB_MAPeriod=200
+InpIB_Dir=0
+InpIB_ATRPeriod=14
+InpIB_StopATR=2.0
+InpIB_MaxSpreadATR=0.05
+InpIB_Magic=770021
+; ========== 6. RANGE 6J (USDJPY + XAUUSD, early Tokyo-range brea
+InpRJ_DayStart=17:00
+InpRJ_CloseMin=1140
+InpRJ_FriCloseMin=1135
+InpRJ_MaxLateMin=30
+InpRJ_SLRange=1.0
+InpRJ_MarketIfBeyond=true
+InpRJ_Enable=true
+InpRJ_Symbol=USDJPY
+InpRJ_RangeStart=300
+InpRJ_RangeEnd=600
+InpRJ_OffsetPts=0
+InpRJ_Magic=770031
+InpRJ_RiskMult=1.0
+InpRG_Enable=true
+InpRG_Symbol=XAU/USD
+InpRG_RangeStart=100
+InpRG_RangeEnd=400
+InpRG_OffsetPts=0
+InpRG_Magic=770032
+InpRG_RiskMult=0.5
+; ========== 7. NASMOM (Nasdaq 5-min momentum, M5) ==========
+InpNM_Enable=true
+InpNM_Symbol=US100.cash
+InpNM_Dir=1
+InpNM_OpenCT=08:30
+InpNM_EMAPeriod=12
+InpNM_StopPct=0.6
+InpNM_TrailStartR=0.5
+InpNM_ATRPeriod=14
+InpNM_TrailATR=6.0
+InpNM_TrailMode=0
+InpNM_LockR=0.0
+InpNM_WindowMin=10
+InpNM_OnePosition=false
+InpNM_Magic=770041
+; ========== 8. RANGE DE40 (server-time range breakout) =========
+; SAPSAN 1.02: these times are read on the Vantage clock (NY+7) on every broker, keep 08:00/11:00/18:00.
+InpRB_Enable=true
+InpRB_Symbol=GER30.cash
+InpRB_RangeStart=08:00
+InpRB_RangeEnd=11:00
+InpRB_CloseTime=18:00
+InpRB_OffsetPts=0
+InpRB_MarketIfBeyond=true
+InpRB_Magic=770051
+; ========== 9. DONCHIAN (XAUUSD channel breakout) ==========
+InpDC_Enable=true
+InpDC_Symbol=XAU/USD
+InpDC_ChanTF=16385
+InpDC_Bars=175
+InpDC_SigTF=1
+InpDC_Dir=0
+InpDC_SLPct=0.5
+InpDC_TPPct=1.0
+InpDC_TrailArmPct=0.5
+InpDC_TrailPct=0.1
+InpDC_Magic=770061
+; ========== 10. ATR CANDLE (XAUUSD big-candle breakout) ========
+InpAC_Enable=true
+InpAC_Symbol=XAU/USD
+InpAC_TF=16385
+InpAC_ATRPeriod=200
+InpAC_RangeMult=2.5
+InpAC_ZonePct=25.0
+InpAC_SLPct=0.5
+InpAC_TPPct=3.5
+InpAC_MaxOpen=3
+InpAC_Magic=770071
+; ========== FRIDAY HARD CLOSE (optional) ==========
+InpFC_Enable=false
+InpFC_MinutesBefore=30
+InpFC_Gold=true
+InpFC_Index=true
+InpFC_NasMom=true
+InpFC_DeletePending=true
+InpFC_BlockEntries=true
+InpFC_CloseSource=0
+InpFC_ManualClose=23:55
+; ========== DASHBOARD ==========
+InpShowDash=true
+InpDashCorner=0
+InpDashX=12
+InpDashY=22
+InpDashAccent=12571693
+InpDashStartMin=false
+InpClampStops=true
