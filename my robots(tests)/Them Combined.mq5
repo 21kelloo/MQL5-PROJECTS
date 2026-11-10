@@ -1,0 +1,3308 @@
+//+------------------------------------------------------------------+
+//| Gold_NAS100_Quad_EA.mq5                                           |
+//| v4.40  -- ten strategies, one risk engine                         |
+//|                                                                    |
+//| INDEX strategies (always the CHART symbol -- attach to NAS100):    |
+//|   1. VaultBreak - noise-area breakout              (M30, long)    |
+//|   2. NightORB   - overnight-bias opening range     (M15, L+S)     |
+//|                                                                    |
+//| GOLD strategies (their own symbol input, default XAUUSD):          |
+//|   3. SmashDay   - breakout + stop-and-reverse      (H4)           |
+//|   4. GoldSpring - Turtle Soup false-breakout       (H4)           |
+//|                                                                    |
+//| NEW in v4.20 (their own symbol inputs):                            |
+//|   5. IBS        - Internal Bar Strength, US500 + USTEC (daily)    |
+//|   6. Range6J    - early Tokyo-range breakout, USDJPY + XAUUSD     |
+//|                                                                    |
+//| NEW in v4.30:                                                      |
+//|   7. NasMom     - Nasdaq 5-minute momentum, long only (M5)        |
+//|                                                                    |
+//| NEW in v4.40:                                                      |
+//|   8. RangeDE40  - 08:00-11:00 server-time range breakout, DE40    |
+//|   9. Donchian   - 175 x H1 channel breakout on M1 closes, XAUUSD  |
+//|  10. ATRCandle  - H1 candle > 2.5 x ATR(200) breakout, XAUUSD     |
+//|                                                                    |
+//| The M1 VWAP-pullback strategy has been REMOVED.                    |
+//|                                                                    |
+//| All index strategy times are US CENTRAL. The EA converts the       |
+//| broker server clock itself and verifies it at startup.             |
+//+------------------------------------------------------------------+
+//
+//  BACKTESTING NOTE -- READ THIS
+//  -----------------------------
+//  MT5's tester drives everything from the ONE symbol under test. A
+//  strategy running on any other symbol is evaluated against the wrong
+//  tick stream, so its results are not trustworthy.
+//
+//  So: test the index pair on a NAS100 chart with the gold pair
+//  disabled, and test the gold pair on a XAUUSD chart with the index
+//  pair disabled. Run all four together only in LIVE or on DEMO, where
+//  every symbol gets its own real tick feed. The EA prints a warning
+//  when it detects a tester run with both pairs enabled.
+//
+//  CHANGELOG v4.41 -> v4.42
+//  - [6J] Range6J now trades TWO symbols with the same rules:
+//         USDJPY (InpRJ_*, magic 770031, comment RJ_v4) and XAUUSD
+//         (InpRG_*, magic 770032, comment RG_v4, risk x0.5 by default).
+//         New default range 100 -> 400 min after 17:00 CT
+//         (18:40 -> 23:40 CT = 19:40 -> 00:40 NY), as tested 2020-2026
+//         (USDJPY PF 1.32 / gold PF 1.34 out-of-sample 2025-26).
+//         Stop = range size, no target, close 12:00 CT, OCO, one setup a day.
+//  - [6J] Friday close moves to 11:55 CT (InpRJ_FriCloseMin): US-holiday
+//         Fridays end at 12:00 CT, so the old close never fired and the
+//         trade was held over the weekend.
+//  - [6J] Restart-safe: a restart no longer closes today's trade or places
+//         a second set of orders, and orders are never placed more than
+//         InpRJ_MaxLateMin (30) minutes after the range end.
+//
+//  CHANGELOG v4.40 -> v4.41
+//  - [F1] Lot sizing uses OrderCalcProfit (true money at the stop) instead
+//         of the tick-value formula. Fixes DE40 trades risking ~11% more
+//         than set in the tester (EUR not converted). USD symbols unchanged.
+//
+//  CHANGELOG v4.30 -> v4.40
+//  ------------------------
+//  - [N4] Strategy 8: RangeDE40 (same rules as the tested InfluencerTrio
+//         EA). High/low of 08:00-11:00 server time; 11:00 buy stop at the
+//         high, sell stop at the low, stop = opposite side, no target,
+//         OCO, one trade a day, everything closed at 18:00 server time.
+//  - [N5] Strategy 9: Donchian. Channel = highest high / lowest low of
+//         the last 175 closed H1 bars. M1 close above / below -> market
+//         entry. Stop 0.5%, target 1%. Trailing stop arms at +0.5% and
+//         follows 0.1% behind price. A side re-enables only after an M1
+//         close back through the channel midpoint.
+//  - [N6] Strategy 10: ATRCandle. H1 candle range > 2.5 x ATR(200) and
+//         close in the outer 25% -> market entry in its direction. Stop
+//         0.5%, target 3.5% from the candle close. NEW: max open trades
+//         cap (default 3) - the tested version stacked up to 8.
+//  - Donchian and ATRCandle are part of the optional Friday close
+//    "gold" group. RangeDE40 always closes at 18:00 by itself.
+//  With strategies 8-10 switched off, v4.40 trades exactly like v4.30.
+//
+//  CHANGELOG v4.20 -> v4.30
+//  ------------------------
+//  - [N3] Strategy 7: NasMom, same rules as the tested NasMomentum_5m
+//         v1.10 EA. 08:30 CT (9:30 NY) M5 candle closes: close above
+//         EMA(12) -> buy (long only by default; shorts had no edge).
+//         Stop 0.6% of entry, no target. Trailing stop 6 x ATR(14, M5)
+//         behind the best price since entry, starting once the trade
+//         is +0.5R, and (mode "profit only") only placed once it sits
+//         at or beyond the entry price. One entry a day; an older
+//         trade may still be running (as tested).
+//  - [N3] InpFC_NasMom: the optional Friday close can include NasMom.
+//  - GoldSpring defaults set to the best tested settings (shorts off,
+//    no expiry, max 1 pending, no Friday entries: +110R on 947 trades).
+//  With NasMom switched off, v4.30 trades exactly like v4.20.
+//
+//  CHANGELOG v4.10 -> v4.20
+//  ------------------------
+//  - [N1] Strategy 5: IBS (Internal Bar Strength), same rules as the
+//         tested IBS_MultiMarket EA. Once a day, just before the US
+//         cash close (14:55 CT), on each of its two symbols:
+//         IBS = (price - session low) / (session high - session low),
+//         session = 08:30 CT -> decision time.
+//         Long  if IBS <= 0.10 and price above the 200-day SMA.
+//         Short if IBS >= 0.90 and price below the 200-day SMA.
+//         Exit when IBS >= 0.70 (<= 0.30 for shorts), or price beyond
+//         the previous session high (low), or after 5 sessions.
+//         Disaster stop 2 x daily ATR(14). Holds overnight/weekends.
+//  - [N2] Strategy 6: Range6J, same rules as the tested
+//         RangeBreakout_6J EA. CME day starts 17:00 CT. Range = bars
+//         22:00 -> 03:00 CT (300-600 min; v4.42 default 100-400 and a
+//         second symbol, gold). At 03:00 CT: buy stop at the
+//         range high, sell stop at the range low (market order if price
+//         is already beyond a side). Stop = range size. No target.
+//         One side fills -> the other is cancelled (OCO). Everything
+//         closed at 12:00 CT. One setup per day.
+//  - [R1] Per-strategy risk multiplier (e.g. SmashDay 0.5 = half risk).
+//         Default 1.0 everywhere = same as v4.10.
+//  - [R2] Max risk per trade (% of equity): a trade whose lot size
+//         (after rounding to the broker's minimum lot) would risk more
+//         is SKIPPED instead of opened. Default 0 = off.
+//  - [R3] Max total open risk (% of equity): open positions + resting
+//         stop orders. A new entry that would push it over the cap is
+//         skipped. Use ~1.8 on Goat Funded accounts (Goat Guard).
+//         Default 0 = off.
+//  With every new input at its default and strategies 5-6 switched
+//  off, v4.20 trades exactly like v4.10.
+//
+//  CHANGELOG v4.00 -> v4.10
+//  ------------------------
+//  - [W1] Optional FRIDAY HARD CLOSE (InpFC_Enable, default OFF so the
+//         EA behaves exactly like v4.00 until you switch it on).
+//         A set number of minutes (default 30) before each symbol's
+//         Friday market close it closes this EA's open positions,
+//         deletes its pending orders, and blocks new entries until the
+//         market reopens. The close time comes from the symbol's own
+//         trading sessions (or a manual server time), separately for
+//         the index and gold symbols. Only Friday's regular close is
+//         known -- broker holiday early closes are NOT detected.
+//         In the tester (and live with InpTimerSeconds = 0) a 60s/30s
+//         timer runs ONLY this close, because the EA gets ticks for the
+//         chart symbol only and USTEC closes before gold on Friday.
+//
+//  CHANGELOG v3.00 -> v4.00
+//  ------------------------
+//  - REMOVED the M1 VWAP + ADX strategy entirely.
+//  - RESTORED SmashDay and GoldSpring, on their own symbol input.
+//  - [G1] Both gold strategies now respect SYMBOL_TRADE_FREEZE_LEVEL,
+//         not just SYMBOL_TRADE_STOPS_LEVEL. Inside the freeze band a
+//         broker refuses modification AND deletion, which previously
+//         stalled SmashDay's whole cycle: a failed cancel returned early,
+//         so the new-bar stamp never advanced and setups were skipped.
+//  - [G2] GoldSpring can no longer stack unlimited pending orders.
+//         Expiry now defaults to 2 bars and InpGS_MaxPending caps the
+//         queue. Previously GTC orders with no expiry accumulated one
+//         per qualifying H4 bar and could all fill together.
+//  - [G3] Free-margin pre-check before placing gold stop orders, so a
+//         doomed order fails here with a reason instead of at fill time
+//         with retcode 10019.
+//  - [G4] SmashDay gap handling is now an input. Previously a setup was
+//         silently discarded if price gapped through the trigger before
+//         the order went in -- often the strongest breakouts.
+//  - [G5] GoldSpring's reference extreme is now a lookback, not a single
+//         bar. Default 1 preserves the old behaviour exactly; set it to
+//         20 for a classic Turtle Soup sweep of a real swing extreme.
+//  All v3.00 performance work is retained -- see the [P#] tags.
+//
+#property copyright "Built for Elyse"
+#property version   "4.42"
+#property strict
+
+#include <Trade\Trade.mqh>
+
+//====================================================================
+//  ENUMS
+//====================================================================
+enum ERiskMode    { RISK_FIXED_LOT=0, RISK_FIXED_DOLLAR=1, RISK_PERCENT_EQUITY=2 };
+enum EDirMode     { DIR_BOTH=0, DIR_LONG_ONLY=1, DIR_SHORT_ONLY=2 };
+enum ENMTrail     { NMTRAIL_PROFIT_ONLY=0,   // Trail only once the trailing stop is in profit
+                    NMTRAIL_BE_THEN=1,       // At the start level jump to break-even (+lock), then trail
+                    NMTRAIL_ANYWHERE=2       // Trail may sit in the loss zone
+                  };
+enum EDebugMode   { DEBUG_OFF=0, DEBUG_ERRORS=1, DEBUG_NORMAL=2, DEBUG_VERBOSE=3 };
+enum ETZMode      { TZ_US_DST=0, TZ_EU_DST=1, TZ_FIXED=2 };
+enum ESessTF      { SESSTF_AUTO=0, SESSTF_H1=1, SESSTF_M15=2, SESSTF_M5=3 };
+enum EGapMode     { GAP_SKIP=0, GAP_MARKET=1 };
+enum EFCSource    { FC_SRC_SESSIONS=0,   // Symbol trading sessions (automatic)
+                    FC_SRC_MANUAL=1 };   // Manual server time
+enum EStratStatus { STAT_DISABLED, STAT_WAITING, STAT_MONITORING, STAT_SIGNAL,
+                    STAT_BLOCKED, STAT_ACTIVE, STAT_COOLDOWN, STAT_ERROR };
+
+struct SPosState { ulong ticket; bool isLong; double entry; double riskDist; bool be; };
+
+//====================================================================
+//  INPUTS
+//====================================================================
+input group "========== GENERAL =========="
+input bool       InpEnableEA     = true;          // Master on/off
+input EDebugMode InpDebugMode    = DEBUG_NORMAL;  // Use DEBUG_OFF for the fastest backtests
+input int        InpMaxOpenPos   = 0;             // Max open positions across all strategies (0 = no cap)
+input int        InpSlippagePts  = 30;            // Max deviation, broker points
+input int        InpTimerSeconds = 1;             // Live evaluation interval, seconds (0 = ticks only)
+
+input group "========== RISK MANAGEMENT =========="
+input ERiskMode InpRiskMode        = RISK_FIXED_LOT;  // Index spec uses fixed contracts
+input double    InpFixedLot        = 0.10;            // RiskMode = Fixed Lot
+input double    InpFixedDollarRisk = 1000.0;          // RiskMode = Fixed $ Risk
+input double    InpRiskPercent     = 1.0;             // RiskMode = % of Equity
+input int       InpMinRiskPts      = 20;              // Reject entries with a stop tighter than this (0 = off)
+input double    InpMaxRiskTradePct = 0.0;             // [R2] Skip a trade that would risk more than this % of equity (0 = off)
+input double    InpMaxOpenRiskPct  = 0.0;             // [R3] Max total open risk, % of equity (0 = off; ~1.8 for Goat Guard)
+input double    InpVB_RiskMult     = 1.0;             // [R1] Risk multiplier: Vault Break
+input double    InpNO_RiskMult     = 1.0;             // [R1] Risk multiplier: Overnight ORB
+input double    InpSD_RiskMult     = 1.0;             // [R1] Risk multiplier: SmashDay (0.5 = half risk)
+input double    InpGS_RiskMult     = 1.0;             // [R1] Risk multiplier: GoldSpring
+input double    InpIB_RiskMult     = 1.0;             // [R1] Risk multiplier: IBS
+input double    InpNM_RiskMult     = 1.0;             // [R1] Risk multiplier: NasMom (0.5 recommended to start)
+input double    InpRB_RiskMult     = 1.0;             // [R1] Risk multiplier: RangeDE40
+input double    InpDC_RiskMult     = 1.0;             // [R1] Risk multiplier: Donchian
+input double    InpAC_RiskMult     = 1.0;             // [R1] Risk multiplier: ATRCandle (0.5 recommended)
+
+input group "========== FILTERS / PROTECTION =========="
+input bool   InpUseSpreadFilter      = true;
+input int    InpMaxSpreadPts         = 40;      // Max spread, broker points
+input bool   InpUseDailyLossLimit    = false;
+input double InpDailyLossLimitPct    = 3.0;     // % of today's starting equity
+input bool   InpUseDailyProfitTarget = false;
+input double InpDailyProfitTargetPct = 3.0;     // % of today's starting equity
+input bool   InpUsePropFirm          = false;
+input bool   InpPF_ManualStartBal    = false;   // false = auto-capture on first ever run
+input double InpPF_StartBalance      = 10000.0; // Used only when the above is true
+input double InpPF_MaxDrawdownPct    = 10.0;    // Max drawdown from the reference (0 = off)
+input bool   InpPF_FlattenOnBreach   = true;
+input bool   InpUseCashTarget        = false;
+input double InpCashTarget           = 500.0;
+
+input group "========== TIME ZONE (index strategy times are US CENTRAL) =========="
+input ETZMode InpTZMode        = TZ_US_DST;  // Broker server clock behaviour
+input int     InpTZServerUTC   = 2;          // Broker server UTC offset in WINTER (GMT+2/+3 broker = 2)
+input bool    InpTZSelfCheck   = true;
+input bool    InpTZFailOnBadTZ = true;       // Refuse to start if verification fails
+
+input group "========== SHARED SESSION / ATR (index only) =========="
+input string  InpAnchor    = "00:00";      // Session anchor, CT (session open price + VWAP start)
+input string  InpSessStart = "00:00";      // ATR session START, CT
+input string  InpSessEnd   = "16:00";      // ATR session END, CT
+input int     InpATRPeriod = 14;           // Wilder ATR period over CT sessions
+input int     InpATRSMA    = 15;           // SMA of that ATR over this many sessions
+input ESessTF InpSessTF    = SESSTF_AUTO;  // Bars used to rebuild sessions (AUTO = coarsest exact fit)
+
+input group "========== 1. VAULT BREAK (chart symbol, M30, long) =========="
+input bool            InpVB_Enable    = true;
+input ENUM_TIMEFRAMES InpVB_Timeframe = PERIOD_M30;
+input string          InpVB_Start     = "10:00";   // Entry window start (CT)
+input string          InpVB_End       = "14:30";   // Entry window end AND time exit (CT)
+input double          InpVB_NoiseMult = 0.30;      // Noise-up = session open + mult x ATR average
+input bool            InpVB_UseVWAP   = true;      // Require close above VWAP
+input double          InpVB_TP        = 40.0;      // Take profit, INDEX POINTS
+input double          InpVB_SL        = 75.0;      // Stop loss, INDEX POINTS
+input int             InpVB_MaxTrades = 3;         // Max trades per day
+input long            InpVB_Magic     = 770011;
+
+input group "========== 2. OVERNIGHT BIAS ORB (chart symbol, M15, L+S) =========="
+input bool            InpNO_Enable     = true;
+input ENUM_TIMEFRAMES InpNO_Timeframe  = PERIOD_M15;
+input string          InpNO_ONStart    = "23:00";   // Overnight range start (CT, previous day)
+input string          InpNO_ONEnd      = "08:30";   // Overnight range end = cash open (CT)
+input int             InpNO_ORMinutes  = 15;        // Opening range length, minutes
+input double          InpNO_BiasFrac   = 0.3333;    // Top/bottom fraction that sets the bias
+input string          InpNO_Exit       = "14:30";   // Time exit (CT)
+input int             InpNO_ADXPeriod  = 14;
+input double          InpNO_ADXMin     = 20.0;
+input double          InpNO_SLMult     = 0.30;      // SL distance = mult x ATR average
+input double          InpNO_RR         = 3.0;       // TP = RR x SL distance
+input bool            InpNO_AllowLong  = true;
+input bool            InpNO_AllowShort = true;
+input int             InpNO_MaxTrades  = 1;         // Max trades per day
+input long            InpNO_Magic      = 770013;
+
+input group "========== 3. SMASHDAY (gold symbol, breakout + SAR) =========="
+input bool            InpSD_Enable           = true;
+input string          InpSD_Symbol           = "XAUUSD";   // Exact broker name -- check Market Watch
+input ENUM_TIMEFRAMES InpSD_Timeframe        = PERIOD_H4;
+input double          InpSD_Reward           = 2.0;        // TP = Reward x breakout-bar range (0 = no TP)
+input bool            InpSD_UseStopReverse   = true;
+input EDirMode        InpSD_TradeDir         = DIR_BOTH;
+input EGapMode        InpSD_OnGap            = GAP_SKIP;   // [G4] price already past the trigger: skip, or enter at market
+input bool            InpSD_UseBreakeven     = false;
+input double          InpSD_BEActivateRR     = 0.5;
+input double          InpSD_BELockRR         = 0.25;
+input bool            InpSD_UseATRTrail      = false;
+input int             InpSD_ATRPeriod        = 4;
+input int             InpSD_HHVPeriod        = 14;
+input double          InpSD_ATRMult          = 2.5;
+input bool            InpSD_DisableTPWithATR = false;
+input long            InpSD_Magic            = 20240626;
+
+input group "========== 4. GOLDSPRING (gold symbol, Turtle Soup) =========="
+input bool            InpGS_Enable            = true;
+input string          InpGS_Symbol            = "XAUUSD";  // Exact broker name -- check Market Watch
+input ENUM_TIMEFRAMES InpGS_Timeframe         = PERIOD_H4;
+input bool            InpGS_EnableLongs       = true;
+input bool            InpGS_EnableShorts      = false;
+input double          InpGS_RR                = 1.0;
+input int             InpGS_RefBars           = 1;         // [G5] bars in the reference extreme (1 = old behaviour, 20 = classic)
+input bool            InpGS_BreakoutInDir     = false;
+input bool            InpGS_RequireCloseBeyond= false;
+input bool            InpGS_CancelOnRetest    = true;
+input int             InpGS_ExpiryBars        = 0;         // [G2] 0 = never expire (NOT recommended)
+input int             InpGS_MaxPending        = 1;         // [G2] cap on simultaneous resting orders (0 = no cap)
+input bool            InpGS_OneTradeAtTime    = false;
+input bool            InpGS_TradeMon          = true;
+input bool            InpGS_TradeTue          = true;
+input bool            InpGS_TradeWed          = true;
+input bool            InpGS_TradeThu          = true;
+input bool            InpGS_TradeFri          = false;
+input long            InpGS_Magic             = 990011;
+
+input group "========== 5. IBS (US indices, daily mean reversion) =========="
+input bool     InpIB_Enable      = false;          // [N1] IBS on
+input string   InpIB_Symbol1     = "US500";        // Symbol 1 (blank = not used)
+input string   InpIB_Symbol2     = "USTEC";        // Symbol 2 (blank = not used)
+input string   InpIB_SessStart   = "08:30";        // Session start (CT) = US cash open
+input string   InpIB_Decide      = "14:55";        // Decision time (CT) = just before the US cash close
+input int      InpIB_Window      = 15;             // Minutes after the decision time to keep trying
+input double   InpIB_EntryIBS    = 0.10;           // Long entry: IBS at or below (short: 1 - this)
+input double   InpIB_ExitIBS     = 0.70;           // Long exit: IBS at or above (short: 1 - this)
+input bool     InpIB_ExitPrev    = true;           // Also exit beyond the previous session high/low
+input int      InpIB_MaxHold     = 5;              // Max sessions in a trade
+input bool     InpIB_UseMA       = true;           // Trend filter: longs above SMA, shorts below
+input int      InpIB_MAPeriod    = 200;            // Trend filter SMA (days)
+input EDirMode InpIB_Dir         = DIR_BOTH;       // Directions
+input int      InpIB_ATRPeriod   = 14;             // Daily ATR period
+input double   InpIB_StopATR     = 2.0;            // Disaster stop (x daily ATR)
+input double   InpIB_MaxSpreadATR= 0.05;           // Max spread to enter (fraction of daily ATR, 0 = off)
+input long     InpIB_Magic       = 770021;
+
+input group "========== 6. RANGE 6J (USDJPY + XAUUSD, early Tokyo-range breakout) =========="
+input string   InpRJ_DayStart    = "17:00";        // CME day start (CT) - both symbols
+input int      InpRJ_CloseMin    = 1140;           // Auto close (1140 = 12:00 CT = 13:00 NY) - both symbols
+input int      InpRJ_FriCloseMin = 1135;           // [v4.42] Friday auto close (1135 = 11:55 CT) - beats holiday early closes
+input int      InpRJ_MaxLateMin  = 30;             // [v4.42] No orders more than this many minutes after range end (0 = no limit)
+input double   InpRJ_SLRange     = 1.0;            // Stop = range size x - both symbols
+input bool     InpRJ_MarketIfBeyond = true;        // Enter at market if price is already beyond a side
+input bool     InpRJ_Enable      = true;           // [N2] Range6J USDJPY on
+input string   InpRJ_Symbol      = "USDJPY";       // USDJPY: symbol
+input int      InpRJ_RangeStart  = 100;            // USDJPY: range start, minutes after the day start (100 = 18:40 CT = 19:40 NY)
+input int      InpRJ_RangeEnd    = 400;            // USDJPY: range end = order time (400 = 23:40 CT = 00:40 NY)
+input int      InpRJ_OffsetPts   = 0;              // USDJPY: entry offset beyond the range (points)
+input long     InpRJ_Magic       = 770031;         // USDJPY: magic
+input double   InpRJ_RiskMult    = 1.0;            // USDJPY: risk multiplier (x base risk)
+input bool     InpRG_Enable      = true;           // [v4.42] Range6J GOLD on
+input string   InpRG_Symbol      = "XAUUSD";       // Gold: symbol
+input int      InpRG_RangeStart  = 100;            // Gold: range start (100 = 19:40 NY)
+input int      InpRG_RangeEnd    = 400;            // Gold: range end = order time (400 = 00:40 NY)
+input int      InpRG_OffsetPts   = 0;              // Gold: entry offset beyond the range (points)
+input long     InpRG_Magic       = 770032;         // Gold: magic
+input double   InpRG_RiskMult    = 0.5;            // Gold: risk multiplier (x base risk, 0.5 tested best)
+
+input group "========== 7. NASMOM (Nasdaq 5-min momentum, M5) =========="
+input bool     InpNM_Enable      = false;          // [N3] NasMom on
+input string   InpNM_Symbol      = "USTEC";        // Symbol
+input EDirMode InpNM_Dir         = DIR_LONG_ONLY;  // Directions (shorts had no edge in testing)
+input string   InpNM_OpenCT      = "08:30";        // First 5-min candle start (CT) = 9:30 New York
+input int      InpNM_EMAPeriod   = 12;             // EMA period (M5 closes)
+input double   InpNM_StopPct     = 0.6;            // Stop loss, % of entry price
+input double   InpNM_TrailStartR = 0.5;            // Trail starts once the trade has earned this many R
+input int      InpNM_ATRPeriod   = 14;             // ATR period (M5)
+input double   InpNM_TrailATR    = 6.0;            // Trail distance, x ATR behind the best price
+input ENMTrail InpNM_TrailMode   = NMTRAIL_PROFIT_ONLY; // Where the trailing stop may sit
+input double   InpNM_LockR       = 0.0;            // Profit the trailing stop must lock in at least (R)
+input int      InpNM_WindowMin   = 10;             // Minutes after 08:35 CT to keep trying the entry
+input bool     InpNM_OnePosition = false;          // Skip the day's signal while an older trade is still open
+input long     InpNM_Magic       = 770041;
+
+input group "========== 8. RANGE DE40 (server-time range breakout) =========="
+input bool     InpRB_Enable      = false;          // [N4] RangeDE40 on
+input string   InpRB_Symbol      = "DE40";         // Symbol (GER40 / DAX40 / DE40 tried automatically)
+input string   InpRB_RangeStart  = "08:00";        // Range start (server time)
+input string   InpRB_RangeEnd    = "11:00";        // Range end = order time (server time)
+input string   InpRB_CloseTime   = "18:00";        // Close everything (server time)
+input int      InpRB_OffsetPts   = 0;              // Entry offset beyond the range (points)
+input bool     InpRB_MarketIfBeyond = true;        // Enter at market if price is already beyond a side
+input long     InpRB_Magic       = 770051;
+
+input group "========== 9. DONCHIAN (XAUUSD channel breakout) =========="
+input bool            InpDC_Enable      = false;      // [N5] Donchian on
+input string          InpDC_Symbol      = "XAUUSD";   // Symbol
+input ENUM_TIMEFRAMES InpDC_ChanTF      = PERIOD_H1;  // Channel timeframe
+input int             InpDC_Bars        = 175;        // Channel length (closed bars)
+input ENUM_TIMEFRAMES InpDC_SigTF       = PERIOD_M1;  // Signal timeframe
+input EDirMode        InpDC_Dir         = DIR_BOTH;   // Directions
+input double          InpDC_SLPct       = 0.5;        // Stop, % from entry
+input double          InpDC_TPPct       = 1.0;        // Target, % from entry
+input double          InpDC_TrailArmPct = 0.5;        // Trailing stop arms at this % profit (0 = off)
+input double          InpDC_TrailPct    = 0.1;        // Trailing distance, % of price
+input long            InpDC_Magic       = 770061;
+
+input group "========== 10. ATR CANDLE (XAUUSD big-candle breakout) =========="
+input bool            InpAC_Enable      = false;      // [N6] ATRCandle on
+input string          InpAC_Symbol      = "XAUUSD";   // Symbol
+input ENUM_TIMEFRAMES InpAC_TF          = PERIOD_H1;  // Candle timeframe
+input int             InpAC_ATRPeriod   = 200;        // ATR period
+input double          InpAC_RangeMult   = 2.5;        // Candle range must exceed this x ATR
+input double          InpAC_ZonePct     = 25.0;       // Close in the outer % of the range
+input double          InpAC_SLPct       = 0.5;        // Stop, % from the candle close
+input double          InpAC_TPPct       = 3.5;        // Target, % from the candle close
+input int             InpAC_MaxOpen     = 3;          // Max ATRCandle trades open at once (0 = no cap)
+input long            InpAC_Magic       = 770071;
+
+input group "========== FRIDAY HARD CLOSE (optional) =========="
+input bool      InpFC_Enable        = false;             // Close everything before the weekend (OFF = v4.00 behaviour)
+input int       InpFC_MinutesBefore = 30;                // Minutes before the Friday market close
+input bool      InpFC_Gold          = true;              // Apply to SmashDay + GoldSpring
+input bool      InpFC_Index         = true;              // Apply to VaultBreak + NightORB
+input bool      InpFC_NasMom        = true;              // Apply to NasMom (v4.30)
+input bool      InpFC_DeletePending = true;              // Also delete this EA's pending orders
+input bool      InpFC_BlockEntries  = true;              // Block new entries from then until the market reopens
+input EFCSource InpFC_CloseSource   = FC_SRC_SESSIONS;   // Where the Friday close time comes from
+input string    InpFC_ManualClose   = "23:55";           // Friday close, SERVER time (manual source, or fallback)
+
+input group "========== DASHBOARD =========="
+input bool             InpShowDash   = true;   // Automatically disabled in non-visual tester runs
+input ENUM_BASE_CORNER InpDashCorner = CORNER_LEFT_UPPER;
+input int              InpDashX      = 12;
+input int              InpDashY      = 22;
+input bool             InpClampStops = true;   // Clamp SL/TP to the broker stops level instead of skipping
+
+//====================================================================
+//  GLOBAL STATE
+//====================================================================
+string   g_sym;                      // chart symbol -- the index strategies
+bool     g_dashOn = false;
+bool     g_busy   = false;
+datetime g_lastPassSecond = 0;
+datetime g_stampVB = 0, g_stampNO = 0, g_stampSD = 0, g_stampGS = 0;
+
+double   g_dayStartEquity  = 0.0;
+double   g_dayStartBalance = 0.0;
+int      g_dayStamp        = 0;
+bool     g_dailyLocked     = false;
+string   g_dailyLockReason = "";
+
+double   g_pfStartBalance = 0.0;
+bool     g_pfLocked       = false;
+string   g_pfLockReason   = "";
+
+int      g_anchorMin, g_sessStartMin, g_sessEndMin;
+ENUM_TIMEFRAMES g_sessTF = PERIOD_H1;
+
+string GVPrefix() { return "GNQUAD_" + IntegerToString((long)AccountInfoInteger(ACCOUNT_LOGIN)) + "_"; }
+
+void DLog(EDebugMode lvl, string tag, string msg)
+{
+   if((int)InpDebugMode < (int)lvl) return;
+   PrintFormat("[%s] %s", tag, msg);
+}
+
+//====================================================================
+//  TIME CONVERSION  -- [P3] cached
+//
+//  Two separate clocks, never to be conflated: the BROKER's clock (may
+//  follow US DST, EU DST, or nothing) and US Central (always US DST).
+//  Boundary timestamps are derived once per calendar year; the resulting
+//  offset is cached per hour. A DST transition can only land on an hour
+//  boundary, so hour-granularity caching is exact, not approximate.
+//====================================================================
+#define DSTCACHE 4
+struct SDstYear { int year; datetime usStart, usEnd, euStart, euEnd; };
+SDstYear g_dstCache[DSTCACHE];
+int      g_dstCount = 0;
+
+datetime TZ_NthSunday(int year, int mon, int nth)
+{
+   MqlDateTime s; ZeroMemory(s);
+   s.year = year; s.mon = mon; s.day = 1;
+   datetime first = StructToTime(s);
+   MqlDateTime f; TimeToStruct(first, f);
+   int firstSun = 1 + ((7 - f.day_of_week) % 7);
+   int d;
+   if(nth > 0) d = firstSun + (nth - 1) * 7;
+   else { d = firstSun; while(d + 7 <= 31) d += 7; }
+   s.day = d;
+   return StructToTime(s);
+}
+
+int TZ_YearSlot(int year)
+{
+   for(int i = 0; i < g_dstCount; i++) if(g_dstCache[i].year == year) return i;
+   int slot = (g_dstCount < DSTCACHE) ? g_dstCount++ : (year % DSTCACHE);
+   g_dstCache[slot].year    = year;
+   g_dstCache[slot].usStart = TZ_NthSunday(year, 3, 2)   + 8 * 3600;
+   g_dstCache[slot].usEnd   = TZ_NthSunday(year, 11, 1)  + 7 * 3600;
+   g_dstCache[slot].euStart = TZ_NthSunday(year, 3, -1)  + 3600;
+   g_dstCache[slot].euEnd   = TZ_NthSunday(year, 10, -1) + 3600;
+   return slot;
+}
+
+bool TZ_IsUSDST(datetime utc)
+{
+   MqlDateTime s; TimeToStruct(utc, s);
+   int i = TZ_YearSlot(s.year);
+   return (utc >= g_dstCache[i].usStart && utc < g_dstCache[i].usEnd);
+}
+
+bool TZ_IsEUDST(datetime utc)
+{
+   MqlDateTime s; TimeToStruct(utc, s);
+   int i = TZ_YearSlot(s.year);
+   return (utc >= g_dstCache[i].euStart && utc < g_dstCache[i].euEnd);
+}
+
+// Two-pass so the offset is self-consistent. A single-pass guess using
+// the winter offset flips its own answer in the final hour before the
+// autumn fall-back and returns a timestamp one hour late.
+datetime TZ_ServerToUTC_Raw(datetime t)
+{
+   long std = InpTZServerUTC;
+   if(InpTZMode == TZ_FIXED) return (datetime)((long)t - std * 3600);
+   long off = 0;
+   for(int pass = 0; pass < 2; pass++)
+   {
+      datetime u = (datetime)((long)t - (std + off) * 3600);
+      bool dst = (InpTZMode == TZ_US_DST) ? TZ_IsUSDST(u) : TZ_IsEUDST(u);
+      long newOff = dst ? 1 : 0;
+      if(newOff == off) return u;
+      off = newOff;
+   }
+   return (datetime)((long)t - (std + off) * 3600);
+}
+
+long g_ctOffHour = LONG_MIN, g_ctOffSecs = 0;
+
+long TZ_CTOffsetSeconds(datetime t)
+{
+   long hr = (long)t / 3600;
+   if(hr == g_ctOffHour) return g_ctOffSecs;
+   datetime u  = TZ_ServerToUTC_Raw(t);
+   datetime ct = (datetime)((long)u - 6 * 3600 + (TZ_IsUSDST(u) ? 3600 : 0));
+   g_ctOffHour = hr;
+   g_ctOffSecs = (long)t - (long)ct;
+   return g_ctOffSecs;
+}
+
+datetime TZ_ServerToCT(datetime t) { return (datetime)((long)t - TZ_CTOffsetSeconds(t)); }
+
+int      CT_Minutes(datetime srv)  { long ct = (long)TZ_ServerToCT(srv); return (int)((ct % 86400) / 60); }
+long     CT_DayId(datetime srv)    { return (long)TZ_ServerToCT(srv) / 86400; }
+datetime CT_DayStart(datetime srv) { long ct = (long)TZ_ServerToCT(srv); return (datetime)((long)srv - (ct % 86400)); }
+
+bool TZ_Verify()
+{
+   MqlDateTime d; TimeToStruct(TimeCurrent(), d);
+   MqlDateTime w; ZeroMemory(w); w.year = d.year; w.mon = 1; w.day = 15; w.hour = 12;
+   MqlDateTime s; ZeroMemory(s); s.year = d.year; s.mon = 7; s.day = 15; s.hour = 12;
+   datetime winter = StructToTime(w), summer = StructToTime(s);
+
+   double offW = (double)TZ_CTOffsetSeconds(winter) / 3600.0;
+   double offS = (double)TZ_CTOffsetSeconds(summer) / 3600.0;
+
+   PrintFormat("[TZ] server->Central offset:  winter=%.1fh  summer=%.1fh   (mode=%d, winter UTC offset=%d)",
+               offW, offS, (int)InpTZMode, InpTZServerUTC);
+   PrintFormat("[TZ] server %s  ==  Central %s",
+               TimeToString(TimeCurrent(), TIME_DATE|TIME_MINUTES),
+               TimeToString(TZ_ServerToCT(TimeCurrent()), TIME_DATE|TIME_MINUTES));
+
+   if(MathAbs(offW - offS) > 0.01)
+      PrintFormat("[TZ] NOTE: the offset CHANGES between seasons (%.1f vs %.1f). Correct for a broker that does NOT "
+                  "follow US DST; wrong for a NY-close broker. Confirm this matches yours.", offW, offS);
+
+   datetime d1 = iTime(g_sym, PERIOD_D1, 1);
+   if(d1 <= 0) { Print("[TZ] No daily bar yet - alignment check skipped."); return true; }
+
+   int ctMin = CT_Minutes(d1);
+   PrintFormat("[TZ] Broker daily bar opens at %02d:%02d Central.", ctMin / 60, ctMin % 60);
+   if(ctMin == 16 * 60) { Print("[TZ] PASS - daily bar alignment confirms the configuration."); return true; }
+
+   PrintFormat("[TZ] *** MISMATCH *** A NY-close broker's daily bar must open at 16:00 Central; yours opens at "
+               "%02d:%02d, so every index session time is shifted by %d minutes. Adjust InpTZServerUTC / InpTZMode "
+               "until this reads 16:00.", ctMin / 60, ctMin % 60, ctMin - 16 * 60);
+   return false;
+}
+
+//====================================================================
+//  PER-SYMBOL HELPERS
+//====================================================================
+bool ParseHHMM(string s, int &minutes)
+{
+   string p[];
+   StringTrimLeft(s); StringTrimRight(s);
+   if(StringSplit(s, ':', p) != 2) return false;
+   int h = (int)StringToInteger(p[0]);
+   int m = (int)StringToInteger(p[1]);
+   if(h < 0 || h > 24 || m < 0 || m > 59) return false;
+   minutes = h * 60 + m;
+   return true;
+}
+
+double SymPoint(string s)  { return SymbolInfoDouble(s, SYMBOL_POINT); }
+int    SymDigits(string s) { return (int)SymbolInfoInteger(s, SYMBOL_DIGITS); }
+double SymAsk(string s)    { return SymbolInfoDouble(s, SYMBOL_ASK); }
+double SymBid(string s)    { return SymbolInfoDouble(s, SYMBOL_BID); }
+
+// [G1] Freeze level matters as much as stops level: inside the freeze
+// band the broker refuses BOTH modification and deletion.
+double SymMinStopDist(string s)
+{
+   long lvl = MathMax(SymbolInfoInteger(s, SYMBOL_TRADE_STOPS_LEVEL),
+                      SymbolInfoInteger(s, SYMBOL_TRADE_FREEZE_LEVEL));
+   return (double)lvl * SymPoint(s);
+}
+
+bool ResolveSymbol(string want, string tag)
+{
+   if(want == "") { PrintFormat("[%s] SYMBOL ERROR: empty symbol string.", tag); return false; }
+   if(!SymbolSelect(want, true))
+   {
+      PrintFormat("[%s] SYMBOL ERROR: '%s' could not be selected. Check the exact name in Market Watch "
+                  "(Vantage often uses a suffix, e.g. 'XAUUSD.m' / 'NAS100-ECN').", tag, want);
+      return false;
+   }
+   PrintFormat("[%s] Symbol OK: %s | digits=%d point=%.5f tickValue=%.5f stops=%d freeze=%d",
+               tag, want, (int)SymbolInfoInteger(want, SYMBOL_DIGITS), SymbolInfoDouble(want, SYMBOL_POINT),
+               SymbolInfoDouble(want, SYMBOL_TRADE_TICK_VALUE),
+               (int)SymbolInfoInteger(want, SYMBOL_TRADE_STOPS_LEVEL),
+               (int)SymbolInfoInteger(want, SYMBOL_TRADE_FREEZE_LEVEL));
+   return true;
+}
+
+bool IsOurMagic(long m)
+{
+   return (m == InpVB_Magic || m == InpNO_Magic || m == InpSD_Magic || m == InpGS_Magic ||
+           m == InpIB_Magic || m == InpRJ_Magic || m == InpRG_Magic || m == InpNM_Magic ||
+           m == InpRB_Magic || m == InpDC_Magic || m == InpAC_Magic);
+}
+
+int TotalOpenPositions()
+{
+   if(PositionsTotal() == 0) return 0;
+   int n = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong t = PositionGetTicket(i); if(t == 0) continue;
+      if(IsOurMagic(PositionGetInteger(POSITION_MAGIC))) n++;
+   }
+   return n;
+}
+
+//====================================================================
+//  RISK ENGINE
+//====================================================================
+double NormLot(string sym, double lots)
+{
+   double mn = SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN);
+   double mx = SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX);
+   double st = SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP);
+   if(st <= 0.0) st = 0.01;
+   lots = MathFloor(lots / st) * st;
+   return MathMin(MathMax(lots, mn), mx);
+}
+
+// [R1] per-strategy risk multiplier
+double RiskMult(string tag)
+{
+   if(tag == "VaultBrk")   return InpVB_RiskMult;
+   if(tag == "NightORB")   return InpNO_RiskMult;
+   if(tag == "SmashDay")   return InpSD_RiskMult;
+   if(tag == "GoldSpring") return InpGS_RiskMult;
+   if(StringFind(tag, "IBS") == 0) return InpIB_RiskMult;
+   if(tag == "Range6J")    return InpRJ_RiskMult;
+   if(tag == "6J_Gold")    return InpRG_RiskMult;
+   if(tag == "NasMom")     return InpNM_RiskMult;
+   if(tag == "RangeDE40")  return InpRB_RiskMult;
+   if(tag == "Donchian")   return InpDC_RiskMult;
+   if(tag == "ATRCandle")  return InpAC_RiskMult;
+   return 1.0;
+}
+
+// money lost if `lots` of `sym` entered at `entry` are stopped at `sl`
+double LossAtStop(string sym, bool buy, double lots, double entry, double sl)
+{
+   if(sl <= 0.0 || lots <= 0.0) return 0.0;
+   if(buy && sl >= entry) return 0.0;
+   if(!buy && sl <= entry) return 0.0;
+   double pr = 0.0;
+   if(OrderCalcProfit(buy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, sym, lots, entry, sl, pr)) return MathAbs(pr);
+   double tv = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE), ts = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
+   if(tv <= 0.0 || ts <= 0.0) return 0.0;
+   return MathAbs(entry - sl) / ts * tv * lots;
+}
+
+// [R3] risk of all open positions + resting stop orders of this EA.
+// Range6J (USDJPY + gold) and RangeDE40 OCO pairs can never both fill, so only the larger side counts.
+double OpenRiskMoney(bool skipRJPending = false)
+{
+   double sum = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong t = PositionGetTicket(i); if(t == 0) continue;
+      if(!IsOurMagic(PositionGetInteger(POSITION_MAGIC))) continue;
+      bool buy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      sum += LossAtStop(PositionGetString(POSITION_SYMBOL), buy, PositionGetDouble(POSITION_VOLUME),
+                        PositionGetDouble(POSITION_PRICE_OPEN), PositionGetDouble(POSITION_SL));
+   }
+   double rjBuy = 0.0, rjSell = 0.0, rbBuy = 0.0, rbSell = 0.0, rgBuy = 0.0, rgSell = 0.0;
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong t = OrderGetTicket(i); if(t == 0) continue;
+      long mg = OrderGetInteger(ORDER_MAGIC);
+      if(!IsOurMagic(mg)) continue;
+      long ty = OrderGetInteger(ORDER_TYPE);
+      bool buy = (ty == ORDER_TYPE_BUY_STOP || ty == ORDER_TYPE_BUY_LIMIT || ty == ORDER_TYPE_BUY_STOP_LIMIT);
+      double r = LossAtStop(OrderGetString(ORDER_SYMBOL), buy, OrderGetDouble(ORDER_VOLUME_CURRENT),
+                            OrderGetDouble(ORDER_PRICE_OPEN), OrderGetDouble(ORDER_SL));
+      if(mg == InpRJ_Magic) { if(skipRJPending) continue; if(buy) rjBuy += r; else rjSell += r; }
+      else if(mg == InpRB_Magic) { if(skipRJPending) continue; if(buy) rbBuy += r; else rbSell += r; }
+      else if(mg == InpRG_Magic) { if(skipRJPending) continue; if(buy) rgBuy += r; else rgSell += r; }
+      else sum += r;
+   }
+   return sum + MathMax(rjBuy, rjSell) + MathMax(rbBuy, rbSell) + MathMax(rgBuy, rgSell);
+}
+
+double CalcLots(string sym, double entry, double sl, string tag)
+{
+   double slDist = MathAbs(entry - sl);
+   double mult   = MathMax(0.0, RiskMult(tag));
+   if(mult <= 0.0) { DLog(DEBUG_NORMAL, tag, "Entry skipped: risk multiplier is 0."); return 0.0; }
+
+   double lots;
+   if(InpRiskMode == RISK_FIXED_LOT) lots = NormLot(sym, InpFixedLot * mult);
+   else
+   {
+      if(slDist <= 0.0) { DLog(DEBUG_ERRORS, tag, "Lot calc FAILED: stop distance is zero."); return 0.0; }
+
+      double pt = SymPoint(sym);
+      if(InpMinRiskPts > 0 && slDist < InpMinRiskPts * pt)
+      {
+         DLog(DEBUG_NORMAL, tag, StringFormat("Entry REJECTED: stop distance %.1f pts is under the %d-point minimum.",
+                                              slDist / pt, InpMinRiskPts));
+         return 0.0;
+      }
+
+      double riskMoney = ((InpRiskMode == RISK_FIXED_DOLLAR)
+                           ? InpFixedDollarRisk
+                           : AccountInfoDouble(ACCOUNT_EQUITY) * InpRiskPercent / 100.0) * mult;
+      if(riskMoney <= 0.0) { DLog(DEBUG_ERRORS, tag, "Lot calc FAILED: risk amount <= 0."); return 0.0; }
+
+      double tickVal  = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE);
+      double tickSize = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
+      if(tickVal <= 0.0 || tickSize <= 0.0)
+      { DLog(DEBUG_ERRORS, tag, "Lot calc FAILED: invalid tick value/size for " + sym + "."); return 0.0; }
+
+      // v4.41: money per lot from the broker's own profit calculation (handles EUR/JPY-quoted symbols
+      // correctly; the tick-value formula sized DE40 ~11% too big in the tester). Tick value is the fallback.
+      double moneyPerLot = LossAtStop(sym, sl < entry, 1.0, entry, sl);
+      if(moneyPerLot <= 0.0) moneyPerLot = (slDist / tickSize) * tickVal;
+      if(moneyPerLot <= 0.0) { DLog(DEBUG_ERRORS, tag, "Lot calc FAILED: money-per-lot <= 0."); return 0.0; }
+
+      lots = NormLot(sym, riskMoney / moneyPerLot);
+      if(lots <= 0.0)
+      {
+         PrintFormat("[%s] Lot calculation failed on %s: risk=%.2f stopDist=%.5f min=%.2f max=%.2f step=%.2f",
+                     tag, sym, riskMoney, slDist, SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN),
+                     SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX), SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP));
+         return 0.0;
+      }
+   }
+
+   // [R2] / [R3] risk caps (need a stop to measure the risk)
+   if((InpMaxRiskTradePct > 0.0 || InpMaxOpenRiskPct > 0.0) && slDist > 0.0)
+   {
+      bool   buy = (sl < entry);
+      double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
+      double r   = LossAtStop(sym, buy, lots, entry, sl);
+      if(InpMaxRiskTradePct > 0.0 && eq > 0.0 && r > eq * InpMaxRiskTradePct / 100.0 + 1e-6)
+      {
+         DLog(DEBUG_NORMAL, tag, StringFormat("Entry SKIPPED: %.2f lots would risk %.2f%% (cap %.2f%%) - the minimum lot is too big for this stop.",
+                                              lots, r / eq * 100.0, InpMaxRiskTradePct));
+         return 0.0;
+      }
+      if(InpMaxOpenRiskPct > 0.0 && eq > 0.0)
+      {
+         double open = OpenRiskMoney(tag == "Range6J" || tag == "6J_Gold" || tag == "RangeDE40");   // the other OCO order is never both filled
+         if(open + r > eq * InpMaxOpenRiskPct / 100.0 + 1e-6)
+         {
+            DLog(DEBUG_NORMAL, tag, StringFormat("Entry SKIPPED: open risk %.2f%% + this trade %.2f%% > cap %.2f%%.",
+                                                 open / eq * 100.0, r / eq * 100.0, InpMaxOpenRiskPct));
+            return 0.0;
+         }
+      }
+   }
+   return lots;
+}
+
+// [G3] shared free-margin pre-check
+bool MarginOK(string sym, bool buy, double lots, double price, string tag)
+{
+   double margin;
+   if(!OrderCalcMargin(buy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, sym, lots, price, margin)) return true;
+   if(margin <= AccountInfoDouble(ACCOUNT_MARGIN_FREE)) return true;
+   DLog(DEBUG_ERRORS, tag, StringFormat("Entry skipped: free margin %.2f is short of the %.2f required.",
+                                        AccountInfoDouble(ACCOUNT_MARGIN_FREE), margin));
+   return false;
+}
+
+bool SpreadOK(string sym, string tag)
+{
+   if(!InpUseSpreadFilter) return true;
+   if(StringFind(tag, "IBS") == 0 || tag == "Range6J" || tag == "6J_Gold" || tag == "NasMom" ||
+      tag == "RangeDE40" || tag == "Donchian" || tag == "ATRCandle") return true;   // tested without the global spread filter
+   long sp = SymbolInfoInteger(sym, SYMBOL_SPREAD);
+   if(sp > InpMaxSpreadPts)
+   {
+      DLog(DEBUG_NORMAL, tag, StringFormat("Entry BLOCKED: spread %d > max %d pts", (int)sp, InpMaxSpreadPts));
+      return false;
+   }
+   return true;
+}
+
+//====================================================================
+//  [W1] FRIDAY HARD CLOSE
+//  Close times are seconds after Friday 00:00 SERVER time. A value
+//  above 86400 means the Friday session runs past midnight.
+//====================================================================
+int g_fcCloseIdx = -1, g_fcCloseSD = -1, g_fcCloseGS = -1;
+int g_fcManualSecs = -1;
+bool g_timerFCOnly = false;   // timer exists only to run the Friday close (tester, or live with no timer)
+string g_fcSrcIdx = "", g_fcSrcSD = "", g_fcSrcGS = "";
+
+int FC_SessionCloseSecs(string sym)
+{
+   if(sym == "") return -1;
+   long best = -1;
+   datetime from = 0, to = 0;
+   for(uint i = 0; i < 16; i++)
+   {
+      if(!SymbolInfoSessionTrade(sym, FRIDAY, i, from, to)) break;
+      long f = (long)from, t = (long)to;
+      if(t == f) continue;
+      if(t < f) t += 86400;                 // session runs past midnight
+      if(t > best) best = t;
+   }
+   return (int)best;
+}
+
+int FC_ResolveClose(string sym, string &src)
+{
+   if(InpFC_CloseSource == FC_SRC_SESSIONS)
+   {
+      int secs = FC_SessionCloseSecs(sym);
+      if(secs > 0) { src = "symbol sessions"; return secs; }
+      src = "manual (no session data)";
+      return g_fcManualSecs;
+   }
+   src = "manual";
+   return g_fcManualSecs;
+}
+
+string FC_SecsText(int secs)
+{
+   if(secs < 0) return "n/a";
+   int s = secs % 86400;
+   string t = StringFormat("%02d:%02d", s / 3600, (s % 3600) / 60);
+   if(secs >= 86400) t += " Sat";
+   return t;
+}
+
+int FC_CloseSecsFor(string sym)
+{
+   if(sym == g_sym        && g_fcCloseIdx > 0) return g_fcCloseIdx;
+   if(sym == InpSD_Symbol && g_fcCloseSD  > 0) return g_fcCloseSD;
+   if(sym == InpGS_Symbol && g_fcCloseGS  > 0) return g_fcCloseGS;
+   return g_fcManualSecs;
+}
+
+// True from (Friday close - N minutes) until the end of Sunday, server time.
+bool FC_InWindow(string sym)
+{
+   int closeSecs = FC_CloseSecsFor(sym);
+   if(closeSecs <= 0) return false;
+   datetime now = TimeCurrent();
+   MqlDateTime dt; TimeToStruct(now, dt);
+   int back;
+   if(dt.day_of_week == 5)      back = 0;
+   else if(dt.day_of_week == 6) back = 1;
+   else if(dt.day_of_week == 0) back = 2;
+   else return false;
+   long fridayStart = (long)now - (long)(dt.hour * 3600 + dt.min * 60 + dt.sec) - (long)back * 86400;
+   long windowStart = fridayStart + closeSecs - (long)InpFC_MinutesBefore * 60;
+   return ((long)now >= windowStart);
+}
+
+bool FC_IsGoldMagic(long m)  { return (m == InpSD_Magic || m == InpGS_Magic || m == InpDC_Magic || m == InpAC_Magic); }
+bool FC_IsIndexMagic(long m) { return (m == InpVB_Magic || m == InpNO_Magic); }
+
+bool FC_AppliesToMagic(long m)
+{
+   return (InpFC_Gold && FC_IsGoldMagic(m)) || (InpFC_Index && FC_IsIndexMagic(m)) || (InpFC_NasMom && m == InpNM_Magic);
+}
+
+bool FC_BlocksEntry(string sym, string tag)
+{
+   if(!InpFC_Enable || !InpFC_BlockEntries) return false;
+   bool isGold  = (tag == "SmashDay" || tag == "GoldSpring" || tag == "Donchian" || tag == "ATRCandle");
+   if(tag == "RangeDE40") return false;                     // closes at 18:00 by itself
+   bool isIndex = (tag == "VaultBrk" || tag == "NightORB");
+   if(tag == "NasMom") return (InpFC_NasMom && FC_InWindow(sym));
+   if(!isGold && !isIndex) { isGold = (sym == InpSD_Symbol || sym == InpGS_Symbol); isIndex = (sym == g_sym); }
+   if(!((isGold && InpFC_Gold) || (isIndex && InpFC_Index))) return false;
+   return FC_InWindow(sym);
+}
+
+// Runs every pass (even with the master switch off) so nothing is left
+// open into the weekend. Failed closes/deletes are retried next pass.
+void FC_Process()
+{
+   if(!InpFC_Enable) return;
+   int closed = 0, deleted = 0, failed = 0;
+   string where = "";
+
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong t = PositionGetTicket(i); if(t == 0) continue;
+      long mg = PositionGetInteger(POSITION_MAGIC);
+      if(!IsOurMagic(mg) || !FC_AppliesToMagic(mg)) continue;
+      string sym = PositionGetString(POSITION_SYMBOL);
+      if(!FC_InWindow(sym)) continue;
+      CTrade tr; tr.SetExpertMagicNumber((ulong)mg); tr.SetDeviationInPoints(InpSlippagePts);
+      if(tr.PositionClose(t)) { closed++; if(StringFind(where, sym) < 0) where += (where == "" ? "" : ", ") + sym; }
+      else { failed++; PrintFormat("[FridayClose] Close FAILED #%I64u on %s: retcode=%u (%s) - will retry",
+                                   t, sym, tr.ResultRetcode(), tr.ResultRetcodeDescription()); }
+   }
+
+   if(InpFC_DeletePending)
+   {
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong t = OrderGetTicket(i); if(t == 0) continue;
+         long mg = OrderGetInteger(ORDER_MAGIC);
+         if(!IsOurMagic(mg) || !FC_AppliesToMagic(mg)) continue;
+         string sym = OrderGetString(ORDER_SYMBOL);
+         if(!FC_InWindow(sym)) continue;
+         CTrade tr;
+         if(tr.OrderDelete(t)) deleted++;
+         else { failed++; PrintFormat("[FridayClose] Delete FAILED #%I64u on %s: retcode=%u (%s) - will retry",
+                                      t, sym, tr.ResultRetcode(), tr.ResultRetcodeDescription()); }
+      }
+   }
+
+   if(closed > 0 || deleted > 0)
+      PrintFormat("[FridayClose] %d minutes before the weekend close: closed %d position(s)%s, deleted %d pending order(s).",
+                  InpFC_MinutesBefore, closed, where == "" ? "" : " on " + where, deleted);
+}
+
+bool CanEnter(string sym, string tag)
+{
+   if(!InpEnableEA)  return false;
+   if(g_dailyLocked) { DLog(DEBUG_NORMAL, tag, "Entry BLOCKED: daily lock (" + g_dailyLockReason + ")."); return false; }
+   if(g_pfLocked)    { DLog(DEBUG_NORMAL, tag, "Entry BLOCKED: prop lock (" + g_pfLockReason + ")."); return false; }
+   if(FC_BlocksEntry(sym, tag)) { DLog(DEBUG_VERBOSE, tag, "Entry BLOCKED: Friday hard close window."); return false; }
+   if(!SpreadOK(sym, tag)) return false;
+   if(InpMaxOpenPos > 0 && TotalOpenPositions() >= InpMaxOpenPos)
+   { DLog(DEBUG_NORMAL, tag, "Entry BLOCKED: max open positions reached."); return false; }
+   return true;
+}
+
+//====================================================================
+//  DAILY / PROP-FIRM STATE
+//====================================================================
+void FlattenEverything()
+{
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong t = PositionGetTicket(i); if(t == 0) continue;
+      if(!IsOurMagic(PositionGetInteger(POSITION_MAGIC))) continue;
+      CTrade tr; tr.SetDeviationInPoints(InpSlippagePts); tr.PositionClose(t);
+   }
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong t = OrderGetTicket(i); if(t == 0) continue;
+      if(!IsOurMagic(OrderGetInteger(ORDER_MAGIC))) continue;
+      CTrade tr; tr.OrderDelete(t);
+   }
+}
+
+void InitPersistentState()
+{
+   string pfx = GVPrefix();
+
+   if(GlobalVariableCheck(pfx + "PFStartBal"))
+      g_pfStartBalance = GlobalVariableGet(pfx + "PFStartBal");
+   else
+   {
+      g_pfStartBalance = InpPF_ManualStartBal ? InpPF_StartBalance : AccountInfoDouble(ACCOUNT_BALANCE);
+      GlobalVariableSet(pfx + "PFStartBal", g_pfStartBalance);
+      DLog(DEBUG_NORMAL, "PropFirm", StringFormat("Balance reference captured: %.2f (once only -- delete the Global "
+                                                  "Variable '%sPFStartBal' to recapture).", g_pfStartBalance, pfx));
+   }
+   if(g_pfStartBalance <= 0.0)
+      PrintFormat("[PropFirm] WARNING: balance reference is %.2f, which is invalid. Guard disabled.", g_pfStartBalance);
+
+   g_pfLocked = GlobalVariableCheck(pfx + "PFLocked") && (GlobalVariableGet(pfx + "PFLocked") > 0.5);
+   if(g_pfLocked) g_pfLockReason = "restored from a previous session";
+
+   if(GlobalVariableCheck(pfx + "DayStamp"))
+   {
+      g_dayStamp        = (int)GlobalVariableGet(pfx + "DayStamp");
+      g_dayStartEquity  = GlobalVariableGet(pfx + "DayStartEq");
+      g_dayStartBalance = GlobalVariableGet(pfx + "DayStartBal");
+      g_dailyLocked     = GlobalVariableCheck(pfx + "DayLocked") && (GlobalVariableGet(pfx + "DayLocked") > 0.5);
+      if(g_dailyLocked) g_dailyLockReason = "restored from a previous session";
+   }
+}
+
+void SaveDailyState()
+{
+   string pfx = GVPrefix();
+   GlobalVariableSet(pfx + "DayStamp",    (double)g_dayStamp);
+   GlobalVariableSet(pfx + "DayStartEq",  g_dayStartEquity);
+   GlobalVariableSet(pfx + "DayStartBal", g_dayStartBalance);
+   GlobalVariableSet(pfx + "DayLocked",   g_dailyLocked ? 1.0 : 0.0);
+}
+
+void UpdateDayState()
+{
+   MqlDateTime dt; TimeToStruct(TimeCurrent(), dt);
+   int stamp = dt.year * 10000 + dt.mon * 100 + dt.day;
+   if(stamp == g_dayStamp) return;
+   g_dayStamp        = stamp;
+   g_dayStartEquity  = AccountInfoDouble(ACCOUNT_EQUITY);
+   g_dayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE);
+   g_dailyLocked     = false;
+   g_dailyLockReason = "";
+   SaveDailyState();
+   DLog(DEBUG_NORMAL, "Daily", StringFormat("New broker day. Start equity=%.2f balance=%.2f", g_dayStartEquity, g_dayStartBalance));
+}
+
+void CheckDailyLimits()
+{
+   if(g_dailyLocked || g_dayStartEquity <= 0.0) return;
+   if(!InpUseDailyLossLimit && !InpUseDailyProfitTarget) return;
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+
+   if(InpUseDailyLossLimit)
+   {
+      double lossPct = (g_dayStartEquity - eq) / g_dayStartEquity * 100.0;
+      if(lossPct >= InpDailyLossLimitPct)
+      {
+         g_dailyLocked = true;
+         g_dailyLockReason = StringFormat("daily loss %.1f%%", InpDailyLossLimitPct);
+         SaveDailyState();
+         PrintFormat("[Daily] LOSS LIMIT: %.2f%% >= %.2f%% (equity %.2f, day start %.2f). No new trades today.",
+                     lossPct, InpDailyLossLimitPct, eq, g_dayStartEquity);
+         return;
+      }
+   }
+   if(InpUseDailyProfitTarget)
+   {
+      double gainPct = (eq - g_dayStartEquity) / g_dayStartEquity * 100.0;
+      if(gainPct >= InpDailyProfitTargetPct)
+      {
+         g_dailyLocked = true;
+         g_dailyLockReason = StringFormat("daily target %.1f%%", InpDailyProfitTargetPct);
+         SaveDailyState();
+         PrintFormat("[Daily] PROFIT TARGET: %.2f%% >= %.2f%%. No new trades today.", gainPct, InpDailyProfitTargetPct);
+      }
+   }
+}
+
+void CheckPropFirm()
+{
+   if(!InpUsePropFirm || g_pfLocked || g_pfStartBalance <= 0.0) return;
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   string pfx = GVPrefix();
+
+   if(InpPF_MaxDrawdownPct > 0.0)
+   {
+      double dd = (g_pfStartBalance - eq) / g_pfStartBalance * 100.0;
+      if(dd >= InpPF_MaxDrawdownPct)
+      {
+         g_pfLocked = true;
+         g_pfLockReason = StringFormat("max drawdown %.1f%% breached", InpPF_MaxDrawdownPct);
+         GlobalVariableSet(pfx + "PFLocked", 1.0);
+         PrintFormat("[PropFirm] MAX DRAWDOWN BREACHED: %.2f%% >= %.2f%% (equity %.2f, reference %.2f).",
+                     dd, InpPF_MaxDrawdownPct, eq, g_pfStartBalance);
+         if(InpPF_FlattenOnBreach) { FlattenEverything(); Print("[PropFirm] Everything flattened."); }
+         return;
+      }
+   }
+   if(InpUseCashTarget && InpCashTarget > 0.0)
+   {
+      double gain = eq - g_pfStartBalance;
+      if(gain >= InpCashTarget)
+      {
+         g_pfLocked = true;
+         g_pfLockReason = StringFormat("cash target $%.0f reached", InpCashTarget);
+         GlobalVariableSet(pfx + "PFLocked", 1.0);
+         PrintFormat("[PropFirm] CASH TARGET: gain %.2f >= %.2f. New trades blocked.", gain, InpCashTarget);
+      }
+   }
+}
+
+//====================================================================
+//  [P1] INCREMENTAL VWAP  (index only)
+//====================================================================
+class CVwapAccum
+{
+   string   m_sym;
+   long     m_day;
+   datetime m_lastBar;
+   double   m_pv, m_v;
+public:
+   void Init(string sym) { m_sym = sym; Reset(); }
+   void Reset() { m_day = -1; m_lastBar = 0; m_pv = 0.0; m_v = 0.0; }
+
+   double Value(datetime anchorServer, datetime uptoInclusive, long dayId)
+   {
+      if(dayId != m_day) { m_day = dayId; m_lastBar = 0; m_pv = 0.0; m_v = 0.0; }
+      datetime from = (m_lastBar == 0) ? anchorServer : m_lastBar + 60;
+      if(uptoInclusive >= from)
+      {
+         MqlRates r[];
+         int n = CopyRates(m_sym, PERIOD_M1, from, uptoInclusive, r);
+         if(n > 0)
+         {
+            for(int i = 0; i < n; i++)
+            {
+               double tp  = (r[i].high + r[i].low + r[i].close) / 3.0;
+               double vol = (double)r[i].tick_volume;
+               if(r[i].real_volume > 0) vol = (double)r[i].real_volume;
+               if(vol <= 0.0) vol = 1.0;
+               m_pv += tp * vol;
+               m_v  += vol;
+            }
+            m_lastBar = r[n - 1].time;
+         }
+      }
+      return (m_v > 0.0) ? m_pv / m_v : 0.0;
+   }
+};
+
+//====================================================================
+//  [P2] CT-SESSION ATR  (index only)
+//
+//  The spec measures each session's true range from 00:00 to 16:00
+//  CENTRAL, Wilder-smooths over 14 sessions, then takes a simple
+//  15-period average. iATR(PERIOD_D1) cannot express this: on a NY-close
+//  broker the daily bar runs 16:00 -> 16:00 CT, folding in the evening
+//  and Asian hours the spec excludes, which inflates the ATR.
+//
+//  The session high/low is identical whether rebuilt from H1, M15 or M5
+//  bars as long as the boundaries are whole multiples of that timeframe.
+//  With 00:00/16:00 that is H1 -- 12x less data than M5.
+//====================================================================
+#define ATR_WARMUP 40
+
+ENUM_TIMEFRAMES PickSessionTF(int startMin, int endMin)
+{
+   if(InpSessTF == SESSTF_H1)  return PERIOD_H1;
+   if(InpSessTF == SESSTF_M15) return PERIOD_M15;
+   if(InpSessTF == SESSTF_M5)  return PERIOD_M5;
+   if(startMin % 60 == 0 && endMin % 60 == 0) return PERIOD_H1;
+   if(startMin % 15 == 0 && endMin % 15 == 0) return PERIOD_M15;
+   return PERIOD_M5;
+}
+
+class CSessionATR
+{
+   string m_sym;
+   int    m_period, m_smaLen, m_startMin, m_endMin;
+   long   m_cachedDay;
+   double m_cachedVal;
+   bool   m_warned;
+public:
+   void Init(string sym, int period, int smaLen, int startMin, int endMin)
+   {
+      m_sym = sym; m_period = period; m_smaLen = smaLen;
+      m_startMin = startMin; m_endMin = endMin;
+      m_cachedDay = -1; m_cachedVal = 0.0; m_warned = false;
+   }
+
+   double Value(datetime refServerTime, string tag)
+   {
+      long today = CT_DayId(refServerTime);
+      if(today == m_cachedDay && m_cachedVal > 0.0) return m_cachedVal;
+
+      int need = m_period + m_smaLen + 1;
+      int want = need + ATR_WARMUP;
+      int calDays = (int)MathCeil(want * 1.5) + 10;
+
+      datetime to   = CT_DayStart(refServerTime);
+      datetime from = to - (datetime)((long)calDays * 86400);
+
+      MqlRates r[];
+      int n = CopyRates(m_sym, g_sessTF, from, to - 1, r);
+      if(n <= 0)
+      {
+         if(!m_warned)
+         {
+            PrintFormat("[%s] SESSION ATR: CopyRates(%s) returned %d (error %d). About %d calendar days of history "
+                        "are needed on %s.", tag, EnumToString(g_sessTF), n, GetLastError(), calDays, m_sym);
+            m_warned = true;
+         }
+         return 0.0;
+      }
+
+      double hi[], lo[], cl[];
+      ArrayResize(hi, calDays + 2); ArrayResize(lo, calDays + 2); ArrayResize(cl, calDays + 2);
+      int  cnt = 0;
+      long curDay = LONG_MIN;
+
+      for(int i = 0; i < n; i++)
+      {
+         long ctSec    = (long)TZ_ServerToCT(r[i].time);
+         int  minOfDay = (int)((ctSec % 86400) / 60);
+         if(minOfDay < m_startMin || minOfDay >= m_endMin) continue;
+
+         long dayId = ctSec / 86400;
+         if(dayId != curDay)
+         {
+            if(cnt >= ArraySize(hi)) break;
+            curDay = dayId;
+            hi[cnt] = r[i].high; lo[cnt] = r[i].low;
+            cnt++;
+         }
+         else
+         {
+            if(r[i].high > hi[cnt-1]) hi[cnt-1] = r[i].high;
+            if(r[i].low  < lo[cnt-1]) lo[cnt-1] = r[i].low;
+         }
+         cl[cnt-1] = r[i].close;
+      }
+
+      if(cnt < need)
+      {
+         if(!m_warned)
+         {
+            PrintFormat("[%s] SESSION ATR: only %d complete CT sessions reconstructed, need %d. Load more %s history "
+                        "on %s.", tag, cnt, need, EnumToString(g_sessTF), m_sym);
+            m_warned = true;
+         }
+         return 0.0;
+      }
+
+      double prevAtr = 0.0, sumSeed = 0.0;
+      double atrTail[]; ArrayResize(atrTail, m_smaLen); ArrayInitialize(atrTail, 0.0);
+      int tailFilled = 0, tailPos = 0;
+
+      for(int i = 1; i < cnt; i++)
+      {
+         double pc = cl[i-1];
+         double tr = MathMax(hi[i] - lo[i], MathMax(MathAbs(hi[i] - pc), MathAbs(pc - lo[i])));
+
+         if(i <= m_period) { sumSeed += tr; if(i == m_period) prevAtr = sumSeed / (double)m_period; }
+         else prevAtr = (prevAtr * (m_period - 1) + tr) / (double)m_period;
+
+         if(i >= m_period)
+         {
+            atrTail[tailPos] = prevAtr;
+            tailPos = (tailPos + 1) % m_smaLen;
+            if(tailFilled < m_smaLen) tailFilled++;
+         }
+      }
+
+      if(tailFilled <= 0) return 0.0;
+      double sum = 0.0;
+      for(int i = 0; i < tailFilled; i++) sum += atrTail[i];
+      double val = sum / (double)tailFilled;
+      if(val <= 0.0) return 0.0;
+
+      m_cachedDay = today;
+      m_cachedVal = val;
+      DLog(DEBUG_NORMAL, tag, StringFormat("Session ATR %.2f  (%d sessions from %s bars, %02d:%02d-%02d:%02d CT)",
+                                           val, cnt, EnumToString(g_sessTF),
+                                           m_startMin/60, m_startMin%60, m_endMin/60, m_endMin%60));
+      return val;
+   }
+};
+
+//====================================================================
+//  DATA HELPERS
+//====================================================================
+bool GetRange(string sym, ENUM_TIMEFRAMES tf, datetime from, datetime to, double &hi, double &lo, string tag)
+{
+   MqlRates r[];
+   int n = CopyRates(sym, tf, from, to, r);
+   if(n <= 0)
+   {
+      DLog(DEBUG_NORMAL, tag, StringFormat("HISTORY GAP: no %s bars between %s and %s (CopyRates=%d, error %d).",
+                                           EnumToString(tf), TimeToString(from, TIME_DATE|TIME_MINUTES),
+                                           TimeToString(to, TIME_DATE|TIME_MINUTES), n, GetLastError()));
+      return false;
+   }
+   hi = r[0].high; lo = r[0].low;
+   for(int i = 1; i < n; i++)
+   {
+      if(r[i].high > hi) hi = r[i].high;
+      if(r[i].low  < lo) lo = r[i].low;
+   }
+   return true;
+}
+
+bool GetFirstBar(string sym, ENUM_TIMEFRAMES tf, datetime from, datetime to, MqlRates &out, string tag)
+{
+   MqlRates r[];
+   int n = CopyRates(sym, tf, from, to, r);
+   if(n <= 0)
+   {
+      DLog(DEBUG_NORMAL, tag, StringFormat("HISTORY GAP: no %s bar between %s and %s (CopyRates=%d, error %d).",
+                                           EnumToString(tf), TimeToString(from, TIME_DATE|TIME_MINUTES),
+                                           TimeToString(to, TIME_DATE|TIME_MINUTES), n, GetLastError()));
+      return false;
+   }
+   int k = 0;
+   for(int i = 1; i < n; i++) if(r[i].time < r[k].time) k = i;
+   out = r[k];
+   return true;
+}
+
+bool ADXOk(int h, double minAdx, bool needNotInc)
+{
+   if(h == INVALID_HANDLE) return false;
+   double b[]; ArraySetAsSeries(b, true);
+   if(CopyBuffer(h, 0, 1, 2, b) < 2) return false;
+   if(b[0] <= minAdx) return false;
+   if(needNotInc && b[0] > b[1]) return false;
+   return true;
+}
+
+//====================================================================
+//  STRATEGY BASE
+//====================================================================
+class CStratBase
+{
+protected:
+   string          m_sym;
+   long            m_magic;
+   ENUM_TIMEFRAMES m_tf;
+   string          m_comment, m_name;
+   bool            m_enabled;
+   CTrade          m_trade;
+   EStratStatus    m_status;
+   string          m_statusMsg;
+   datetime        m_lastBar;
+   int             m_hADX, m_hATR;
+   int             m_entriesToday;    // [P5] replaces the deal-history scan
+   long            m_counterDay;
+
+   void BaseInit(string sym, long magic, ENUM_TIMEFRAMES tf, string comment, string name, bool enabled)
+   {
+      m_sym = sym; m_magic = magic; m_tf = tf; m_comment = comment; m_name = name; m_enabled = enabled;
+      m_trade.SetExpertMagicNumber((ulong)magic);
+      m_trade.SetDeviationInPoints(InpSlippagePts);
+      if(sym != "") m_trade.SetTypeFillingBySymbol(sym);
+      m_status = enabled ? STAT_WAITING : STAT_DISABLED;
+      m_statusMsg = "";
+      m_lastBar = 0; m_hADX = INVALID_HANDLE; m_hATR = INVALID_HANDLE;
+      m_entriesToday = 0; m_counterDay = -1;
+   }
+
+   bool NewBar()
+   {
+      datetime t = iTime(m_sym, m_tf, 0);
+      if(t == 0 || t == m_lastBar) return false;
+      m_lastBar = t;
+      return true;
+   }
+
+   int CountPositions()
+   {
+      if(PositionsTotal() == 0) return 0;
+      int n = 0;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) == m_sym && PositionGetInteger(POSITION_MAGIC) == m_magic) n++;
+      }
+      return n;
+   }
+
+   int CountPending()
+   {
+      if(OrdersTotal() == 0) return 0;
+      int n = 0;
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = OrderGetTicket(i); if(tk == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) == m_sym && OrderGetInteger(ORDER_MAGIC) == m_magic) n++;
+      }
+      return n;
+   }
+
+   bool HasActive() { return (CountPositions() > 0 || CountPending() > 0); }
+
+   void DeleteMyPendings()
+   {
+      if(OrdersTotal() == 0) return;
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = OrderGetTicket(i); if(tk == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) == m_sym && OrderGetInteger(ORDER_MAGIC) == m_magic) m_trade.OrderDelete(tk);
+      }
+   }
+
+   void RollDay(long dayId)
+   {
+      if(dayId == m_counterDay) return;
+      m_counterDay = dayId;
+      m_entriesToday = 0;
+   }
+
+   void TimeExit(int exitMin)
+   {
+      if(PositionsTotal() == 0) return;
+      datetime now = TimeCurrent();
+      int  ctMin = CT_Minutes(now);
+      long dayId = CT_DayId(now);
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
+         if(ctMin >= exitMin || CT_DayId(opened) != dayId)
+         {
+            if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, StringFormat("Time exit: closed #%I64u", tk));
+            else PrintFormat("[%s] Time exit FAILED #%I64u retcode=%u", m_name, tk, m_trade.ResultRetcode());
+         }
+      }
+   }
+
+   bool AdjustStops(bool buy, double &sl, double &tp, double ask, double bid, double minDist, string tag)
+   {
+      double oSL = sl, oTP = tp;
+      if(buy)
+      {
+         if(sl > bid - minDist) { if(!InpClampStops) return false; sl = bid - minDist; }
+         if(tp > 0.0 && tp < ask + minDist) { if(!InpClampStops) return false; tp = ask + minDist; }
+      }
+      else
+      {
+         if(sl < ask + minDist) { if(!InpClampStops) return false; sl = ask + minDist; }
+         if(tp > 0.0 && tp > bid - minDist) { if(!InpClampStops) return false; tp = bid - minDist; }
+      }
+      if(MathAbs(sl - oSL) > 1e-10 || MathAbs(tp - oTP) > 1e-10)
+         DLog(DEBUG_VERBOSE, tag, StringFormat("Stops clamped: SL %.2f->%.2f  TP %.2f->%.2f", oSL, sl, oTP, tp));
+      return true;
+   }
+
+   bool OpenMarket(bool buy, double sl, double tp, string tag)
+   {
+      double ask = SymAsk(m_sym), bid = SymBid(m_sym);
+      if(ask <= 0.0 || bid <= 0.0) return false;
+      double price = buy ? ask : bid;
+
+      if(!AdjustStops(buy, sl, tp, ask, bid, SymMinStopDist(m_sym), tag)) return false;
+      int dg = SymDigits(m_sym);
+      sl = NormalizeDouble(sl, dg);
+      tp = (tp > 0.0) ? NormalizeDouble(tp, dg) : 0.0;
+
+      double lots = CalcLots(m_sym, price, sl, tag);
+      if(lots <= 0.0) return false;
+      if(!CanEnter(m_sym, tag)) { m_status = STAT_BLOCKED; m_statusMsg = "gate"; return false; }
+      if(!MarginOK(m_sym, buy, lots, price, tag)) return false;
+
+      string cm = RComment(lots, price, sl);
+      bool ok = buy ? m_trade.Buy (lots, m_sym, 0.0, sl, tp, cm)
+                    : m_trade.Sell(lots, m_sym, 0.0, sl, tp, cm);
+      if(ok)
+      {
+         m_entriesToday++;
+         PrintFormat("[%s] %s %s: %.2f lots  SL %.2f  TP %.2f", tag, m_sym, buy ? "BUY" : "SELL", lots, sl, tp);
+      }
+      else LogFail(tag);
+      return ok;
+   }
+
+   // v4.20: order comment carries the money at risk ("VB_v4 r=52.10") for trade-by-trade analysis
+   string RComment(double lots, double entry, double sl)
+   {
+      double r = LossAtStop(m_sym, sl < entry, lots, entry, sl);
+      return (r > 0.0) ? StringFormat("%s r=%.2f", m_comment, r) : m_comment;
+   }
+
+   void LogFail(string tag)
+   {
+      PrintFormat("[%s] TRADE FAILED on %s: retcode=%u (%s) comment='%s' price=%.5f",
+                  tag, m_sym, m_trade.ResultRetcode(), m_trade.ResultRetcodeDescription(),
+                  m_trade.ResultComment(), m_trade.ResultPrice());
+   }
+
+public:
+   void SetStatus(EStratStatus s, string msg = "") { m_status = s; m_statusMsg = msg; }
+   EStratStatus Status() const { return m_status; }
+   string Name()         { return m_name; }
+   string Sym()          { return m_sym; }
+   bool   IsEnabled()    { return m_enabled; }
+   int    EntriesToday() { return m_entriesToday; }
+
+   string StatusText() const
+   {
+      switch(m_status)
+      {
+         case STAT_DISABLED:   return "DISABLED";
+         case STAT_WAITING:    return "WAITING";
+         case STAT_MONITORING: return "MONITORING";
+         case STAT_SIGNAL:     return "SIGNAL " + m_statusMsg;
+         case STAT_BLOCKED:    return "BLOCKED: " + m_statusMsg;
+         case STAT_ACTIVE:     return "TRADE ACTIVE";
+         case STAT_COOLDOWN:   return "COOLDOWN";
+         case STAT_ERROR:      return "ERROR: " + m_statusMsg;
+      }
+      return "?";
+   }
+
+   double OpenPL()
+   {
+      if(PositionsTotal() == 0) return 0.0;
+      double p = 0.0;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) == m_sym && PositionGetInteger(POSITION_MAGIC) == m_magic)
+            p += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+      }
+      return p;
+   }
+
+   void Deinit()
+   {
+      if(m_hADX != INVALID_HANDLE) IndicatorRelease(m_hADX);
+      if(m_hATR != INVALID_HANDLE) IndicatorRelease(m_hATR);
+   }
+};
+
+//====================================================================
+//  1. VAULT BREAK  (chart symbol, M30, long only)
+//====================================================================
+class CVaultBreak : public CStratBase
+{
+   int         m_startMin, m_endMin;
+   long        m_day;
+   double      m_noiseUp;
+   CSessionATR m_atr;
+   CVwapAccum  m_vwap;
+
+   bool EnsureLevels(datetime t0)
+   {
+      long id = CT_DayId(t0);
+      if(id == m_day) return true;
+      datetime anchor = CT_DayStart(t0) + (datetime)(g_anchorMin * 60);
+      MqlRates b;
+      if(!GetFirstBar(m_sym, PERIOD_M1, anchor, anchor + 3600, b, "VaultBrk")) return false;
+      double atr = m_atr.Value(t0, "VaultBrk");
+      if(atr <= 0.0) return false;
+      m_noiseUp = b.open + InpVB_NoiseMult * atr;
+      m_day = id;
+      DLog(DEBUG_NORMAL, "VaultBrk", StringFormat("Session open %.2f | ATR avg %.2f | NoiseUp %.2f", b.open, atr, m_noiseUp));
+      return true;
+   }
+
+public:
+   bool Init()
+   {
+      BaseInit(g_sym, InpVB_Magic, InpVB_Timeframe, "VB_v4", "VaultBrk", InpVB_Enable);
+      m_day = -1; m_noiseUp = 0.0;
+      if(!ParseHHMM(InpVB_Start, m_startMin) || !ParseHHMM(InpVB_End, m_endMin))
+      { Print("[VaultBrk] Invalid time input - use HH:MM."); return false; }
+      if(!m_enabled) return true;
+      m_lastBar = iTime(m_sym, m_tf, 0);
+      m_atr.Init(m_sym, InpATRPeriod, InpATRSMA, g_sessStartMin, g_sessEndMin);
+      m_vwap.Init(m_sym);
+      return true;
+   }
+
+   void ManageExits() { if(m_enabled) TimeExit(m_endMin); }
+
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+
+      if(g_dashOn)
+      {
+         int m = CT_Minutes(TimeCurrent());
+         if(CountPositions() > 0) SetStatus(STAT_ACTIVE);
+         else if(m < m_startMin || m >= m_endMin) SetStatus(STAT_WAITING);
+         else SetStatus(STAT_MONITORING);
+      }
+
+      if(!NewBar()) return;
+      OnNewBar();
+   }
+
+   void OnNewBar()
+   {
+      datetime t0 = iTime(m_sym, m_tf, 0);
+      long dayId  = CT_DayId(t0);
+      RollDay(dayId);
+
+      int m = CT_Minutes(t0);
+      if(m < m_startMin || m >= m_endMin) return;
+      if(m_entriesToday >= InpVB_MaxTrades) return;
+      if(CountPositions() > 0) return;
+      if(!EnsureLevels(t0)) return;
+
+      double c1 = iClose(m_sym, m_tf, 1);
+      if(c1 <= m_noiseUp) return;
+
+      if(InpVB_UseVWAP)
+      {
+         datetime anchor = CT_DayStart(t0) + (datetime)(g_anchorMin * 60);
+         double v = m_vwap.Value(anchor, t0 - 60, dayId);
+         if(v <= 0.0 || c1 <= v) { DLog(DEBUG_VERBOSE, "VaultBrk", "No signal: close not above VWAP."); return; }
+      }
+
+      double ask = SymAsk(m_sym);
+      OpenMarket(true, ask - InpVB_SL, ask + InpVB_TP, "VaultBrk");
+   }
+};
+
+//====================================================================
+//  2. OVERNIGHT BIAS ORB  (chart symbol, M15, long + short)
+//====================================================================
+class CNightOrb : public CStratBase
+{
+   int         m_onStartMin, m_onEndMin, m_orEndMin, m_exitMin;
+   long        m_day;
+   bool        m_biasDone, m_orValid;
+   int         m_bias;
+   double      m_orHigh, m_orLow;
+   CSessionATR m_atr;
+
+   bool ComputeBias(datetime dayStart)
+   {
+      datetime from  = (m_onStartMin > m_onEndMin) ? dayStart - (datetime)((1440 - m_onStartMin) * 60)
+                                                   : dayStart + (datetime)(m_onStartMin * 60);
+      datetime openT = dayStart + (datetime)(m_onEndMin * 60);
+
+      double hi, lo;
+      if(!GetRange(m_sym, m_tf, from, openT - 1, hi, lo, "NightORB")) return false;
+      MqlRates ob;
+      if(!GetFirstBar(m_sym, m_tf, openT, openT + 3600, ob, "NightORB")) return false;
+
+      double rng = hi - lo;
+      m_bias = 0;
+      if(rng > 0.0)
+      {
+         double pos = (ob.open - lo) / rng;
+         if(pos >= 1.0 - InpNO_BiasFrac)  m_bias = +1;
+         else if(pos <= InpNO_BiasFrac)   m_bias = -1;
+      }
+      DLog(DEBUG_NORMAL, "NightORB", StringFormat("Overnight %.2f-%.2f | open %.2f | bias %s", lo, hi, ob.open,
+                                                  m_bias > 0 ? "LONG" : (m_bias < 0 ? "SHORT" : "NONE (middle third)")));
+      return true;
+   }
+
+public:
+   bool Init()
+   {
+      BaseInit(g_sym, InpNO_Magic, InpNO_Timeframe, "NO_v4", "NightORB", InpNO_Enable);
+      m_day = -1; m_biasDone = false; m_orValid = false; m_bias = 0; m_orHigh = 0.0; m_orLow = 0.0;
+      if(!ParseHHMM(InpNO_ONStart, m_onStartMin) || !ParseHHMM(InpNO_ONEnd, m_onEndMin) ||
+         !ParseHHMM(InpNO_Exit, m_exitMin))
+      { Print("[NightORB] Invalid time input - use HH:MM."); return false; }
+      m_orEndMin = m_onEndMin + InpNO_ORMinutes;
+      if(!m_enabled) return true;
+      m_lastBar = iTime(m_sym, m_tf, 0);
+      m_hADX = iADX(m_sym, m_tf, InpNO_ADXPeriod);
+      if(m_hADX == INVALID_HANDLE) { Print("[NightORB] Failed to create the ADX handle."); return false; }
+      m_atr.Init(m_sym, InpATRPeriod, InpATRSMA, g_sessStartMin, g_sessEndMin);
+      return true;
+   }
+
+   void ManageExits() { if(m_enabled) TimeExit(m_exitMin); }
+
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+
+      if(g_dashOn)
+      {
+         int m = CT_Minutes(TimeCurrent());
+         if(CountPositions() > 0) SetStatus(STAT_ACTIVE);
+         else if(m_biasDone && m_bias == 0 && CT_DayId(TimeCurrent()) == m_day) SetStatus(STAT_COOLDOWN, "no bias today");
+         else if(m < m_orEndMin || m >= m_exitMin) SetStatus(STAT_WAITING);
+         else SetStatus(STAT_MONITORING);
+      }
+
+      if(!NewBar()) return;
+      OnNewBar();
+   }
+
+   void OnNewBar()
+   {
+      datetime t0 = iTime(m_sym, m_tf, 0);
+      long dayId  = CT_DayId(t0);
+      if(dayId != m_day)
+      {
+         m_day = dayId;
+         m_biasDone = false; m_bias = 0; m_orValid = false; m_orHigh = 0.0; m_orLow = 0.0;
+         RollDay(dayId);
+      }
+
+      int m = CT_Minutes(t0);
+      if(m < m_onEndMin) return;
+      datetime dayStart = CT_DayStart(t0);
+
+      if(!m_biasDone)
+         if(ComputeBias(dayStart)) m_biasDone = true;
+
+      if(!m_biasDone || m_bias == 0) return;
+
+      if(!m_orValid && m >= m_orEndMin)
+      {
+         double hi, lo;
+         datetime a = dayStart + (datetime)(m_onEndMin * 60);
+         if(GetRange(m_sym, m_tf, a, dayStart + (datetime)(m_orEndMin * 60) - 1, hi, lo, "NightORB"))
+         {
+            m_orHigh = hi; m_orLow = lo; m_orValid = true;
+            DLog(DEBUG_NORMAL, "NightORB", StringFormat("Opening range: high %.2f low %.2f", hi, lo));
+         }
+      }
+      if(!m_orValid) return;
+      if(m >= m_exitMin) return;
+      if(m_entriesToday >= InpNO_MaxTrades) return;
+      if(CountPositions() > 0) return;
+      if(CT_Minutes(iTime(m_sym, m_tf, 1)) < m_orEndMin) return;
+
+      double c1 = iClose(m_sym, m_tf, 1);
+      bool goLong  = (m_bias > 0 && InpNO_AllowLong  && c1 > m_orHigh);
+      bool goShort = (m_bias < 0 && InpNO_AllowShort && c1 < m_orLow);
+      if(!goLong && !goShort) return;
+      if(!ADXOk(m_hADX, InpNO_ADXMin, false)) return;
+
+      double atr = m_atr.Value(t0, "NightORB");
+      if(atr <= 0.0) return;
+      double dist = InpNO_SLMult * atr;
+
+      if(goLong)  { double ask = SymAsk(m_sym); OpenMarket(true,  ask - dist, ask + dist * InpNO_RR, "NightORB"); }
+      else        { double bid = SymBid(m_sym); OpenMarket(false, bid + dist, bid - dist * InpNO_RR, "NightORB"); }
+   }
+};
+
+//====================================================================
+//  3. SMASHDAY  (gold symbol, breakout + stop-and-reverse)
+//====================================================================
+class CSmashDay : public CStratBase
+{
+   double    m_reward; bool m_sar; EDirMode m_dir;
+   bool      m_useBE;  double m_beAct, m_beLock;
+   bool      m_useATR; int m_atrP, m_hhvP; double m_atrMult; bool m_noTPwithATR;
+   int       m_lastEntryDir;
+   bool      m_setupActive, m_setupBuy;
+   double    m_sE, m_sSL, m_sTP, m_sVol;
+   bool      m_cancelPending;
+   SPosState m_pos[];
+
+public:
+   bool Init()
+   {
+      BaseInit(InpSD_Symbol, InpSD_Magic, InpSD_Timeframe, "SD_v4", "SmashDay", InpSD_Enable);
+      m_reward = InpSD_Reward; m_sar = InpSD_UseStopReverse; m_dir = InpSD_TradeDir;
+      m_useBE = InpSD_UseBreakeven; m_beAct = InpSD_BEActivateRR; m_beLock = InpSD_BELockRR;
+      m_useATR = InpSD_UseATRTrail; m_atrP = InpSD_ATRPeriod; m_hhvP = InpSD_HHVPeriod; m_atrMult = InpSD_ATRMult;
+      m_noTPwithATR = InpSD_DisableTPWithATR;
+      m_lastEntryDir = 0; m_setupActive = false; m_cancelPending = false;
+      ArrayResize(m_pos, 0);
+      if(!m_enabled) return true;
+      if(!ResolveSymbol(m_sym, "SmashDay")) return false;
+      m_lastBar = iTime(m_sym, m_tf, 0);
+      if(m_useATR)
+      {
+         m_hATR = iATR(m_sym, m_tf, m_atrP);
+         if(m_hATR == INVALID_HANDLE) { Print("[SmashDay] Failed to create the ATR handle."); return false; }
+      }
+      return true;
+   }
+
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      if(m_sar) CloseOppositeIfReversed();
+      Sync();
+      if(m_useBE)  ApplyBE();
+      if(m_useATR) ApplyATR();
+
+      if(g_dashOn)
+      {
+         if(HasActive())        SetStatus(STAT_ACTIVE);
+         else if(m_setupActive) SetStatus(STAT_SIGNAL, "armed");
+         else                   SetStatus(STAT_MONITORING);
+      }
+
+      if(m_cancelPending) { if(!TryCancelAll()) return; m_cancelPending = false; }
+      if(m_setupActive) TrySubmit();
+      if(!NewBar()) return;
+      OnNewBar();
+   }
+
+   double CalcTP(bool isLong, double entry, double range)
+   {
+      if(m_reward <= 0.0) return 0.0;
+      if(m_useATR && m_noTPwithATR) return 0.0;
+      return isLong ? entry + m_reward * range : entry - m_reward * range;
+   }
+
+   void OnNewBar()
+   {
+      if(Bars(m_sym, m_tf) < 3) return;
+      m_cancelPending = true; m_setupActive = false;
+
+      double sH = iHigh(m_sym, m_tf, 1), sL = iLow(m_sym, m_tf, 1), sC = iClose(m_sym, m_tf, 1);
+      double yH = iHigh(m_sym, m_tf, 2), yL = iLow(m_sym, m_tf, 2);
+      if(sH <= sL || sH <= 0.0) { DLog(DEBUG_ERRORS, "SmashDay", "Setup skipped: invalid bar data."); return; }
+
+      bool longS = (sC < yL), shortS = (sC > yH);
+      if(!longS && !shortS) return;
+
+      double range = sH - sL;
+      int pDir; double pVol; GetPos(pDir, pVol);
+
+      if(longS && m_dir != DIR_SHORT_ONLY)
+      {
+         if(pDir != +1 && !(pDir == -1 && !m_sar))
+         {
+            double e = sH, sl = sL, tp = CalcTP(true, e, range);
+            double v = CalcVol(+1, pDir, pVol, e, sl);
+            if(v > 0.0) { Store(true, e, sl, tp, v);
+               DLog(DEBUG_NORMAL, "SmashDay", StringFormat("Long armed: entry %.2f SL %.2f TP %.2f vol %.2f", e, sl, tp, v)); }
+         }
+         else DLog(DEBUG_NORMAL, "SmashDay", "Long setup blocked (opposite position, stop-reverse off).");
+      }
+      else if(shortS && m_dir != DIR_LONG_ONLY)
+      {
+         if(pDir != -1 && !(pDir == +1 && !m_sar))
+         {
+            double e = sL, sl = sH, tp = CalcTP(false, e, range);
+            double v = CalcVol(-1, pDir, pVol, e, sl);
+            if(v > 0.0) { Store(false, e, sl, tp, v);
+               DLog(DEBUG_NORMAL, "SmashDay", StringFormat("Short armed: entry %.2f SL %.2f TP %.2f vol %.2f", e, sl, tp, v)); }
+         }
+         else DLog(DEBUG_NORMAL, "SmashDay", "Short setup blocked (opposite position, stop-reverse off).");
+      }
+   }
+
+   void Store(bool buy, double e, double sl, double tp, double v)
+   { m_setupActive = true; m_setupBuy = buy; m_sE = e; m_sSL = sl; m_sTP = tp; m_sVol = v; }
+
+   void TrySubmit()
+   {
+      if(CountPending() > 0) return;
+      if(!CanEnter(m_sym, "SmashDay")) { if(g_dashOn) SetStatus(STAT_BLOCKED, "gate"); return; }
+
+      double ask = SymAsk(m_sym), bid = SymBid(m_sym);
+      if(ask <= 0.0 || bid <= 0.0) return;
+      int    dg = SymDigits(m_sym);
+      double minDist = SymMinStopDist(m_sym);       // [G1] includes freeze level
+
+      double price = NormalizeDouble(m_sE, dg), sl = NormalizeDouble(m_sSL, dg);
+      double tp = (m_sTP > 0.0) ? NormalizeDouble(m_sTP, dg) : 0.0;
+
+      // [G4] price already through the trigger
+      bool gapped = (m_setupBuy && price <= ask + minDist) || (!m_setupBuy && price >= bid - minDist);
+      if(gapped)
+      {
+         if(InpSD_OnGap == GAP_SKIP)
+         {
+            DLog(DEBUG_NORMAL, "SmashDay", "Setup cancelled: price already through the trigger (gap mode = skip).");
+            m_setupActive = false;
+            return;
+         }
+         DLog(DEBUG_NORMAL, "SmashDay", "Price already through the trigger - entering at market (gap mode = market).");
+         m_setupActive = false;
+         if(OpenMarket(m_setupBuy, m_sSL, m_sTP, "SmashDay")) m_lastEntryDir = m_setupBuy ? +1 : -1;
+         return;
+      }
+
+      if(!MarginOK(m_sym, m_setupBuy, m_sVol, price, "SmashDay")) return;   // [G3]
+
+      bool ok = m_setupBuy
+                  ? m_trade.BuyStop (m_sVol, price, m_sym, sl, tp, ORDER_TIME_GTC, 0, RComment(m_sVol, price, sl))
+                  : m_trade.SellStop(m_sVol, price, m_sym, sl, tp, ORDER_TIME_GTC, 0, RComment(m_sVol, price, sl));
+      if(ok)
+      {
+         m_lastEntryDir = m_setupBuy ? +1 : -1;
+         m_setupActive = false;
+         m_entriesToday++;
+         PrintFormat("[SmashDay] %s stop placed on %s: %.2f lots @ %.2f SL %.2f TP %.2f",
+                     m_setupBuy ? "Buy" : "Sell", m_sym, m_sVol, price, sl, tp);
+         return;
+      }
+      LogFail("SmashDay");
+      uint rc = m_trade.ResultRetcode();
+      if(rc == 10018 || rc == 10006 || rc == 10004 || rc == 10021) return;   // retryable, stay armed
+      m_setupActive = false;
+   }
+
+   bool TryCancelAll() { DeleteMyPendings(); return (CountPending() == 0); }
+
+   double CalcVol(int newDir, int pDir, double pVol, double e, double sl)
+   {
+      double lots = CalcLots(m_sym, e, sl, "SmashDay");
+      if(lots <= 0.0) return 0.0;
+      bool hedging = (AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
+      if(m_sar && !hedging && pDir != 0 && pDir != newDir)
+      {
+         double want = lots + pVol;
+         double capped = NormLot(m_sym, want);
+         if(capped < want - 1e-8)
+            PrintFormat("[SmashDay] WARNING: stop-and-reverse needs %.2f lots but the broker caps volume at %.2f. "
+                        "The old position will be partly closed rather than reversed.", want, capped);
+         lots = capped;
+      }
+      return lots;
+   }
+
+   void GetPos(int &dir, double &vol)
+   {
+      dir = 0; vol = 0.0;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong t = PositionGetTicket(i); if(t == 0) continue;
+         if(PositionGetInteger(POSITION_MAGIC) != m_magic || PositionGetString(POSITION_SYMBOL) != m_sym) continue;
+         dir = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? +1 : -1;
+         vol += PositionGetDouble(POSITION_VOLUME);
+      }
+   }
+
+   void Sync()
+   {
+      for(int i = ArraySize(m_pos) - 1; i >= 0; i--)
+         if(!PositionSelectByTicket(m_pos[i].ticket))
+         { int sz = ArraySize(m_pos); for(int j = i; j < sz - 1; j++) m_pos[j] = m_pos[j + 1]; ArrayResize(m_pos, sz - 1); }
+
+      if(PositionsTotal() == 0) return;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetInteger(POSITION_MAGIC) != m_magic || PositionGetString(POSITION_SYMBOL) != m_sym) continue;
+         bool found = false;
+         for(int j = 0; j < ArraySize(m_pos); j++) if(m_pos[j].ticket == tk) { found = true; break; }
+         if(found) continue;
+         int sz = ArraySize(m_pos); ArrayResize(m_pos, sz + 1);
+         m_pos[sz].ticket   = tk;
+         m_pos[sz].isLong   = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+         m_pos[sz].entry    = PositionGetDouble(POSITION_PRICE_OPEN);
+         m_pos[sz].riskDist = MathAbs(PositionGetDouble(POSITION_PRICE_OPEN) - PositionGetDouble(POSITION_SL));
+         m_pos[sz].be       = false;
+      }
+   }
+
+   void ApplyBE()
+   {
+      int dg = SymDigits(m_sym);
+      for(int i = 0; i < ArraySize(m_pos); i++)
+      {
+         if(m_pos[i].be) continue;
+         if(!PositionSelectByTicket(m_pos[i].ticket)) continue;
+         double sl = PositionGetDouble(POSITION_SL), e = m_pos[i].entry, rD = m_pos[i].riskDist;
+         if(rD <= 0.0) continue;
+         double price = PositionGetDouble(POSITION_PRICE_CURRENT);
+         double actD = m_beAct * rD, lockD = m_beLock * rD, newSL;
+         if(m_pos[i].isLong)
+         { newSL = NormalizeDouble(e + lockD, dg); if(price < e + actD || sl >= newSL) continue; }
+         else
+         { newSL = NormalizeDouble(e - lockD, dg); if(price > e - actD || sl <= newSL) continue; }
+         if(m_trade.PositionModify(m_pos[i].ticket, newSL, PositionGetDouble(POSITION_TP))) m_pos[i].be = true;
+      }
+   }
+
+   void ApplyATR()
+   {
+      if(m_hATR == INVALID_HANDLE || ArraySize(m_pos) == 0) return;
+      double a[1];
+      if(CopyBuffer(m_hATR, 0, 1, 1, a) < 1) return;
+      double atr = a[0]; if(atr <= 0.0) return;
+
+      int dg = SymDigits(m_sym);
+      double minDist = SymMinStopDist(m_sym);
+      double ask = SymAsk(m_sym), bid = SymBid(m_sym);
+
+      for(int i = 0; i < ArraySize(m_pos); i++)
+      {
+         if(!PositionSelectByTicket(m_pos[i].ticket)) continue;
+         double curSL = PositionGetDouble(POSITION_SL), curTP = PositionGetDouble(POSITION_TP), newSL;
+         if(m_pos[i].isLong)
+         {
+            double hhv = 0.0;
+            for(int b = 1; b <= m_hhvP; b++) { double h = iHigh(m_sym, m_tf, b); if(h > hhv) hhv = h; }
+            newSL = NormalizeDouble(hhv - m_atrMult * atr, dg);
+            if(newSL <= curSL || newSL >= bid - minDist) continue;
+         }
+         else
+         {
+            double llv = DBL_MAX;
+            for(int b = 1; b <= m_hhvP; b++) { double l = iLow(m_sym, m_tf, b); if(l < llv) llv = l; }
+            newSL = NormalizeDouble(llv + m_atrMult * atr, dg);
+            if(newSL >= curSL || newSL <= ask + minDist) continue;
+         }
+         m_trade.PositionModify(m_pos[i].ticket, newSL, curTP);
+      }
+   }
+
+   void CloseOppositeIfReversed()
+   {
+      if(m_lastEntryDir == 0 || PositionsTotal() == 0) return;
+      bool haveNew = false;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong t = PositionGetTicket(i); if(t == 0) continue;
+         if(PositionGetInteger(POSITION_MAGIC) != m_magic || PositionGetString(POSITION_SYMBOL) != m_sym) continue;
+         int d = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? +1 : -1;
+         if(d == m_lastEntryDir) { haveNew = true; break; }
+      }
+      if(!haveNew) return;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong t = PositionGetTicket(i); if(t == 0) continue;
+         if(PositionGetInteger(POSITION_MAGIC) != m_magic || PositionGetString(POSITION_SYMBOL) != m_sym) continue;
+         int d = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? +1 : -1;
+         if(d != m_lastEntryDir) m_trade.PositionClose(t);
+      }
+   }
+};
+
+//====================================================================
+//  4. GOLDSPRING  (gold symbol, Turtle Soup false-breakout reversal)
+//====================================================================
+class CGoldSpring : public CStratBase
+{
+   bool m_long, m_short; double m_rr;
+   bool m_brkInDir, m_reqBeyond, m_cancelRetest, m_oneTrade;
+   int  m_expiryBars, m_refBars;
+   bool m_mon, m_tue, m_wed, m_thu, m_fri;
+
+public:
+   bool Init()
+   {
+      BaseInit(InpGS_Symbol, InpGS_Magic, InpGS_Timeframe, "GS_v4", "GoldSpring", InpGS_Enable);
+      m_long = InpGS_EnableLongs; m_short = InpGS_EnableShorts; m_rr = InpGS_RR;
+      m_brkInDir = InpGS_BreakoutInDir; m_reqBeyond = InpGS_RequireCloseBeyond;
+      m_cancelRetest = InpGS_CancelOnRetest; m_expiryBars = InpGS_ExpiryBars;
+      m_oneTrade = InpGS_OneTradeAtTime;
+      m_refBars = MathMax(1, InpGS_RefBars);
+      m_mon = InpGS_TradeMon; m_tue = InpGS_TradeTue; m_wed = InpGS_TradeWed;
+      m_thu = InpGS_TradeThu; m_fri = InpGS_TradeFri;
+      if(!m_enabled) return true;
+      if(!ResolveSymbol(m_sym, "GoldSpring")) return false;
+      m_lastBar = iTime(m_sym, m_tf, 0);
+      if(m_expiryBars <= 0)
+         Print("[GoldSpring] WARNING: InpGS_ExpiryBars is 0, so pending orders never expire. Combined with a "
+               "MaxPending cap of 0 this lets stale orders accumulate indefinitely.");
+      return true;
+   }
+
+   bool DayAllowed()
+   {
+      MqlDateTime dt; TimeToStruct(TimeCurrent(), dt);
+      switch(dt.day_of_week)
+      {
+         case 1: return m_mon; case 2: return m_tue; case 3: return m_wed;
+         case 4: return m_thu; case 5: return m_fri;
+      }
+      return false;
+   }
+
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      ManagePending();
+
+      if(g_dashOn)
+      {
+         if(HasActive())        SetStatus(STAT_ACTIVE);
+         else if(!DayAllowed()) SetStatus(STAT_COOLDOWN, "weekday off");
+         else                   SetStatus(STAT_MONITORING);
+      }
+
+      if(!NewBar()) return;
+      if(Bars(m_sym, m_tf) < m_refBars + 4) return;
+      if(m_long)  TryLong();
+      if(m_short) TryShort();
+   }
+
+   void ManagePending()
+   {
+      if(OrdersTotal() == 0) return;
+      double bid = SymBid(m_sym), ask = SymAsk(m_sym);
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = OrderGetTicket(i); if(tk == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_magic) continue;
+         ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+         bool bs = (ot == ORDER_TYPE_BUY_STOP), ss = (ot == ORDER_TYPE_SELL_STOP);
+         if(!bs && !ss) continue;
+
+         if(m_cancelRetest)
+         {
+            double lvl = OrderGetDouble(ORDER_SL);
+            bool re = (bs && lvl > 0.0 && bid <= lvl) || (ss && lvl > 0.0 && ask >= lvl);
+            if(re)
+            {
+               DLog(DEBUG_NORMAL, "GoldSpring", StringFormat("Cancelling pending #%I64u - retest.", tk));
+               m_trade.OrderDelete(tk);
+               continue;
+            }
+         }
+         if(m_expiryBars > 0)
+         {
+            long secs = PeriodSeconds(m_tf);
+            long el = (long)(TimeCurrent() - (datetime)OrderGetInteger(ORDER_TIME_SETUP));
+            if(secs > 0 && el >= secs * m_expiryBars)
+            {
+               DLog(DEBUG_NORMAL, "GoldSpring", StringFormat("Cancelling pending #%I64u - expired.", tk));
+               m_trade.OrderDelete(tk);
+            }
+         }
+      }
+   }
+
+   // [G2] cap the queue of resting orders
+   bool PendingRoomLeft()
+   {
+      if(InpGS_MaxPending <= 0) return true;
+      if(CountPending() < InpGS_MaxPending) return true;
+      DLog(DEBUG_VERBOSE, "GoldSpring", StringFormat("Setup skipped: %d pending order(s) already resting (cap %d).",
+                                                     CountPending(), InpGS_MaxPending));
+      return false;
+   }
+
+   // [G5] reference extreme over m_refBars bars ending at bar 3
+   double RefLow()
+   {
+      double v = iLow(m_sym, m_tf, 3);
+      for(int b = 4; b < 3 + m_refBars; b++) { double l = iLow(m_sym, m_tf, b); if(l < v) v = l; }
+      return v;
+   }
+   double RefHigh()
+   {
+      double v = iHigh(m_sym, m_tf, 3);
+      for(int b = 4; b < 3 + m_refBars; b++) { double h = iHigh(m_sym, m_tf, b); if(h > v) v = h; }
+      return v;
+   }
+
+   void TryLong()
+   {
+      if(m_oneTrade && HasActive()) return;
+      if(!DayAllowed()) return;
+      if(!PendingRoomLeft()) return;
+
+      double refLow = RefLow();
+      double bL = iLow(m_sym, m_tf, 2), bO = iOpen(m_sym, m_tf, 2), bC = iClose(m_sym, m_tf, 2);
+      double cH = iHigh(m_sym, m_tf, 1), cL = iLow(m_sym, m_tf, 1), cO = iOpen(m_sym, m_tf, 1), cC = iClose(m_sym, m_tf, 1);
+
+      if(!(bL < refLow)) return;
+      if(m_brkInDir  && !(bC < bO))     return;
+      if(m_reqBeyond && !(bC < refLow)) return;
+      if(!(cC > cO))     return;
+      if(!(cC > refLow)) return;
+
+      double entry = cH, rangeLow = MathMin(bL, cL), risk = entry - rangeLow;
+      if(risk <= 0.0) { DLog(DEBUG_ERRORS, "GoldSpring", "Long rejected: degenerate risk distance."); return; }
+
+      int dg = SymDigits(m_sym);
+      double sl = NormalizeDouble(rangeLow, dg);
+      double tp = NormalizeDouble(entry + m_rr * risk, dg);
+      entry = NormalizeDouble(entry, dg);
+
+      double ask = SymAsk(m_sym);
+      if(ask <= 0.0) return;
+      if(entry <= ask + SymMinStopDist(m_sym))      // [G1]
+      { DLog(DEBUG_NORMAL, "GoldSpring", "Long rejected: entry too close to ask."); return; }
+
+      double lots = CalcLots(m_sym, entry, sl, "GoldSpring");
+      if(lots <= 0.0) return;
+      if(!CanEnter(m_sym, "GoldSpring")) { if(g_dashOn) SetStatus(STAT_BLOCKED, "gate"); return; }
+      if(!MarginOK(m_sym, true, lots, entry, "GoldSpring")) return;   // [G3]
+
+      if(m_trade.BuyStop(lots, entry, m_sym, sl, tp, ORDER_TIME_GTC, 0, RComment(lots, entry, sl)))
+      {
+         m_entriesToday++;
+         PrintFormat("[GoldSpring] Buy stop on %s: %.2f lots @ %.2f SL %.2f TP %.2f", m_sym, lots, entry, sl, tp);
+      }
+      else LogFail("GoldSpring");
+   }
+
+   void TryShort()
+   {
+      if(m_oneTrade && HasActive()) return;
+      if(!DayAllowed()) return;
+      if(!PendingRoomLeft()) return;
+
+      double refHigh = RefHigh();
+      double bH = iHigh(m_sym, m_tf, 2), bO = iOpen(m_sym, m_tf, 2), bC = iClose(m_sym, m_tf, 2);
+      double cH = iHigh(m_sym, m_tf, 1), cL = iLow(m_sym, m_tf, 1), cO = iOpen(m_sym, m_tf, 1), cC = iClose(m_sym, m_tf, 1);
+
+      if(!(bH > refHigh)) return;
+      if(m_brkInDir  && !(bC > bO))      return;
+      if(m_reqBeyond && !(bC > refHigh)) return;
+      if(!(cC < cO))      return;
+      if(!(cC < refHigh)) return;
+
+      double entry = cL, rangeHigh = MathMax(bH, cH), risk = rangeHigh - entry;
+      if(risk <= 0.0) { DLog(DEBUG_ERRORS, "GoldSpring", "Short rejected: degenerate risk distance."); return; }
+
+      int dg = SymDigits(m_sym);
+      double sl = NormalizeDouble(rangeHigh, dg);
+      double tp = NormalizeDouble(entry - m_rr * risk, dg);
+      entry = NormalizeDouble(entry, dg);
+
+      double bid = SymBid(m_sym);
+      if(bid <= 0.0) return;
+      if(entry >= bid - SymMinStopDist(m_sym))      // [G1]
+      { DLog(DEBUG_NORMAL, "GoldSpring", "Short rejected: entry too close to bid."); return; }
+
+      double lots = CalcLots(m_sym, entry, sl, "GoldSpring");
+      if(lots <= 0.0) return;
+      if(!CanEnter(m_sym, "GoldSpring")) { if(g_dashOn) SetStatus(STAT_BLOCKED, "gate"); return; }
+      if(!MarginOK(m_sym, false, lots, entry, "GoldSpring")) return;   // [G3]
+
+      if(m_trade.SellStop(lots, entry, m_sym, sl, tp, ORDER_TIME_GTC, 0, RComment(lots, entry, sl)))
+      {
+         m_entriesToday++;
+         PrintFormat("[GoldSpring] Sell stop on %s: %.2f lots @ %.2f SL %.2f TP %.2f", m_sym, lots, entry, sl, tp);
+      }
+      else LogFail("GoldSpring");
+   }
+};
+
+//====================================================================
+//  5. IBS  (US indices, once a day before the US cash close)  [N1]
+//====================================================================
+class CIBS : public CStratBase
+{
+   int  m_hMA;
+   int  m_sMin, m_dMin;
+   long m_mgmtDay, m_entryDay;
+
+   // high/low of the M5 bars from the session start to the decision time
+   int SessHL(datetime dayStart, double &hh, double &ll)
+   {
+      MqlRates r[];
+      datetime from = (datetime)((long)dayStart + (long)m_sMin * 60);
+      datetime to   = (datetime)((long)dayStart + (long)m_dMin * 60 - 1);
+      int n = CopyRates(m_sym, PERIOD_M5, from, to, r);
+      if(n <= 0) return 0;
+      hh = r[0].high; ll = r[0].low;
+      for(int i = 1; i < n; i++) { if(r[i].high > hh) hh = r[i].high; if(r[i].low < ll) ll = r[i].low; }
+      return n;
+   }
+   int MinBars() { return MathMax(3, (m_dMin - m_sMin) / 10); }
+
+   bool PrevHL(datetime dayStart, double &hh, double &ll)
+   {
+      for(int k = 1; k <= 10; k++)
+      {
+         datetime d = CT_DayStart((datetime)((long)dayStart - (long)k * 86400 + 12 * 3600));
+         MqlDateTime c; TimeToStruct(TZ_ServerToCT((datetime)((long)d + 12 * 3600)), c);
+         if(c.day_of_week == 0 || c.day_of_week == 6) continue;
+         if(SessHL(d, hh, ll) >= MinBars()) return true;
+      }
+      return false;
+   }
+   bool Buf1(int h, double &v)
+   {
+      double a[];
+      if(h == INVALID_HANDLE || CopyBuffer(h, 0, 1, 1, a) != 1) return false;
+      v = a[0];
+      return (v != EMPTY_VALUE && MathIsValidNumber(v));
+   }
+
+public:
+   bool Init(string sym, string name)
+   {
+      BaseInit(sym, InpIB_Magic, PERIOD_D1, "IB_v4", name, InpIB_Enable && sym != "");
+      m_hMA = INVALID_HANDLE; m_mgmtDay = -1; m_entryDay = -1;
+      if(!ParseHHMM(InpIB_SessStart, m_sMin) || !ParseHHMM(InpIB_Decide, m_dMin) || m_sMin >= m_dMin)
+      { Print("[IBS] Invalid session/decision time (HH:MM, start before decision)."); return false; }
+      if(!m_enabled) return true;
+      if(InpIB_EntryIBS <= 0.0 || InpIB_EntryIBS >= 0.5 || InpIB_ExitIBS <= 0.5 || InpIB_ExitIBS >= 1.0 ||
+         InpIB_MaxHold < 1 || InpIB_StopATR <= 0.0)
+      { Print("[IBS] Signal input out of range (entry 0-0.5, exit 0.5-1)."); return false; }
+      if(!ResolveSymbol(m_sym, name)) return false;
+      m_hATR = iATR(m_sym, PERIOD_D1, InpIB_ATRPeriod);
+      if(m_hATR == INVALID_HANDLE) { Print("[IBS] ATR handle failed."); return false; }
+      if(InpIB_UseMA)
+      {
+         m_hMA = iMA(m_sym, PERIOD_D1, InpIB_MAPeriod, 0, MODE_SMA, PRICE_CLOSE);
+         if(m_hMA == INVALID_HANDLE) { Print("[IBS] SMA handle failed."); return false; }
+      }
+      return true;
+   }
+
+   void Release() { Deinit(); if(m_hMA != INVALID_HANDLE) IndicatorRelease(m_hMA); m_hMA = INVALID_HANDLE; }
+
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      datetime now = TimeCurrent();
+      MqlDateTime c; TimeToStruct(TZ_ServerToCT(now), c);
+      if(c.day_of_week == 0 || c.day_of_week == 6) return;
+      int  tm  = CT_Minutes(now);
+      long day = CT_DayId(now);
+      RollDay(day);
+      if(g_dashOn)
+      {
+         if(CountPositions() > 0) SetStatus(STAT_ACTIVE);
+         else SetStatus(tm < m_dMin ? STAT_WAITING : STAT_MONITORING);
+      }
+      if(tm < m_dMin) return;
+      if(m_mgmtDay == day && m_entryDay == day) return;
+      if(tm > m_dMin + InpIB_Window) { m_mgmtDay = day; m_entryDay = day; return; }
+
+      datetime ds = CT_DayStart(now);
+      double hh = 0.0, ll = 0.0;
+      if(SessHL(ds, hh, ll) < MinBars()) { m_mgmtDay = day; m_entryDay = day; return; }   // holiday / no session
+      double bid = SymBid(m_sym), ask = SymAsk(m_sym);
+      if(bid <= 0.0 || ask <= 0.0) return;
+      double cl = bid;
+      if(cl > hh) hh = cl;
+      if(cl < ll) ll = cl;
+      if(hh - ll <= 0.0) { m_mgmtDay = day; m_entryDay = day; return; }
+      double ibs = (cl - ll) / (hh - ll);
+      double ph = 0.0, pl = 0.0;
+      bool havePrev = PrevHL(ds, ph, pl);
+
+      // ---- exits (once a day) ----
+      if(m_mgmtDay != day)
+      {
+         m_mgmtDay = day;
+         for(int i = PositionsTotal() - 1; i >= 0; i--)
+         {
+            ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+            if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+            bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+            int  held  = iBarShift(m_sym, PERIOD_D1, (datetime)PositionGetInteger(POSITION_TIME), false);
+            string why = "";
+            if(isBuy)
+            {
+               if(ibs >= InpIB_ExitIBS) why = StringFormat("IBS %.2f", ibs);
+               else if(InpIB_ExitPrev && havePrev && cl > ph) why = "above previous session high";
+            }
+            else
+            {
+               if(ibs <= 1.0 - InpIB_ExitIBS) why = StringFormat("IBS %.2f", ibs);
+               else if(InpIB_ExitPrev && havePrev && cl < pl) why = "below previous session low";
+            }
+            if(why == "" && held >= InpIB_MaxHold) why = StringFormat("held %d sessions", held);
+            if(why != "")
+            {
+               if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, "Exit: " + why);
+               else PrintFormat("[%s] exit FAILED #%I64u retcode=%u", m_name, tk, m_trade.ResultRetcode());
+            }
+         }
+      }
+      if(m_entryDay == day) return;
+      if(CountPositions() > 0) { m_entryDay = day; return; }
+
+      // ---- entry ----
+      bool longSig  = (InpIB_Dir != DIR_SHORT_ONLY) && ibs <= InpIB_EntryIBS;
+      bool shortSig = (InpIB_Dir != DIR_LONG_ONLY)  && ibs >= 1.0 - InpIB_EntryIBS;
+      if(!longSig && !shortSig) { m_entryDay = day; return; }
+      if(InpIB_UseMA)
+      {
+         double ma;
+         if(!Buf1(m_hMA, ma)) { m_entryDay = day; return; }
+         if(longSig && cl <= ma)  { m_entryDay = day; return; }
+         if(shortSig && cl >= ma) { m_entryDay = day; return; }
+      }
+      double atr;
+      if(!Buf1(m_hATR, atr) || atr <= 0.0) { m_entryDay = day; return; }
+      if(InpIB_MaxSpreadATR > 0.0 && (ask - bid) > InpIB_MaxSpreadATR * atr) return;   // retry next tick inside the window
+      m_entryDay = day;
+      bool isBuy = longSig;
+      double sl = isBuy ? ask - InpIB_StopATR * atr : bid + InpIB_StopATR * atr;
+      if(OpenMarket(isBuy, sl, 0.0, m_name))
+         DLog(DEBUG_NORMAL, m_name, StringFormat("%s at IBS %.2f", isBuy ? "Long" : "Short", ibs));
+   }
+};
+
+//====================================================================
+//  6. RANGE 6J  (USDJPY, Tokyo-range breakout, flat by 12:00 CT)  [N2]
+//====================================================================
+class CRange6J : public CStratBase
+{
+   int    m_dayStart;
+   long   m_day;
+   bool   m_placed, m_closed;
+   double m_hi, m_lo;
+   // [v4.42] per-instance settings (USDJPY and gold run the same rules)
+   int    m_rs, m_re, m_off;
+
+   int  SessMin(datetime srv) { return (CT_Minutes(srv) - m_dayStart + 1440) % 1440; }
+   long SessDay(datetime srv) { return ((long)TZ_ServerToCT(srv) - (long)m_dayStart * 60 + 86400) / 86400; }
+
+   void CloseAll(string why)
+   {
+      DeleteMyPendings();
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, "Closed: " + why);
+         else PrintFormat("[%s] close (%s) FAILED #%I64u retcode=%u", m_name, why, tk, m_trade.ResultRetcode());
+      }
+   }
+
+   // [v4.42] close / delete only what belongs to an EARLIER session.
+   // A restart (or VPS reboot) therefore never closes today's trade.
+   void CloseStale(long curDay)
+   {
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = OrderGetTicket(i); if(tk == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_magic) continue;
+         if(SessDay((datetime)OrderGetInteger(ORDER_TIME_SETUP)) >= curDay) continue;
+         if(!m_trade.OrderDelete(tk)) PrintFormat("[%s] delete old order FAILED #%I64u", m_name, tk);
+      }
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         if(SessDay((datetime)PositionGetInteger(POSITION_TIME)) >= curDay) continue;
+         if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, "Closed: left over from an earlier session");
+         else PrintFormat("[%s] close old position FAILED #%I64u retcode=%u", m_name, tk, m_trade.ResultRetcode());
+      }
+   }
+
+   void Place(datetime now, int sm)
+   {
+      datetime sessStart = (datetime)((long)now - (long)sm * 60 - (long)now % 60);
+      datetime from = (datetime)((long)sessStart + (long)m_rs * 60);
+      datetime to   = (datetime)((long)sessStart + (long)m_re * 60 - 1);
+      MqlRates r[];
+      int n = CopyRates(m_sym, PERIOD_M5, from, to, r);
+      int need = MathMax(6, (m_re - m_rs) / 10);
+      if(n < need) { DLog(DEBUG_NORMAL, m_name, StringFormat("No trade: only %d M5 bars in the range window.", n)); return; }
+      double hi = r[0].high, lo = r[0].low;
+      for(int i = 1; i < n; i++) { if(r[i].high > hi) hi = r[i].high; if(r[i].low < lo) lo = r[i].low; }
+      m_hi = hi; m_lo = lo;
+      double size = hi - lo;
+      if(size <= 0.0) return;
+
+      double ask = SymAsk(m_sym), bid = SymBid(m_sym);
+      if(ask <= 0.0 || bid <= 0.0) return;
+      int    dg   = SymDigits(m_sym);
+      double pt   = SymPoint(m_sym), minD = SymMinStopDist(m_sym);
+      double off  = m_off * pt, slD = size * InpRJ_SLRange;
+      double buyE = NormalizeDouble(hi + off, dg), sellE = NormalizeDouble(lo - off, dg);
+      double buySL = NormalizeDouble(buyE - slD, dg), sellSL = NormalizeDouble(sellE + slD, dg);
+      bool   up = (ask >= buyE), dn = (bid <= sellE);
+      DLog(DEBUG_NORMAL, m_name, StringFormat("Range %s - %s (%.0f pts)", DoubleToString(lo, dg), DoubleToString(hi, dg), size / pt));
+
+      // long side
+      if(up && !dn)
+      {
+         if(InpRJ_MarketIfBeyond && buySL < bid - minD) OpenMarket(true, buySL, 0.0, m_name);
+      }
+      else if(!up && buyE > ask + minD)
+      {
+         double lots = CalcLots(m_sym, buyE, buySL, m_name);
+         if(lots > 0.0 && CanEnter(m_sym, m_name) && MarginOK(m_sym, true, lots, buyE, m_name))
+         {
+            if(m_trade.BuyStop(lots, buyE, m_sym, buySL, 0.0, ORDER_TIME_GTC, 0, RComment(lots, buyE, buySL)))
+               PrintFormat("[%s] Buy stop on %s: %.2f lots @ %s SL %s", m_name, m_sym, lots, DoubleToString(buyE, dg), DoubleToString(buySL, dg));
+            else LogFail(m_name);
+         }
+      }
+      // short side
+      if(dn && !up)
+      {
+         if(InpRJ_MarketIfBeyond && sellSL > ask + minD) OpenMarket(false, sellSL, 0.0, m_name);
+      }
+      else if(!dn && sellE < bid - minD)
+      {
+         double lots = CalcLots(m_sym, sellE, sellSL, m_name);
+         if(lots > 0.0 && CanEnter(m_sym, m_name) && MarginOK(m_sym, false, lots, sellE, m_name))
+         {
+            if(m_trade.SellStop(lots, sellE, m_sym, sellSL, 0.0, ORDER_TIME_GTC, 0, RComment(lots, sellE, sellSL)))
+               PrintFormat("[%s] Sell stop on %s: %.2f lots @ %s SL %s", m_name, m_sym, lots, DoubleToString(sellE, dg), DoubleToString(sellSL, dg));
+            else LogFail(m_name);
+         }
+      }
+   }
+
+public:
+   bool Init(string sym, long magic, string comment, string name, bool enabled, int rangeStart, int rangeEnd, int offsetPts)
+   {
+      BaseInit(sym, magic, PERIOD_M5, comment, name, enabled);
+      m_day = -1; m_placed = false; m_closed = false; m_hi = 0.0; m_lo = 0.0;
+      m_rs = rangeStart; m_re = rangeEnd; m_off = offsetPts;
+      if(!ParseHHMM(InpRJ_DayStart, m_dayStart)) { PrintFormat("[%s] Invalid day start (HH:MM CT).", name); return false; }
+      if(!m_enabled) return true;
+      if(!(m_rs >= 0 && m_rs < m_re && m_re < InpRJ_CloseMin && InpRJ_CloseMin < 1440))
+      { PrintFormat("[%s] Minutes must be in order: range start < range end < auto close < 1440.", name); return false; }
+      if(!(InpRJ_FriCloseMin > m_re && InpRJ_FriCloseMin <= InpRJ_CloseMin))
+      { PrintFormat("[%s] Friday close must be after the range end and not after the normal auto close.", name); return false; }
+      if(InpRJ_SLRange <= 0.0 || m_off < 0 || InpRJ_MaxLateMin < 0) { PrintFormat("[%s] Stop multiplier must be > 0, offset and max-late >= 0.", name); return false; }
+      if(!ResolveSymbol(m_sym, name)) return false;
+      return true;
+   }
+
+   // OCO: one side filled -> delete the other side (called from OnTradeTransaction)
+   void OnFill(bool isBuy)
+   {
+      if(OrdersTotal() == 0) return;
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = OrderGetTicket(i); if(tk == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_magic) continue;
+         long ty = OrderGetInteger(ORDER_TYPE);
+         if((isBuy && ty == ORDER_TYPE_SELL_STOP) || (!isBuy && ty == ORDER_TYPE_BUY_STOP)) m_trade.OrderDelete(tk);
+      }
+   }
+
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      datetime now = TimeCurrent();
+      long sd = SessDay(now);
+      int  sm = SessMin(now);
+      if(sd != m_day)
+      {
+         CloseStale(sd);                                             // [v4.42] restart-safe
+         m_day = sd; m_placed = false; m_closed = false; m_hi = 0.0; m_lo = 0.0;
+         RollDay(sd);
+      }
+      if(CountPositions() > 0 && CountPending() > 0)                  // OCO safety net
+      {
+         int dir = 0;
+         for(int i = PositionsTotal() - 1; i >= 0; i--)
+         {
+            ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+            if(PositionGetString(POSITION_SYMBOL) == m_sym && PositionGetInteger(POSITION_MAGIC) == m_magic)
+               dir = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? 1 : -1;
+         }
+         if(dir != 0) OnFill(dir > 0);
+      }
+      if(g_dashOn)
+      {
+         if(CountPositions() > 0) SetStatus(STAT_ACTIVE);
+         else if(CountPending() > 0) SetStatus(STAT_SIGNAL, "orders resting");
+         else if(m_closed) SetStatus(STAT_COOLDOWN, "day closed");
+         else SetStatus(sm < m_re ? STAT_WAITING : STAT_MONITORING);
+      }
+      // [v4.42] Friday closes a few minutes early: US-holiday Fridays end at 12:00 CT,
+      // so a 12:00 CT close never fires and the trade would be held over the weekend.
+      MqlDateTime ct; TimeToStruct(TZ_ServerToCT(now), ct);
+      int closeMin = (ct.day_of_week == 5) ? InpRJ_FriCloseMin : InpRJ_CloseMin;
+      if(!m_closed && sm >= closeMin) { m_closed = true; CloseAll(ct.day_of_week == 5 ? "Friday auto close" : "auto close"); return; }
+      if(!m_placed && !m_closed && sm >= m_re)
+      {
+         m_placed = true;
+         if(HasActive())
+            DLog(DEBUG_NORMAL, m_name, "Today's orders / trade already exist (restart) - managing them.");
+         else if(InpRJ_MaxLateMin > 0 && sm > m_re + InpRJ_MaxLateMin)
+            DLog(DEBUG_NORMAL, m_name, StringFormat("Missed today's order time by %d min - no trade today (no late catch-up).", sm - m_re));
+         else if(InpEnableEA) Place(now, sm);
+      }
+   }
+};
+
+//====================================================================
+//  7. NASMOM  (Nasdaq 5-minute momentum, long only)  [N3]
+//====================================================================
+struct SNMTrail { ulong ticket; double best; datetime lastBar; };
+
+class CNasMom : public CStratBase
+{
+   int      m_hEMA;
+   int      m_open;
+   long     m_doneDay;
+   int      m_tries;
+   datetime m_lastM5;
+   SNMTrail m_tr[];
+
+   int TIdx(ulong tk) { for(int i = 0; i < ArraySize(m_tr); i++) if(m_tr[i].ticket == tk) return i; return -1; }
+   void TClean()
+   {
+      for(int i = ArraySize(m_tr) - 1; i >= 0; i--)
+         if(!PositionSelectByTicket(m_tr[i].ticket))
+         { int n = ArraySize(m_tr); m_tr[i] = m_tr[n - 1]; ArrayResize(m_tr, n - 1); }
+   }
+   bool OpenedToday(long ctDay)
+   {
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         if(CT_DayId((datetime)PositionGetInteger(POSITION_TIME)) == ctDay) return true;
+      }
+      return false;
+   }
+   // best price since entry from the M5 bars (new or restarted trades)
+   double BestSince(bool buy, double entry, datetime opened, datetime upTo)
+   {
+      MqlRates r[];
+      int sh = iBarShift(m_sym, PERIOD_M5, opened, false);
+      datetime from = iTime(m_sym, PERIOD_M5, MathMax(sh, 0));
+      int n = CopyRates(m_sym, PERIOD_M5, from, upTo, r);
+      double b = entry;
+      for(int i = 0; i < n; i++) { if(r[i].time > upTo) break; b = buy ? MathMax(b, r[i].high) : MathMin(b, r[i].low); }
+      return b;
+   }
+
+public:
+   bool Init()
+   {
+      BaseInit(InpNM_Symbol, InpNM_Magic, PERIOD_M5, "NM_v4", "NasMom", InpNM_Enable);
+      m_hEMA = INVALID_HANDLE; m_doneDay = -1; m_tries = 0; m_lastM5 = 0; ArrayResize(m_tr, 0);
+      if(!ParseHHMM(InpNM_OpenCT, m_open)) { Print("[NasMom] Invalid open time (HH:MM CT)."); return false; }
+      if(!m_enabled) return true;
+      if(InpNM_StopPct <= 0.0 || InpNM_TrailATR <= 0.0 || InpNM_EMAPeriod < 1 || InpNM_ATRPeriod < 1 || InpNM_LockR < 0.0)
+      { Print("[NasMom] A stop / trail / period input is out of range."); return false; }
+      if(!ResolveSymbol(m_sym, "NasMom")) return false;
+      m_hEMA = iMA(m_sym, PERIOD_M5, InpNM_EMAPeriod, 0, MODE_EMA, PRICE_CLOSE);
+      m_hATR = iATR(m_sym, PERIOD_M5, InpNM_ATRPeriod);
+      if(m_hEMA == INVALID_HANDLE || m_hATR == INVALID_HANDLE) { Print("[NasMom] Indicator handles failed."); return false; }
+      return true;
+   }
+   void Release() { Deinit(); if(m_hEMA != INVALID_HANDLE) IndicatorRelease(m_hEMA); m_hEMA = INVALID_HANDLE; }
+
+   // trailing stop on each new M5 bar - runs even with the master switch off
+   void Manage()
+   {
+      if(!m_enabled) return;
+      datetime b0 = iTime(m_sym, PERIOD_M5, 0);
+      if(b0 == 0 || b0 == m_lastM5) return;
+      m_lastM5 = b0;
+      if(CountPositions() == 0) { if(ArraySize(m_tr) > 0) ArrayResize(m_tr, 0); return; }
+      TClean();
+      double atr[1];
+      if(CopyBuffer(m_hATR, 0, 1, 1, atr) != 1 || atr[0] <= 0.0) return;
+      MqlRates b1[];
+      if(CopyRates(m_sym, PERIOD_M5, 1, 1, b1) != 1) return;
+      double pt = SymPoint(m_sym), minD = SymMinStopDist(m_sym);
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         bool     buy    = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+         double   entry  = PositionGetDouble(POSITION_PRICE_OPEN), sl = PositionGetDouble(POSITION_SL);
+         datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
+         int k = TIdx(tk);
+         if(k < 0)
+         {
+            k = ArraySize(m_tr); ArrayResize(m_tr, k + 1);
+            m_tr[k].ticket = tk; m_tr[k].best = BestSince(buy, entry, opened, b1[0].time); m_tr[k].lastBar = b1[0].time;
+         }
+         else if(b1[0].time > m_tr[k].lastBar)
+         {
+            if((long)b1[0].time + 300 > (long)opened)
+               m_tr[k].best = buy ? MathMax(m_tr[k].best, b1[0].high) : MathMin(m_tr[k].best, b1[0].low);
+            m_tr[k].lastBar = b1[0].time;
+         }
+         double R = entry * InpNM_StopPct / 100.0;
+         bool active = buy ? (m_tr[k].best - entry >= InpNM_TrailStartR * R) : (entry - m_tr[k].best >= InpNM_TrailStartR * R);
+         if(!active) continue;
+         int dg = SymDigits(m_sym);
+         double cand   = NormalizeDouble(buy ? m_tr[k].best - InpNM_TrailATR * atr[0] : m_tr[k].best + InpNM_TrailATR * atr[0], dg);
+         double lockPx = NormalizeDouble(buy ? entry + InpNM_LockR * R : entry - InpNM_LockR * R, dg);
+         if(InpNM_TrailMode == NMTRAIL_PROFIT_ONLY)
+         {
+            if(buy ? (cand < lockPx) : (cand > lockPx)) continue;     // still in the loss zone: keep the original stop
+         }
+         else if(InpNM_TrailMode == NMTRAIL_BE_THEN)
+            cand = buy ? MathMax(cand, lockPx) : MathMin(cand, lockPx);
+         double bid = SymBid(m_sym), ask = SymAsk(m_sym);
+         bool better = buy ? (cand > sl + pt * 0.5) : (sl <= 0.0 || cand < sl - pt * 0.5);
+         bool legal  = buy ? (cand < bid - minD) : (cand > ask + minD);
+         if(!better || !legal) continue;
+         if(m_trade.PositionModify(tk, cand, PositionGetDouble(POSITION_TP)))
+            DLog(DEBUG_VERBOSE, m_name, StringFormat("Trail #%I64u -> %.2f (best %.2f, ATR %.2f)", tk, cand, m_tr[k].best, atr[0]));
+         else PrintFormat("[%s] trail modify FAILED #%I64u retcode=%u", m_name, tk, m_trade.ResultRetcode());
+      }
+   }
+
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      datetime now = TimeCurrent();
+      datetime ct  = TZ_ServerToCT(now);
+      MqlDateTime c; TimeToStruct(ct, c);
+      long day = CT_DayId(now);
+      RollDay(day);
+      if(g_dashOn) SetStatus(CountPositions() > 0 ? STAT_ACTIVE : (m_doneDay == day ? STAT_COOLDOWN : STAT_WAITING));
+      if(c.day_of_week == 0 || c.day_of_week == 6) return;
+      if(day == m_doneDay) return;
+      int tm = CT_Minutes(now), sig = m_open + 5;
+      if(tm < sig) { m_tries = 0; return; }
+      if(tm > sig + InpNM_WindowMin) { m_doneDay = day; return; }
+      datetime srvBar = (datetime)((long)now - ((long)ct % 86400 - (long)m_open * 60));
+      int sh = iBarShift(m_sym, PERIOD_M5, srvBar, true);
+      if(sh < 0) { m_doneDay = day; DLog(DEBUG_NORMAL, m_name, "No 08:30 CT candle today (holiday)."); return; }
+      if(sh == 0) return;                                    // the next candle has not started yet
+      MqlRates r[]; double ema[1];
+      if(CopyRates(m_sym, PERIOD_M5, sh, 1, r) != 1 || CopyBuffer(m_hEMA, 0, sh, 1, ema) != 1) return;
+      bool up = r[0].close > ema[0], dn = r[0].close < ema[0];
+      if((!up && !dn) || (up && InpNM_Dir == DIR_SHORT_ONLY) || (dn && InpNM_Dir == DIR_LONG_ONLY)) { m_doneDay = day; return; }
+      if(OpenedToday(day)) { m_doneDay = day; return; }
+      if(InpNM_OnePosition && CountPositions() > 0) { m_doneDay = day; return; }
+      bool   buy = up;
+      double px  = buy ? SymAsk(m_sym) : SymBid(m_sym);
+      if(px <= 0.0) return;
+      double sl  = buy ? px * (1.0 - InpNM_StopPct / 100.0) : px * (1.0 + InpNM_StopPct / 100.0);
+      if(OpenMarket(buy, sl, 0.0, m_name))
+      {
+         m_doneDay = day;
+         DLog(DEBUG_NORMAL, m_name, StringFormat("%s: 08:30 candle close %.2f vs EMA%d %.2f", buy ? "LONG" : "SHORT", r[0].close, InpNM_EMAPeriod, ema[0]));
+      }
+      else if(++m_tries >= 5) m_doneDay = day;
+   }
+};
+
+//====================================================================
+//  8. RANGE DE40  (server-time range breakout, flat by 18:00)  [N4]
+//====================================================================
+class CRangeDE40 : public CStratBase
+{
+   int    m_start, m_end, m_close;
+   long   m_day;
+   bool   m_placed, m_closed;
+
+   void CloseAll(string why)
+   {
+      DeleteMyPendings();
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, "Closed: " + why);
+         else PrintFormat("[%s] close (%s) FAILED #%I64u retcode=%u", m_name, why, tk, m_trade.ResultRetcode());
+      }
+   }
+   bool PlaceStop(bool buy, double entry, double sl)
+   {
+      double lots = CalcLots(m_sym, entry, sl, m_name);
+      if(lots <= 0.0 || !CanEnter(m_sym, m_name) || !MarginOK(m_sym, buy, lots, entry, m_name)) return false;
+      bool ok = buy ? m_trade.BuyStop(lots, entry, m_sym, sl, 0.0, ORDER_TIME_GTC, 0, RComment(lots, entry, sl))
+                    : m_trade.SellStop(lots, entry, m_sym, sl, 0.0, ORDER_TIME_GTC, 0, RComment(lots, entry, sl));
+      if(!ok) LogFail(m_name);
+      return ok;
+   }
+   void Place(datetime now)
+   {
+      long d0 = ((long)now / 86400) * 86400;
+      datetime from = (datetime)(d0 + (long)m_start * 60), to = (datetime)(d0 + (long)m_end * 60 - 1);
+      MqlRates r[];
+      int n = CopyRates(m_sym, PERIOD_M5, from, to, r);
+      int need = MathMax(6, (m_end - m_start) / 10);
+      if(n < need) { DLog(DEBUG_NORMAL, m_name, StringFormat("No trade: only %d M5 bars in the range.", n)); return; }
+      double hi = r[0].high, lo = r[0].low;
+      for(int i = 1; i < n; i++) { hi = MathMax(hi, r[i].high); lo = MathMin(lo, r[i].low); }
+      if(hi - lo <= 0.0) return;
+      int dg = SymDigits(m_sym);
+      double pt = SymPoint(m_sym), off = InpRB_OffsetPts * pt, minD = SymMinStopDist(m_sym);
+      double buyE = NormalizeDouble(hi + off, dg), sellE = NormalizeDouble(lo - off, dg);
+      double buySL = NormalizeDouble(lo - off, dg), sellSL = NormalizeDouble(hi + off, dg);   // stop = opposite side
+      double ask = SymAsk(m_sym), bid = SymBid(m_sym);
+      if(ask <= 0.0 || bid <= 0.0) return;
+      bool up = (ask >= buyE), dn = (bid <= sellE);
+      DLog(DEBUG_NORMAL, m_name, StringFormat("Range %.1f - %.1f (%.0f pts)", lo, hi, (hi - lo) / pt));
+      if(up && dn) return;
+      if(up)  { if(InpRB_MarketIfBeyond) OpenMarket(true, buySL, 0.0, m_name); }
+      else if(buyE > ask + minD) PlaceStop(true, buyE, buySL);
+      if(dn)  { if(InpRB_MarketIfBeyond) OpenMarket(false, sellSL, 0.0, m_name); }
+      else if(!up && sellE < bid - minD) PlaceStop(false, sellE, sellSL);
+   }
+
+public:
+   bool Init()
+   {
+      string sym = InpRB_Symbol;
+      if(InpRB_Enable && !SymbolSelect(sym, true))
+      {
+         string alt[] = {"DE40", "GER40", "DAX40", "GER30", "DE30", "DAX", "GERMANY40"};
+         sym = "";
+         for(int i = 0; i < ArraySize(alt); i++) if(SymbolSelect(alt[i], true)) { sym = alt[i]; break; }
+         if(sym == "") { PrintFormat("[RangeDE40] SYMBOL ERROR: '%s' and its usual aliases not found.", InpRB_Symbol); return false; }
+      }
+      BaseInit(sym, InpRB_Magic, PERIOD_M5, "RB_v4", "RangeDE40", InpRB_Enable);
+      m_day = -1; m_placed = false; m_closed = false;
+      if(!ParseHHMM(InpRB_RangeStart, m_start) || !ParseHHMM(InpRB_RangeEnd, m_end) || !ParseHHMM(InpRB_CloseTime, m_close))
+      { Print("[RangeDE40] Invalid HH:MM time."); return false; }
+      if(!m_enabled) return true;
+      if(!(m_start < m_end && m_end < m_close)) { Print("[RangeDE40] Times must be in order: start < end < close."); return false; }
+      if(!ResolveSymbol(m_sym, "RangeDE40")) return false;
+      return true;
+   }
+   void OnFill(bool isBuy)
+   {
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = OrderGetTicket(i); if(tk == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_magic) continue;
+         long ty = OrderGetInteger(ORDER_TYPE);
+         if((isBuy && ty == ORDER_TYPE_SELL_STOP) || (!isBuy && ty == ORDER_TYPE_BUY_STOP)) m_trade.OrderDelete(tk);
+      }
+   }
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      datetime now = TimeCurrent();
+      long day = (long)now / 86400;
+      int  tm  = (int)(((long)now % 86400) / 60);
+      if(day != m_day)
+      {
+         if(HasActive()) CloseAll("left over from the previous day");
+         m_day = day; m_placed = false; m_closed = false;
+         RollDay(day);
+      }
+      if(CountPositions() > 0 && CountPending() > 0)                   // OCO safety net
+      {
+         for(int i = PositionsTotal() - 1; i >= 0; i--)
+         {
+            ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+            if(PositionGetString(POSITION_SYMBOL) == m_sym && PositionGetInteger(POSITION_MAGIC) == m_magic)
+            { OnFill(PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY); break; }
+         }
+      }
+      if(g_dashOn)
+      {
+         if(CountPositions() > 0) SetStatus(STAT_ACTIVE);
+         else if(CountPending() > 0) SetStatus(STAT_SIGNAL, "orders resting");
+         else if(m_closed) SetStatus(STAT_COOLDOWN, "day closed");
+         else SetStatus(tm < m_end ? STAT_WAITING : STAT_MONITORING);
+      }
+      MqlDateTime c; TimeToStruct(now, c);
+      if(c.day_of_week == 0 || c.day_of_week == 6) return;
+      if(!m_closed && tm >= m_close) { m_closed = true; CloseAll("18:00 close"); return; }
+      if(!m_placed && !m_closed && tm >= m_end)
+      {
+         m_placed = true;
+         if(InpEnableEA) Place(now);
+      }
+   }
+};
+
+//====================================================================
+//  9. DONCHIAN  (XAUUSD channel breakout on M1 closes)  [N5]
+//====================================================================
+class CDonchian : public CStratBase
+{
+   bool     m_armL, m_armS;
+   datetime m_lastSig;
+
+public:
+   bool Init()
+   {
+      BaseInit(InpDC_Symbol, InpDC_Magic, InpDC_SigTF, "DC_v4", "Donchian", InpDC_Enable);
+      m_armL = true; m_armS = true; m_lastSig = 0;
+      if(!m_enabled) return true;
+      if(InpDC_Bars < 2 || InpDC_SLPct <= 0.0 || InpDC_TPPct <= 0.0 || InpDC_TrailPct < 0.0)
+      { Print("[Donchian] Input out of range."); return false; }
+      if(!ResolveSymbol(m_sym, "Donchian")) return false;
+      return true;
+   }
+   // trailing stop: runs every pass, even with the master switch off
+   void Manage()
+   {
+      if(!m_enabled || InpDC_TrailArmPct <= 0.0 || InpDC_TrailPct <= 0.0) return;
+      if(CountPositions() == 0) return;
+      double bid = SymBid(m_sym), ask = SymAsk(m_sym);
+      if(bid <= 0.0 || ask <= 0.0) return;
+      double minD = SymMinStopDist(m_sym), pt = SymPoint(m_sym);
+      int dg = SymDigits(m_sym);
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         bool   buy   = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+         double entry = PositionGetDouble(POSITION_PRICE_OPEN), sl = PositionGetDouble(POSITION_SL), tp = PositionGetDouble(POSITION_TP);
+         double px    = buy ? bid : ask;
+         bool armed = buy ? ((px - entry) / entry * 100.0 >= InpDC_TrailArmPct || sl > entry)
+                          : ((entry - px) / entry * 100.0 >= InpDC_TrailArmPct || (sl > 0.0 && sl < entry));
+         if(!armed) continue;
+         double cand = NormalizeDouble(buy ? px * (1.0 - InpDC_TrailPct / 100.0) : px * (1.0 + InpDC_TrailPct / 100.0), dg);
+         double step = MathMax(pt, px * 0.00002);
+         bool better = buy ? (cand > sl + step) : (sl <= 0.0 || cand < sl - step);
+         bool legal  = buy ? (cand < bid - minD) : (cand > ask + minD);
+         if(better && legal && !m_trade.PositionModify(tk, cand, tp))
+            DLog(DEBUG_VERBOSE, m_name, StringFormat("Trail modify failed retcode=%u", m_trade.ResultRetcode()));
+      }
+   }
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      RollDay(CT_DayId(TimeCurrent()));
+      if(g_dashOn) SetStatus(CountPositions() > 0 ? STAT_ACTIVE : STAT_MONITORING,
+                             StringFormat("L %s / S %s", m_armL ? "armed" : "off", m_armS ? "armed" : "off"));
+      datetime b0 = iTime(m_sym, InpDC_SigTF, 0);
+      if(b0 == 0 || b0 == m_lastSig) return;
+      int hi = iHighest(m_sym, InpDC_ChanTF, MODE_HIGH, InpDC_Bars, 1);
+      int lo = iLowest (m_sym, InpDC_ChanTF, MODE_LOW,  InpDC_Bars, 1);
+      double c1 = iClose(m_sym, InpDC_SigTF, 1);
+      if(hi < 0 || lo < 0 || c1 <= 0.0) return;                         // history not ready: retry
+      m_lastSig = b0;
+      double up = iHigh(m_sym, InpDC_ChanTF, hi), dn = iLow(m_sym, InpDC_ChanTF, lo), mid = (up + dn) / 2.0;
+      if(!m_armL && c1 < mid) m_armL = true;                             // re-enable after a close back through the midpoint
+      if(!m_armS && c1 > mid) m_armS = true;
+      if(c1 > up && m_armL && InpDC_Dir != DIR_SHORT_ONLY)
+      {
+         double px = SymAsk(m_sym);
+         if(OpenMarket(true, px * (1.0 - InpDC_SLPct / 100.0), px * (1.0 + InpDC_TPPct / 100.0), m_name)) m_armL = false;
+      }
+      else if(c1 < dn && m_armS && InpDC_Dir != DIR_LONG_ONLY)
+      {
+         double px = SymBid(m_sym);
+         if(OpenMarket(false, px * (1.0 + InpDC_SLPct / 100.0), px * (1.0 - InpDC_TPPct / 100.0), m_name)) m_armS = false;
+      }
+   }
+};
+
+//====================================================================
+//  10. ATR CANDLE  (XAUUSD H1 big-candle breakout)  [N6]
+//====================================================================
+class CATRCandle : public CStratBase
+{
+public:
+   bool Init()
+   {
+      BaseInit(InpAC_Symbol, InpAC_Magic, InpAC_TF, "AC_v4", "ATRCandle", InpAC_Enable);
+      if(!m_enabled) return true;
+      if(InpAC_ATRPeriod < 1 || InpAC_SLPct <= 0.0 || InpAC_TPPct <= 0.0 || InpAC_ZonePct <= 0.0 || InpAC_ZonePct >= 50.0 || InpAC_MaxOpen < 0)
+      { Print("[ATRCandle] Input out of range."); return false; }
+      if(!ResolveSymbol(m_sym, "ATRCandle")) return false;
+      m_hATR = iATR(m_sym, InpAC_TF, InpAC_ATRPeriod);
+      if(m_hATR == INVALID_HANDLE) { Print("[ATRCandle] ATR handle failed."); return false; }
+      return true;
+   }
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      RollDay(CT_DayId(TimeCurrent()));
+      if(g_dashOn) SetStatus(CountPositions() > 0 ? STAT_ACTIVE : STAT_MONITORING, StringFormat("%d open", CountPositions()));
+      if(!NewBar()) return;
+      double atr[1]; MqlRates c[];
+      if(CopyBuffer(m_hATR, 0, 1, 1, atr) != 1 || CopyRates(m_sym, InpAC_TF, 1, 1, c) != 1) { m_lastBar = 0; return; }   // retry
+      double rng = c[0].high - c[0].low;
+      if(atr[0] <= 0.0 || rng <= InpAC_RangeMult * atr[0]) return;
+      double pos = (c[0].close - c[0].low) / rng;
+      bool buy = pos >= 1.0 - InpAC_ZonePct / 100.0, sell = pos <= InpAC_ZonePct / 100.0;
+      if(!buy && !sell) return;
+      if(InpAC_MaxOpen > 0 && CountPositions() >= InpAC_MaxOpen)
+      { DLog(DEBUG_NORMAL, m_name, StringFormat("Signal skipped: %d trades already open (cap %d).", CountPositions(), InpAC_MaxOpen)); return; }
+      double cl = c[0].close;
+      if(buy) OpenMarket(true,  cl * (1.0 - InpAC_SLPct / 100.0), cl * (1.0 + InpAC_TPPct / 100.0), m_name);
+      else    OpenMarket(false, cl * (1.0 + InpAC_SLPct / 100.0), cl * (1.0 - InpAC_TPPct / 100.0), m_name);
+   }
+};
+
+//====================================================================
+//  INSTANCES
+//====================================================================
+CVaultBreak g_vb;
+CNightOrb   g_no;
+CSmashDay   g_sd;
+CGoldSpring g_gs;
+CIBS        g_ib1, g_ib2;
+CRange6J    g_rj, g_rg;   // [v4.42] USDJPY + gold
+CNasMom     g_nm;
+CRangeDE40  g_rb;
+CDonchian   g_dc;
+CATRCandle  g_ac;
+
+//====================================================================
+//  DASHBOARD  -- [P4] skipped in non-visual tester runs
+//====================================================================
+#define DB_CARD C'30,33,41'
+#define DB_BORD C'62,66,78'
+#define DB_TXT  C'222,226,232'
+#define DB_MUT  C'150,156,168'
+#define DB_GRN  C'82,214,120'
+#define DB_RED  C'236,92,92'
+#define DB_AMB  C'240,182,72'
+#define DB_ACC  C'92,150,240'
+
+void DBRect(string n, int x, int y, int w, int h, color bg, color bord)
+{
+   if(ObjectFind(0, n) < 0) ObjectCreate(0, n, OBJ_RECTANGLE_LABEL, 0, 0, 0);
+   ObjectSetInteger(0, n, OBJPROP_CORNER, InpDashCorner);
+   ObjectSetInteger(0, n, OBJPROP_XDISTANCE, x); ObjectSetInteger(0, n, OBJPROP_YDISTANCE, y);
+   ObjectSetInteger(0, n, OBJPROP_XSIZE, w);     ObjectSetInteger(0, n, OBJPROP_YSIZE, h);
+   ObjectSetInteger(0, n, OBJPROP_BGCOLOR, bg);
+   ObjectSetInteger(0, n, OBJPROP_BORDER_TYPE, BORDER_FLAT);
+   ObjectSetInteger(0, n, OBJPROP_COLOR, bord);
+   ObjectSetInteger(0, n, OBJPROP_BACK, false);
+   ObjectSetInteger(0, n, OBJPROP_SELECTABLE, false);
+   ObjectSetInteger(0, n, OBJPROP_HIDDEN, true);
+}
+
+void DBText(string n, int x, int y, string txt, color clr, int size)
+{
+   if(ObjectFind(0, n) < 0) ObjectCreate(0, n, OBJ_LABEL, 0, 0, 0);
+   ObjectSetInteger(0, n, OBJPROP_CORNER, InpDashCorner);
+   ObjectSetInteger(0, n, OBJPROP_ANCHOR, ANCHOR_LEFT_UPPER);
+   ObjectSetInteger(0, n, OBJPROP_XDISTANCE, x); ObjectSetInteger(0, n, OBJPROP_YDISTANCE, y);
+   ObjectSetString (0, n, OBJPROP_TEXT, txt);
+   ObjectSetInteger(0, n, OBJPROP_COLOR, clr);
+   ObjectSetString (0, n, OBJPROP_FONT, "Consolas");
+   ObjectSetInteger(0, n, OBJPROP_FONTSIZE, size);
+   ObjectSetInteger(0, n, OBJPROP_SELECTABLE, false);
+   ObjectSetInteger(0, n, OBJPROP_HIDDEN, true);
+}
+
+color StatusColor(EStratStatus s)
+{
+   switch(s)
+   {
+      case STAT_ACTIVE:     return DB_GRN;
+      case STAT_SIGNAL:     return DB_AMB;
+      case STAT_MONITORING: return DB_ACC;
+      case STAT_BLOCKED:
+      case STAT_ERROR:      return DB_RED;
+   }
+   return DB_MUT;
+}
+
+void StratRow(int idx, int x, int y, CStratBase &s)
+{
+   string tag = "DB_s" + (string)idx + "_";
+   DBText(tag + "n",  x,      y,      StringFormat("%-10s", s.Name()), DB_TXT, 9);
+   DBText(tag + "sy", x + 92, y,      StringFormat("%-10s", s.Sym()),  DB_MUT, 9);
+   DBText(tag + "st", x + 180, y,     s.StatusText(), StatusColor(s.Status()), 9);
+   double pl = s.OpenPL();
+   DBText(tag + "pl", x + 92, y + 13, StringFormat("P/L %8.2f   entries %d", pl, s.EntriesToday()),
+          pl >= 0 ? DB_GRN : DB_RED, 9);
+}
+
+void UpdateDashboard()
+{
+   int X = InpDashX, Y = InpDashY, W = 360, st = 16;
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   double dayPL = eq - g_dayStartEquity;
+   double dayPct = (g_dayStartEquity > 0.0) ? dayPL / g_dayStartEquity * 100.0 : 0.0;
+
+   DBRect("DB_card",  X, Y, W, 640, DB_CARD, DB_BORD);
+   DBRect("DB_title", X, Y, W, 22,  DB_ACC,  DB_ACC);
+   DBText("DB_ttl", X + 10, Y + 4, "NAS + GOLD PORTFOLIO (11)  v4.42", (color)C'12,16,24', 10);
+
+   int cx = X + 14, yy = Y + 32;
+
+   DBText("DB_ct", cx, yy, StringFormat("Central  %s", TimeToString(TZ_ServerToCT(TimeCurrent()), TIME_DATE|TIME_MINUTES)), DB_MUT, 9); yy += st + 2;
+   DBText("DB_eq", cx, yy, StringFormat("Equity   %12.2f", eq), DB_TXT, 9); yy += st;
+   DBText("DB_pl", cx, yy, StringFormat("Day P/L  %11.2f (%.2f%%)", dayPL, dayPct), dayPL >= 0 ? DB_GRN : DB_RED, 9); yy += st;
+
+   string riskTxt = (InpRiskMode == RISK_FIXED_LOT)    ? StringFormat("fixed %.2f lots", InpFixedLot)
+                  : (InpRiskMode == RISK_FIXED_DOLLAR) ? StringFormat("fixed $%.0f", InpFixedDollarRisk)
+                                                       : StringFormat("%.2f%% equity", InpRiskPercent);
+   DBText("DB_rk", cx, yy, "Risk     " + riskTxt, DB_TXT, 9); yy += st;
+   double eqd = MathMax(eq, 1.0);
+   DBText("DB_or", cx, yy, StringFormat("Open risk %.2f%%%s", OpenRiskMoney() / eqd * 100.0,
+          InpMaxOpenRiskPct > 0.0 ? StringFormat(" / cap %.2f%%", InpMaxOpenRiskPct) : ""), DB_TXT, 9); yy += st;
+
+   string fcTxt = "Fri close OFF";
+   color  fcClr = DB_MUT;
+   if(InpFC_Enable)
+   {
+      int gc = (g_fcCloseGS > 0) ? g_fcCloseGS : g_fcCloseSD;
+      fcTxt = StringFormat("Fri close ON  -%dm  gold %s  index %s", InpFC_MinutesBefore,
+                           gc > 0 ? FC_SecsText(gc - InpFC_MinutesBefore * 60) : "-",
+                           g_fcCloseIdx > 0 ? FC_SecsText(g_fcCloseIdx - InpFC_MinutesBefore * 60) : "-");
+      bool inWin = (InpFC_Gold && FC_InWindow(InpGS_Symbol)) || (InpFC_Index && FC_InWindow(g_sym));
+      fcClr = inWin ? DB_AMB : DB_TXT;
+      if(inWin) fcTxt += "  [ACTIVE]";
+   }
+   DBText("DB_fc", cx, yy, fcTxt, fcClr, 9); yy += st;
+
+   string lockTxt = g_pfLocked ? ("PROP LOCK: " + g_pfLockReason)
+                  : g_dailyLocked ? ("DAILY LOCK: " + g_dailyLockReason) : "No locks active";
+   DBText("DB_lk", cx, yy, lockTxt, (g_pfLocked || g_dailyLocked) ? DB_RED : DB_GRN, 9); yy += st + 6;
+
+   DBRect("DB_div", cx, yy, W - 28, 1, DB_BORD, DB_BORD); yy += 8;
+   StratRow(1, cx, yy, g_vb); yy += st + 15;
+   StratRow(2, cx, yy, g_no); yy += st + 15;
+   StratRow(3, cx, yy, g_sd); yy += st + 15;
+   StratRow(4, cx, yy, g_gs); yy += st + 15;
+   StratRow(5, cx, yy, g_ib1); yy += st + 15;
+   StratRow(6, cx, yy, g_ib2); yy += st + 15;
+   StratRow(7, cx, yy, g_rj); yy += st + 15;
+   StratRow(8, cx, yy, g_nm); yy += st + 15;
+   StratRow(9, cx, yy, g_rb); yy += st + 15;
+   StratRow(10, cx, yy, g_dc); yy += st + 15;
+   StratRow(11, cx, yy, g_ac); yy += st + 15;
+   StratRow(12, cx, yy, g_rg);
+}
+
+//====================================================================
+//  ORCHESTRATION
+//====================================================================
+void ProcessAll()
+{
+   if(g_busy) return;
+
+   // [P6] Collapse repeat ticks inside the same server second. A new bar
+   // on any watched timeframe always gets through.
+   datetime now = TimeCurrent();
+   datetime bVB = InpVB_Enable ? iTime(g_sym, InpVB_Timeframe, 0) : 0;
+   datetime bNO = InpNO_Enable ? iTime(g_sym, InpNO_Timeframe, 0) : 0;
+   datetime bSD = InpSD_Enable ? iTime(InpSD_Symbol, InpSD_Timeframe, 0) : 0;
+   datetime bGS = InpGS_Enable ? iTime(InpGS_Symbol, InpGS_Timeframe, 0) : 0;
+
+   bool newBarAny = (bVB != g_stampVB) || (bNO != g_stampNO) || (bSD != g_stampSD) || (bGS != g_stampGS);
+   if(!newBarAny && now == g_lastPassSecond) return;
+
+   g_stampVB = bVB; g_stampNO = bNO; g_stampSD = bSD; g_stampGS = bGS;
+   g_lastPassSecond = now;
+
+   g_busy = true;
+
+   UpdateDayState();
+   CheckDailyLimits();
+   CheckPropFirm();
+   FC_Process();                                   // [W1] optional Friday hard close
+
+   // Index time exits always run, even with the master switch off, so a
+   // live index trade is never stranded past its exit time.
+   if(PositionsTotal() > 0) { g_vb.ManageExits(); g_no.ManageExits(); }
+   g_nm.Manage();                                  // [N3] NasMom trailing stop (runs with the master switch off too)
+   g_dc.Manage();                                  // [N5] Donchian trailing stop
+
+   if(InpEnableEA)
+   {
+      g_vb.Process();
+      g_no.Process();
+      g_sd.Process();
+      g_gs.Process();
+      g_ib1.Process();
+      g_ib2.Process();
+      g_nm.Process();
+      g_dc.Process();
+      g_ac.Process();
+   }
+   g_rb.Process();          // runs with the master switch off too, so its 18:00 close always happens
+   g_rj.Process();          // runs with the master switch off too, so its 12:00 CT close always happens
+   g_rg.Process();          // [v4.42] gold 6J, same
+
+   if(g_dashOn) UpdateDashboard();
+
+   g_busy = false;
+}
+
+int OnInit()
+{
+   ChartSetInteger(0, CHART_SHOW_GRID, false);
+
+   g_sym = _Symbol;
+   if(!SymbolSelect(g_sym, true)) { Print("FATAL: could not select the chart symbol."); return INIT_FAILED; }
+
+   if(!ParseHHMM(InpAnchor, g_anchorMin) || !ParseHHMM(InpSessStart, g_sessStartMin) || !ParseHHMM(InpSessEnd, g_sessEndMin))
+   { Print("FATAL: a shared time input is not valid HH:MM."); return INIT_PARAMETERS_INCORRECT; }
+   if(g_sessEndMin <= g_sessStartMin)
+   { Print("FATAL: the ATR session end must be after its start."); return INIT_PARAMETERS_INCORRECT; }
+
+   g_sessTF = PickSessionTF(g_sessStartMin, g_sessEndMin);
+   g_dashOn = InpShowDash && (!(bool)MQLInfoInteger(MQL_TESTER) || (bool)MQLInfoInteger(MQL_VISUAL_MODE));
+
+   InitPersistentState();
+
+   if(!g_vb.Init()) { Print("FATAL: VaultBreak init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_no.Init()) { Print("FATAL: NightORB init failed.");   return INIT_PARAMETERS_INCORRECT; }
+   if(!g_sd.Init()) { Print("FATAL: SmashDay init failed.");   return INIT_PARAMETERS_INCORRECT; }
+   if(!g_gs.Init()) { Print("FATAL: GoldSpring init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_ib1.Init(InpIB_Symbol1, "IBS " + InpIB_Symbol1)) { Print("FATAL: IBS (symbol 1) init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_ib2.Init(InpIB_Symbol2, "IBS " + InpIB_Symbol2)) { Print("FATAL: IBS (symbol 2) init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(InpIB_Enable && InpIB_Symbol1 != "" && InpIB_Symbol1 == InpIB_Symbol2)
+   { Print("FATAL: IBS symbol 1 and symbol 2 are the same."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_rj.Init(InpRJ_Symbol, InpRJ_Magic, "RJ_v4", "Range6J", InpRJ_Enable, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_OffsetPts))
+   { Print("FATAL: Range6J USDJPY init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_rg.Init(InpRG_Symbol, InpRG_Magic, "RG_v4", "6J_Gold", InpRG_Enable, InpRG_RangeStart, InpRG_RangeEnd, InpRG_OffsetPts))
+   { Print("FATAL: Range6J GOLD init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(InpRJ_Enable && InpRG_Enable && InpRJ_Symbol == InpRG_Symbol)
+   { Print("FATAL: Range6J USDJPY and GOLD use the same symbol."); return INIT_PARAMETERS_INCORRECT; }
+   if(InpRJ_Magic == InpRG_Magic)
+   { Print("FATAL: Range6J USDJPY and GOLD need different magic numbers."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_nm.Init()) { Print("FATAL: NasMom init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_rb.Init()) { Print("FATAL: RangeDE40 init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_dc.Init()) { Print("FATAL: Donchian init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_ac.Init()) { Print("FATAL: ATRCandle init failed."); return INIT_PARAMETERS_INCORRECT; }
+
+   // [W1] Friday hard close
+   if(InpFC_Enable)
+   {
+      if(InpFC_MinutesBefore < 1 || InpFC_MinutesBefore > 600)
+      { Print("FATAL: InpFC_MinutesBefore must be between 1 and 600."); return INIT_PARAMETERS_INCORRECT; }
+      int mm;
+      if(ParseHHMM(InpFC_ManualClose, mm)) g_fcManualSecs = mm * 60;
+      else if(InpFC_CloseSource == FC_SRC_MANUAL)
+      { Print("FATAL: InpFC_ManualClose is not valid HH:MM."); return INIT_PARAMETERS_INCORRECT; }
+
+      if(InpFC_Index && (InpVB_Enable || InpNO_Enable)) g_fcCloseIdx = FC_ResolveClose(g_sym, g_fcSrcIdx);
+      if(InpFC_Gold && InpSD_Enable) g_fcCloseSD = FC_ResolveClose(InpSD_Symbol, g_fcSrcSD);
+      if(InpFC_Gold && InpGS_Enable) g_fcCloseGS = FC_ResolveClose(InpGS_Symbol, g_fcSrcGS);
+
+      if(InpFC_Index && (InpVB_Enable || InpNO_Enable))
+      {
+         if(g_fcCloseIdx <= 0) { PrintFormat("FATAL: no Friday close time for %s. Set InpFC_ManualClose.", g_sym); return INIT_PARAMETERS_INCORRECT; }
+         PrintFormat("[FridayClose] %s: market closes Fri %s server (%s) -> flat at %s",
+                     g_sym, FC_SecsText(g_fcCloseIdx), g_fcSrcIdx, FC_SecsText(g_fcCloseIdx - InpFC_MinutesBefore * 60));
+      }
+      if(InpFC_Gold && InpSD_Enable)
+      {
+         if(g_fcCloseSD <= 0) { PrintFormat("FATAL: no Friday close time for %s. Set InpFC_ManualClose.", InpSD_Symbol); return INIT_PARAMETERS_INCORRECT; }
+         PrintFormat("[FridayClose] %s (SmashDay): market closes Fri %s server (%s) -> flat at %s",
+                     InpSD_Symbol, FC_SecsText(g_fcCloseSD), g_fcSrcSD, FC_SecsText(g_fcCloseSD - InpFC_MinutesBefore * 60));
+      }
+      if(InpFC_Gold && InpGS_Enable)
+      {
+         if(g_fcCloseGS <= 0) { PrintFormat("FATAL: no Friday close time for %s. Set InpFC_ManualClose.", InpGS_Symbol); return INIT_PARAMETERS_INCORRECT; }
+         PrintFormat("[FridayClose] %s (GoldSpring): market closes Fri %s server (%s) -> flat at %s",
+                     InpGS_Symbol, FC_SecsText(g_fcCloseGS), g_fcSrcGS, FC_SecsText(g_fcCloseGS - InpFC_MinutesBefore * 60));
+      }
+   }
+
+   UpdateDayState();
+
+   if(InpTZSelfCheck && !TZ_Verify() && InpTZFailOnBadTZ)
+   {
+      Print("FATAL: time-zone verification failed. Fix InpTZServerUTC / InpTZMode, or set InpTZFailOnBadTZ=false "
+            "to override (not recommended - every index session boundary would be shifted).");
+      return INIT_PARAMETERS_INCORRECT;
+   }
+
+   if((ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_NETTING)
+      Print("WARNING: NETTING account. SmashDay and GoldSpring share a symbol, so their positions will merge into "
+            "one net position and each will see a distorted view of its own exposure. Use a HEDGING account, or "
+            "run only one of them.");
+
+   // Tester sanity warning: strategies on a non-chart symbol are driven by
+   // the wrong tick stream.
+   if((bool)MQLInfoInteger(MQL_TESTER))
+   {
+      bool indexOn = InpVB_Enable || InpNO_Enable;
+      bool goldOn  = InpSD_Enable || InpGS_Enable;
+      bool goldIsChart = (InpSD_Symbol == g_sym || InpGS_Symbol == g_sym);
+      if(indexOn && goldOn && !goldIsChart)
+         Print("*** TESTER NOTE *** Strategies on other symbols than the chart are checked on the chart symbol's "
+               "ticks. Their own stops/targets are still filled on their own prices. Use a chart symbol that trades "
+               "almost 24h (USTEC) so nothing waits long for a tick.");
+   }
+
+   PrintFormat("v4.42 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
+               InpRJ_Enable ? "on" : "off", InpRJ_Symbol, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_RiskMult,
+               InpRG_Enable ? "on" : "off", InpRG_Symbol, InpRG_RangeStart, InpRG_RangeEnd, InpRG_RiskMult,
+               InpRJ_CloseMin, InpRJ_FriCloseMin, InpRJ_MaxLateMin);
+   PrintFormat("v4.40 | RangeDE40=%s (%s, x%.2f) | Donchian=%s (%s, x%.2f) | ATRCandle=%s (%s, x%.2f, max %d open)",
+               InpRB_Enable ? "on" : "off", InpRB_Symbol, InpRB_RiskMult, InpDC_Enable ? "on" : "off", InpDC_Symbol, InpDC_RiskMult,
+               InpAC_Enable ? "on" : "off", InpAC_Symbol, InpAC_RiskMult, InpAC_MaxOpen);
+   PrintFormat("v4.30 | NasMom=%s (%s, dir %d, trail mode %d, start %.2fR, x%.2f risk)", InpNM_Enable ? "on" : "off", InpNM_Symbol,
+               (int)InpNM_Dir, (int)InpNM_TrailMode, InpNM_TrailStartR, InpNM_RiskMult);
+   PrintFormat("v4.20 extra | IBS=%s (%s, %s) | Range6J=%s (%s) | risk caps: per trade %.2f%%, open %.2f%% | multipliers VB %.2f NO %.2f SD %.2f GS %.2f IBS %.2f 6J %.2f",
+               InpIB_Enable ? "on" : "off", InpIB_Symbol1, InpIB_Symbol2, InpRJ_Enable ? "on" : "off", InpRJ_Symbol,
+               InpMaxRiskTradePct, InpMaxOpenRiskPct, InpVB_RiskMult, InpNO_RiskMult, InpSD_RiskMult, InpGS_RiskMult,
+               InpIB_RiskMult, InpRJ_RiskMult);
+   PrintFormat("Gold+NAS100 v4.40 | index on %s: VB=%s NO=%s | gold: SD=%s(%s) GS=%s(%s) | session ATR from %s | dash %s",
+               g_sym, InpVB_Enable ? "on" : "off", InpNO_Enable ? "on" : "off",
+               InpSD_Symbol, InpSD_Enable ? "on" : "off",
+               InpGS_Symbol, InpGS_Enable ? "on" : "off",
+               EnumToString(g_sessTF), g_dashOn ? "on" : "off (tester)");
+   PrintFormat("Risk: %s | anchor %s CT | ATR session %s-%s CT (Wilder %d, SMA %d) | GoldSpring ref %d bar(s), expiry %d, max pending %d",
+               InpRiskMode == RISK_FIXED_LOT ? StringFormat("%.2f lots", InpFixedLot)
+               : (InpRiskMode == RISK_FIXED_DOLLAR ? StringFormat("$%.0f per trade", InpFixedDollarRisk)
+                                                   : StringFormat("%.2f%% of equity", InpRiskPercent)),
+               InpAnchor, InpSessStart, InpSessEnd, InpATRPeriod, InpATRSMA,
+               MathMax(1, InpGS_RefBars), InpGS_ExpiryBars, InpGS_MaxPending);
+
+   bool isTester = (bool)MQLInfoInteger(MQL_TESTER);
+   if(InpTimerSeconds > 0 && !isTester) EventSetTimer(InpTimerSeconds);
+   else if(InpFC_Enable)
+   {
+      // [W1] The EA only receives ticks for the CHART symbol. If that symbol
+      // closes before gold on Friday (e.g. USTEC chart), the gold close
+      // would never fire. This timer runs ONLY the Friday close, so the
+      // strategies themselves behave exactly as they do with it switched off.
+      g_timerFCOnly = true;
+      EventSetTimer(isTester ? 60 : 30);
+   }
+   return INIT_SUCCEEDED;
+}
+
+void OnDeinit(const int reason)
+{
+   EventKillTimer();
+   g_vb.Deinit(); g_no.Deinit(); g_sd.Deinit(); g_gs.Deinit();
+   g_ib1.Release(); g_ib2.Release(); g_rj.Deinit(); g_rg.Deinit(); g_nm.Release();
+   g_rb.Deinit(); g_dc.Deinit(); g_ac.Deinit();
+   ObjectsDeleteAll(0, "DB_");
+}
+
+void OnTick()  { ProcessAll(); }
+
+// [N2] Range6J OCO: as soon as one side fills, delete the other side
+void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &request, const MqlTradeResult &result)
+{
+   if((!InpRJ_Enable && !InpRG_Enable && !InpRB_Enable) || trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
+   if(!HistoryDealSelect(trans.deal)) return;
+   if(HistoryDealGetInteger(trans.deal, DEAL_ENTRY) != DEAL_ENTRY_IN) return;
+   long mg = HistoryDealGetInteger(trans.deal, DEAL_MAGIC);
+   bool isBuy = (HistoryDealGetInteger(trans.deal, DEAL_TYPE) == DEAL_TYPE_BUY);
+   if(mg == InpRJ_Magic) g_rj.OnFill(isBuy);
+   else if(mg == InpRG_Magic) g_rg.OnFill(isBuy);
+   else if(mg == InpRB_Magic) g_rb.OnFill(isBuy);
+}
+void OnTimer()
+{
+   if(g_timerFCOnly) { if(!g_busy) { g_busy = true; FC_Process(); g_busy = false; } return; }
+   ProcessAll();
+}
+//+------------------------------------------------------------------+

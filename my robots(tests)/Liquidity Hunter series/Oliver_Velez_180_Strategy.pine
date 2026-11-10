@@ -1,0 +1,328 @@
+//+------------------------------------------------------------------+
+//| Oliver Velez "180" Pattern — TradingView Strategy (Pine Script v6)|
+//|                                                                  |
+//| SOURCE VIDEO (watch for exact rules):                            |
+//|   https://www.youtube.com/watch?v=XxhON6lgs_U                    |
+//|   "Trade Every 8 Minutes (82% Winning Pattern)"                 |
+//|                                                                  |
+//| PASTE THIS ENTIRE FILE INTO TRADINGVIEW → Pine Editor → New      |
+//| NOTE: strategy() cannot use inputs() in Pine — adjust PYRAMIDING |
+//| and CALC_ON_EVERY_TICK in the strategy() line below if needed.   |
+//+------------------------------------------------------------------+
+//@version=6
+strategy(
+     title                   = "Oliver Velez 180 Pattern",
+     shorttitle              = "OV180",
+     overlay                 = true,
+     pyramiding              = 20,
+     calc_on_every_tick      = true,
+     calc_on_order_fills     = true,
+     initial_capital         = 100000,
+     default_qty_type        = strategy.fixed,
+     default_qty_value       = 1,
+     commission_type         = strategy.commission.percent,
+     commission_value        = 0.05,
+     slippage                = 2,
+     margin_long             = 100,
+     margin_short            = 100,
+     process_orders_on_close = false
+ )
+
+//════════════════════════════════════════════════════════════════════
+// INPUTS — all user-facing parameters (strategy() args are fixed above)
+//════════════════════════════════════════════════════════════════════
+grpEng = "Engine note"
+showEngNote = input.bool(true, "Show strategy() hint on chart", group = grpEng)
+
+grpPat = "1) Elephant & 180 pattern"
+atrLen = input.int(14, "ATR length", minval = 1, group = grpPat)
+elephantBodyMult = input.float(1.25, "Elephant body ≥ ATR × this", minval = 0.5, step = 0.05, group = grpPat,
+     tooltip = "Bearish (red) elephant for Bull 180; bullish (green) elephant for Bear 180.")
+elephantRangeMult = input.float(0.0, "OR range ≥ ATR × this (0 = off)", minval = 0.0, step = 0.05, group = grpPat)
+minBodyPct2 = input.float(55.0, "Min body % of reversal bar (2nd candle)", minval = 10.0, maxval = 95.0, step = 1.0, group = grpPat)
+
+grpMode = "2) Strict vs relaxed (80% advance)"
+strict180 = input.bool(true, "Strict: engulf OR close past elephant high/low", group = grpMode,
+     tooltip = "OFF = also allow simple break of elephant extreme with strong body.")
+use80Advance = input.bool(false, "Allow 80% advance toward elephant extreme", group = grpMode,
+     tooltip = "Adds path: price reaches % from elephant open toward extreme before full break.")
+advPct = input.float(80.0, "Advance % (open → high for bull, open → low for bear)", minval = 50.0, maxval = 99.0, step = 1.0, group = grpMode)
+
+grpMA = "3) EMA context (Velez)"
+useNear20 = input.bool(true, "Prefer setups near 20 EMA", group = grpMA)
+ema20Len = input.int(20, "EMA 20 length", minval = 1, group = grpMA)
+proxAtr = input.float(1.5, "Near 20 EMA: within ATR × this", minval = 0.1, step = 0.1, group = grpMA)
+bullNeed20 = input.bool(true, "Bull 180: close ≥ 20 EMA or crossing up", group = grpMA)
+bearNeed20 = input.bool(true, "Bear 180: close ≤ 20 EMA or crossing down", group = grpMA)
+use200Filter = input.bool(false, "Filter: only longs above 200 EMA, shorts below", group = grpMA)
+ema200Len = input.int(200, "EMA 200 length", minval = 1, group = grpMA)
+
+grpHTF = "4) Higher timeframe 200 EMA"
+useHTF = input.bool(false, "Require HTF price vs 200 EMA alignment", group = grpHTF)
+htfTf = input.timeframe("15", "HTF", group = grpHTF)
+htfEmaLen = input.int(200, "HTF EMA length", minval = 1, group = grpHTF)
+
+grpVol = "5) Volume"
+useVolSpike = input.bool(false, "Volume spike on reversal bar", group = grpVol)
+volMaLen = input.int(20, "Volume MA length", minval = 2, group = grpVol)
+volMult = input.float(1.5, "Volume ≥ MA × this", minval = 1.0, step = 0.1, group = grpVol)
+
+grpRisk = "6) Risk % sizing (approximate)"
+riskPct = input.float(1.0, "Risk % equity per trade", minval = 0.1, maxval = 5.0, step = 0.1, group = grpRisk)
+maxContracts = input.float(1000000, "Max position size (units)", minval = 1, step = 1, group = grpRisk,
+     tooltip = "Caps calculated qty. Use low value for forex lots testing.")
+
+grpExit = "7) Take profit & stop"
+tpStyle = input.string("Scaled TP1+TP2", "Exit style", options = ["Stop only", "Single TP (R)", "Scaled TP1+TP2", "Trail after entry"], group = grpExit)
+rr1 = input.float(1.0, "R multiple TP1", minval = 0.25, step = 0.25, group = grpExit)
+rr2 = input.float(2.0, "R multiple TP2", minval = 0.25, step = 0.25, group = grpExit)
+tp1SharePct = input.int(50, "% exit at TP1 (scaled)", minval = 5, maxval = 95, group = grpExit)
+trailUseATR = input.bool(true, "Trail: use ATR (else % of initial R)", group = grpExit)
+trailAtrMult = input.float(1.5, "Trail = ATR ×", minval = 0.25, step = 0.1, group = grpExit)
+trailFracR = input.float(0.5, "Trail distance = R ×", minval = 0.1, step = 0.1, group = grpExit)
+
+grpPyr = "8) Pyramiding / add-on"
+maxAdds = input.int(0, "Max add-on entries (0 = none)", minval = 0, maxval = 5, group = grpPyr,
+     tooltip = "Requires strategy pyramiding ≥ 1 + maxAdds. Increase pyramiding in code if needed.")
+addBodyMult = input.float(1.0, "Add-on bar body ≥ ATR ×", minval = 0.25, step = 0.05, group = grpPyr)
+addSizeFrac = input.float(0.5, "Add-on size vs initial", minval = 0.1, maxval = 1.0, step = 0.1, group = grpPyr)
+
+grpDash = "9) Dashboard"
+showDash = input.bool(true, "Performance table", group = grpDash)
+dashCorner = input.string("top_right", "Table corner", options = ["top_right", "top_left", "bottom_right", "bottom_left"], group = grpDash)
+
+grpVis = "10) Visuals"
+showPlotEma = input.bool(true, "Plot EMA 20 / 200", group = grpVis)
+showProj = input.bool(true, "Project SL / TP from last signal", group = grpVis)
+bgBars = input.bool(true, "Highlight signal bars", group = grpVis)
+
+//════════════════════════════════════════════════════════════════════
+// Series helpers
+//════════════════════════════════════════════════════════════════════
+atr = ta.atr(atrLen)
+body = math.abs(close - open)
+rng = high - low
+bodyPct() =>
+    rng > syminfo.mintick ? (body / rng) * 100.0 : 0.0
+
+isGreen = close > open
+isRed = close < open
+
+// Elephant bar [1] in pattern
+bearElephant = isRed[1] and body[1] >= elephantBodyMult * atr[1] and (elephantRangeMult <= 0 or (high[1] - low[1]) >= elephantRangeMult * atr[1])
+bullElephant = isGreen[1] and body[1] >= elephantBodyMult * atr[1] and (elephantRangeMult <= 0 or (high[1] - low[1]) >= elephantRangeMult * atr[1])
+
+elHi = high[1]
+elLo = low[1]
+elOp = open[1]
+
+body2Ok = bodyPct() >= minBodyPct2
+
+// Engulf + Velez minimum: close beyond elephant extreme
+engulfBull = isGreen and high > elHi and low < elLo
+engulfBear = isRed and low < elLo and high > elHi
+closePastBull = isGreen and close > elHi
+closePastBear = isRed and close < elLo
+
+advBull = isGreen and high >= elOp + (elHi - elOp) * (advPct / 100.0)
+advBear = isRed and low <= elOp - (elOp - elLo) * (advPct / 100.0)
+
+strictBullPat = bearElephant and body2Ok and (engulfBull or closePastBull)
+strictBearPat = bullElephant and body2Ok and (engulfBear or closePastBear)
+relaxBullPat = bearElephant and body2Ok and (engulfBull or closePastBull or high > elHi or (use80Advance and advBull))
+relaxBearPat = bullElephant and body2Ok and (engulfBear or closePastBear or low < elLo or (use80Advance and advBear))
+
+bull180 = strict180 ? strictBullPat : relaxBullPat
+bear180 = strict180 ? strictBearPat : relaxBearPat
+
+// Entry: break elephant extreme intrabar (Velez) while reversal bar is forming in trade direction
+breakUp = high > elHi
+breakDn = low < elLo
+longTrig = bull180 and breakUp and isGreen
+shortTrig = bear180 and breakDn and isRed
+
+//════════════════════════════════════════════════════════════════════
+// Filters: 20 / 200 / HTF / volume
+//════════════════════════════════════════════════════════════════════
+ema20 = ta.ema(close, ema20Len)
+ema200 = ta.ema(close, ema200Len)
+near20 = math.abs(close - ema20) <= proxAtr * atr
+okBull20 = not bullNeed20 or close >= ema20 or ta.crossover(close, ema20)
+okBear20 = not bearNeed20 or close <= ema20 or ta.crossunder(close, ema20)
+filtLong20 = not useNear20 or (near20 and okBull20)
+filtShort20 = not useNear20 or (near20 and okBear20)
+filt200L = not use200Filter or close > ema200
+filt200S = not use200Filter or close < ema200
+
+htfC = request.security(syminfo.tickerid, htfTf, close, barmerge.gaps_off, barmerge.lookahead_off)
+htfE = request.security(syminfo.tickerid, htfTf, ta.ema(close, htfEmaLen), barmerge.gaps_off, barmerge.lookahead_off)
+htfOKL = not useHTF or htfC > htfE
+htfOKS = not useHTF or htfC < htfE
+
+vMa = ta.sma(volume, volMaLen)
+volOK = not useVolSpike or nz(volume, 0) >= volMult * nz(vMa, 0)
+
+longOK = longTrig and filtLong20 and filt200L and htfOKL and volOK
+shortOK = shortTrig and filtShort20 and filt200S and htfOKS and volOK
+
+// 1-bar risk stops (elephant bar only)
+stopLong = elLo
+stopShort = elHi
+riskL = close - stopLong
+riskS = stopShort - close
+
+//════════════════════════════════════════════════════════════════════
+// Position size from risk % (units; interpret per your market)
+//════════════════════════════════════════════════════════════════════
+calcQty(stopDist) =>
+    float eq = strategy.equity
+    float rm = eq * riskPct / 100.0
+    float q = stopDist > syminfo.mintick ? rm / stopDist : na
+    if not na(q)
+        q := math.min(q, maxContracts)
+    q
+
+qtyL = calcQty(riskL)
+qtyS = calcQty(riskS)
+
+//════════════════════════════════════════════════════════════════════
+// State for exits & visuals
+//════════════════════════════════════════════════════════════════════
+var float holdSL = na
+var float holdTP1 = na
+var float holdTP2 = na
+var int dir = 0  // 1 long -1 short 0 flat
+
+var int addCountL = 0
+var int addCountS = 0
+
+// Reset add counters when flat
+if strategy.position_size == 0
+    addCountL := 0
+    addCountS := 0
+    dir := 0
+
+// Entries
+if longOK and not na(qtyL) and qtyL > 0 and riskL > syminfo.mintick
+    strategy.entry("OV180L", strategy.long, qty = qtyL, comment = "Bull 180")
+    holdSL := stopLong
+    holdTP1 := close + rr1 * riskL
+    holdTP2 := close + rr2 * riskL
+    dir := 1
+
+if shortOK and not na(qtyS) and qtyS > 0 and riskS > syminfo.mintick
+    strategy.entry("OV180S", strategy.short, qty = qtyS, comment = "Bear 180")
+    holdSL := stopShort
+    holdTP1 := close - rr1 * riskS
+    holdTP2 := close - rr2 * riskS
+    dir := -1
+
+// Add-ons: strong continuation bar, respect maxAdds
+inLong = strategy.position_size > 0
+inShort = strategy.position_size < 0
+canAddL = maxAdds > 0 and inLong and addCountL < maxAdds
+canAddS = maxAdds > 0 and inShort and addCountS < maxAdds
+strongBull = body >= addBodyMult * atr and isGreen
+strongBear = body >= addBodyMult * atr and isRed
+
+// One add per confirmed bar only (pyramiding must be > 0 in strategy())
+if barstate.isconfirmed and canAddL and strongBull and close > close[1]
+    qa = qtyL * addSizeFrac
+    if qa > 0
+        strategy.entry("OV180L+", strategy.long, qty = qa, comment = "Add L")
+        addCountL += 1
+
+if barstate.isconfirmed and canAddS and strongBear and close < close[1]
+    qas = qtyS * addSizeFrac
+    if qas > 0
+        strategy.entry("OV180S+", strategy.short, qty = qas, comment = "Add S")
+        addCountS += 1
+
+// Exits — update each bar while in trade (Pine updates bracket)
+avg = strategy.position_avg_price
+inPos = strategy.position_size != 0
+
+float effR = na
+if inPos and not na(holdSL)
+    effR := dir == 1 ? avg - holdSL : holdSL - avg
+
+float tp1 = na
+float tp2 = na
+if inPos and not na(effR) and effR > 0
+    tp1 := dir == 1 ? avg + rr1 * effR : avg - rr1 * effR
+    tp2 := dir == 1 ? avg + rr2 * effR : avg - rr2 * effR
+
+trailOff = trailUseATR ? trailAtrMult * atr : trailFracR * nz(effR, atr)
+
+if strategy.position_size > 0 and not na(holdSL)
+    if tpStyle == "Stop only"
+        strategy.exit("XL", "OV180L", stop = holdSL)
+    else if tpStyle == "Single TP (R)"
+        strategy.exit("XL", "OV180L", stop = holdSL, limit = tp1)
+    else if tpStyle == "Scaled TP1+TP2"
+        strategy.exit("XL1", "OV180L", stop = holdSL, limit = tp1, qty_percent = tp1SharePct)
+        strategy.exit("XL2", "OV180L", stop = holdSL, limit = tp2, qty_percent = 100 - tp1SharePct)
+    else
+        // Trailing activates after TP1 level touched; offset in ticks behind price
+        strategy.exit("XLT", "OV180L", stop = holdSL, trail_price = tp1, trail_offset = math.max(1.0, trailOff / syminfo.mintick))
+
+if strategy.position_size < 0 and not na(holdSL)
+    if tpStyle == "Stop only"
+        strategy.exit("XS", "OV180S", stop = holdSL)
+    else if tpStyle == "Single TP (R)"
+        strategy.exit("XS", "OV180S", stop = holdSL, limit = tp1)
+    else if tpStyle == "Scaled TP1+TP2"
+        strategy.exit("XS1", "OV180S", stop = holdSL, limit = tp1, qty_percent = tp1SharePct)
+        strategy.exit("XS2", "OV180S", stop = holdSL, limit = tp2, qty_percent = 100 - tp1SharePct)
+    else
+        strategy.exit("XST", "OV180S", stop = holdSL, trail_price = tp1, trail_offset = math.max(1.0, trailOff / syminfo.mintick))
+
+//════════════════════════════════════════════════════════════════════
+// Visuals
+//════════════════════════════════════════════════════════════════════
+plot(showPlotEma ? ema20 : na, "EMA 20", color = close >= ema20 ? color.teal : color.orange, linewidth = 2)
+plot(showPlotEma ? ema200 : na, "EMA 200", color = color.new(color.gray, 30), linewidth = 2)
+
+plotshape(longOK, "Bull 180", shape.triangleup, location.belowbar, size = size.small, color = color.lime, text = "180↑")
+plotshape(shortOK, "Bear 180", shape.triangledown, location.abovebar, size = size.small, color = color.red, text = "180↓")
+
+bgcolor(bgBars and longOK ? color.new(color.green, 88) : na)
+bgcolor(bgBars and shortOK ? color.new(color.red, 88) : na)
+
+plot(showProj and not na(holdSL) and strategy.position_size != 0 ? holdSL : na, "SL", color = color.red, linewidth = 1, style = plot.style_linebr)
+plot(showProj and not na(holdTP1) and strategy.position_size != 0 ? holdTP1 : na, "TP1", color = color.new(color.lime, 40), style = plot.style_linebr)
+plot(showProj and not na(holdTP2) and strategy.position_size != 0 ? holdTP2 : na, "TP2", color = color.new(color.lime, 70), style = plot.style_linebr)
+
+// Engine note label (first bar only; v6: avoid var label = na)
+if showEngNote and barstate.isfirst
+    label.new(bar_index, high, "Set pyramiding in script line 18 if using add-ons.\ncalc_on_every_tick=true for intrabar breaks.", style = label.style_label_lower_left, color = color.new(color.blue, 85), textcolor = color.white, size = size.small)
+
+//════════════════════════════════════════════════════════════════════
+// Alerts
+//════════════════════════════════════════════════════════════════════
+alertcondition(longOK, "OV180 Long", "Bull 180 — long (Oliver Velez pattern)")
+alertcondition(shortOK, "OV180 Short", "Bear 180 — short (Oliver Velez pattern)")
+
+//════════════════════════════════════════════════════════════════════
+// Dashboard
+//════════════════════════════════════════════════════════════════════
+pos = dashCorner == "top_right" ? position.top_right : dashCorner == "top_left" ? position.top_left : dashCorner == "bottom_right" ? position.bottom_right : position.bottom_left
+var table t = table.new(pos, 2, 7, border_width = 1)
+
+if showDash and barstate.islast
+    wr = strategy.closedtrades > 0 ? strategy.wintrades / strategy.closedtrades * 100.0 : 0.0
+    pf = math.abs(strategy.grossloss) > 1e-9 ? strategy.grossprofit / math.abs(strategy.grossloss) : na
+    table.cell(t, 0, 0, "OV180 Stats", bgcolor = color.rgb(30, 30, 30), text_color = color.white)
+    table.cell(t, 1, 0, "", bgcolor = color.rgb(30, 30, 30))
+    table.cell(t, 0, 1, "Net profit")
+    table.cell(t, 1, 1, str.tostring(strategy.netprofit, format.mintick))
+    table.cell(t, 0, 2, "Win rate %")
+    table.cell(t, 1, 2, str.tostring(wr, "#.##"))
+    table.cell(t, 0, 3, "Profit factor")
+    table.cell(t, 1, 3, na(pf) ? "n/a" : str.tostring(pf, "#.##"))
+    table.cell(t, 0, 4, "Max equity DD")
+    table.cell(t, 1, 4, str.tostring(strategy.max_drawdown, format.mintick))
+    table.cell(t, 0, 5, "Closed trades")
+    table.cell(t, 1, 5, str.tostring(strategy.closedtrades))
+    table.cell(t, 0, 6, "Open P&L")
+    table.cell(t, 1, 6, str.tostring(strategy.openprofit, format.mintick))
