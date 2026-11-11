@@ -1,0 +1,28 @@
+# Dukascopy BID + ASK candles
+
+Genuine Dukascopy data, downloaded straight from the public Dukascopy datafeed
+(`https://datafeed.dukascopy.com/datafeed/...`) with `scripts/duka_fetch.py` and decoded with `scripts/duka_build.py`.
+This is not MT5, Vantage or Tickmill data. Nothing is filled, smoothed or adjusted.
+
+| Folder | Content |
+|---|---|
+| `H1/<SYM>_H1_bidask.csv.gz` | hourly BID and ASK candles, whole Dukascopy history up to 2026-10-30 |
+| `M1/<SYM>/<SYM>_M1_bidask_<YYYY>.csv.gz` | one-minute BID and ASK candles, one file per year (SAPSAN markets) |
+| `scripts/` | download, decode, audit and export code |
+
+Columns: `time_utc` (bar open, UTC), `bid_open, bid_high, bid_low, bid_close, bid_volume, ask_open, ask_high, ask_low, ask_close, ask_volume`.
+
+Rules applied while building:
+- Bars where both sides have zero volume (Dukascopy filler bars, mostly weekends/holidays) are dropped.
+- Only bars present on both the BID and the ASK side are kept.
+- A file the server refuses (HTTP 429) is retried, never saved as data; a server error body is rejected.
+- HTTP 404 (no data for that period) is recorded as an empty raw file and listed by `duka_build.py`.
+
+Dukascopy symbol codes: XAUUSD, USATECHIDXUSD (US100), USA500IDXUSD (US500), USA30IDXUSD (US30),
+DEUIDXEUR (GER40), USDJPY, GBPJPY, AUDUSD, NZDUSD. Index prices are in index points, gold in USD.
+
+To load in Python:
+```python
+import pandas as pd
+df = pd.read_csv('H1/XAUUSD_H1_bidask.csv.gz', index_col='time_utc', parse_dates=True)
+```
