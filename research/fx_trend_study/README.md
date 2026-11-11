@@ -21,3 +21,15 @@ Python 3.11, pandas, numpy. Runtime about 1 minute on 2 cores.
 - `code/engine.py` indicators, H1-path execution, costs/swap, metrics, period splits.
 - `results/gross_vs_net.csv`, `market_character.csv`, `grid_robustness.csv`, `walkforward_summary.csv` derived tables.
 - Trade CSV columns: entry_t, exit_t (NY+7 clock), dir, entry, exit, R (net), costR, mfeR, maeR, why (stop/rule/end), nights.
+
+## Rerun on genuine Dukascopy BID/ASK data (12 Nov 2026)
+
+Same rules, parameters and splits; only the data and the spread model changed.
+
+- Data: `data/dukascopy/H1/<SYM>_H1_bidask.csv.gz` at the repo root (download/decode scripts in `code/duka_*.py`).
+  Audit: `results_duka/duka_audit.json`. US100 before 2013-05-22 is not used (sparse, zero spread), fixed before testing.
+- Spread from the data at every fill (buy at ask, sell at bid) + commission/slippage `EXTRA` in `engine.py`; swap unchanged.
+- Extra period `fresh` = 2023-09-12 .. 2026-10-30 (after the first dataset ended).
+- Run: `python3 code/duka_fetch.py` (resumable) -> `python3 code/duka_build.py H1 SYM...` -> `python3 code/duka_audit.py SYM...`
+  -> `FX_SRC=duka python3 code/run_baseline.py SYM...` -> `FX_SRC=duka python3 code/run_grid.py SYM...` -> `FX_SRC=duka python3 code/summarize.py _SYM_SYM`.
+- Results: `results_duka/` (same file layout as `results/`).

@@ -1,14 +1,23 @@
 """Backtest engine for the trend-study (see SPEC.md). All results in R."""
-import numpy as np, pandas as pd
+import os, numpy as np, pandas as pd
 
 DATA = '/home/claude/fxresearch/data/'
+SRC = os.environ.get('FX_SRC', 'github')   # 'github' (single price, fixed costs) or 'duka' (Dukascopy bid/ask)
+DUKA = '/home/claude/fxresearch/duka/bars/'
+# bid/ask mode: spread comes from the data; this is commission + slippage only (round trip)
+EXTRA = {'AUDUSD': 0.00009, 'NZDUSD': 0.00009, 'GBPJPY': 0.009, 'XAUUSD': 0.10, 'US100': 0.5, 'US30': 1.0, 'GER40': 0.5}
 COST = {'AUDUSD': 0.00020, 'NZDUSD': 0.00025, 'GBPJPY': 0.030, 'XAUUSD': 0.40, 'US100': 2.0, 'US30': 3.5, 'GER40': 2.0}
 SWAP_PER_NIGHT = 0.00008
 INDEX = {'US100', 'US30', 'GER40'}
 
 def periods(sym):
-    if sym in INDEX: return [('train', None, '2017-01-01'), ('valid', '2017-01-01', '2020-01-01'), ('oos', '2020-01-01', None)]
-    return [('train', None, '2015-01-01'), ('valid', '2015-01-01', '2019-01-01'), ('oos', '2019-01-01', None)]
+    """Original spec splits. With Dukascopy data (longer history) the early years extend 'train', and data after
+    the old dataset's end (2023-09-11) forms a separate never-seen 'fresh' period."""
+    if sym in INDEX: p = [('train', None, '2017-01-01'), ('valid', '2017-01-01', '2020-01-01'), ('oos', '2020-01-01', '2023-09-12')]
+    else:            p = [('train', None, '2015-01-01'), ('valid', '2015-01-01', '2019-01-01'), ('oos', '2019-01-01', '2023-09-12')]
+    if SRC == 'duka': p.append(('fresh', '2023-09-12', None))
+    else: p[-1] = (p[-1][0], p[-1][1], None)
+    return p
 
 # ------------------------------------------------------------------ indicators
 def wilder(x, n):
@@ -19,8 +28,11 @@ def wilder(x, n):
     return out
 
 def prep(sym, tf):
-    b = pd.read_pickle(DATA + f'{sym}_{tf}.pkl')
-    h1 = pd.read_pickle(DATA + f'{sym}_H1.pkl')
+    base = DUKA if SRC == 'duka' else DATA
+    b = pd.read_pickle(base + f'{sym}_{tf}.pkl')
+    h1 = pd.read_pickle(base + f'{sym}_H1.pkl')
+    if 'open_ask' not in h1.columns:
+        for c in ('open', 'high', 'low', 'close'): h1[c + '_ask'] = h1[c]
     O, H, L, C = (b[c].values.astype(float) for c in ['open', 'high', 'low', 'close'])
     pc = np.r_[C[0], C[:-1]]
     tr = np.maximum(H - L, np.maximum(abs(H - pc), abs(L - pc)))
@@ -50,6 +62,7 @@ def prep(sym, tf):
     ht = h1.index.values
     st = np.searchsorted(ht, ind['T']); en = np.searchsorted(ht, ind['T'] + step)
     ind['H1'] = (h1.open.values, h1.high.values, h1.low.values, h1.close.values, ht, st, en)
+    ind['H1A'] = (h1.open_ask.values, h1.high_ask.values, h1.low_ask.values, h1.close_ask.values)
     return ind
 
 # ------------------------------------------------------------------ signals
@@ -131,55 +144,59 @@ def run(sym, tf, strat, p=None, x=None):
     ks, kt = p.get('stop', 2.0), p.get('trail', 3.0)
     O, H, L, C, A, T = x['O'], x['H'], x['L'], x['C'], x['ATR'], x['T']
     hO, hH, hL, hC, hT, st, en = x['H1']
-    cost = COST[sym]
+    aO, aH, aL, aC = x['H1A']
+    cost = EXTRA[sym] if SRC == 'duka' else COST[sym]
     trades = []; pos = None; pend_in = None; pend_out = False; setup = {}
     warm = 260
-    def close(px, t, why, i):
+    def close(px, t, why, i, sp=0.0):
         nonlocal pos
         nights = int((pd.Timestamp(t).normalize() - pd.Timestamp(pos['t']).normalize()).days)
         swap = nights * SWAP_PER_NIGHT * pos['e']
         gross = (px - pos['e']) * pos['d']
         R = (gross - cost - swap) / pos['risk']
-        trades.append((pd.Timestamp(pos['t']), pd.Timestamp(t), pos['d'], pos['e'], px, R, (cost + swap) / pos['risk'],
+        trades.append((pd.Timestamp(pos['t']), pd.Timestamp(t), pos['d'], pos['e'], px, R, (cost + swap + pos.get('sp', 0.0) + sp) / pos['risk'],
                        pos['mfe'] / pos['risk'], pos['mae'] / pos['risk'], why, nights))
         pos = None
     for i in range(warm, len(C)):
-        if pend_out and pos is not None: close(O[i], T[i], 'rule', i)
+        if st[i] >= en[i]:            # no H1 data inside this bar
+            continue
+        if pend_out and pos is not None: close(hO[st[i]] if pos['d'] == 1 else aO[st[i]], T[i], 'rule', i, aO[st[i]] - hO[st[i]])
         pend_out = False
         if pend_in is not None and pos is None:
             d, extra, a = pend_in
-            e = O[i]
+            e = aO[st[i]] if d == 1 else hO[st[i]]           # buy at ask, sell at bid
             stop = (extra - d * 1.0 * a) if (strat == 'F') else (e - d * ks * a)
             risk = (e - stop) * d
             if risk > 0:
-                pos = dict(d=d, e=e, stop=stop, risk=risk, t=T[i], i0=i, ext=e, mfe=0.0, mae=0.0)
+                pos = dict(d=d, e=e, stop=stop, risk=risk, t=T[i], i0=i, ext=e, mfe=0.0, mae=0.0, sp=aO[st[i]] - hO[st[i]])
         pend_in = None
         if pos is not None:
             for k in range(st[i], en[i]):
                 o, h, l, c = hO[k], hH[k], hL[k], hC[k]
                 d = pos['d']
                 if d == 1:
-                    if o <= pos['stop']: pos['mae'] = max(pos['mae'], pos['e'] - o); close(o, hT[k], 'stop', i); break
+                    if o <= pos['stop']: pos['mae'] = max(pos['mae'], pos['e'] - o); close(o, hT[k], 'stop', i, aO[k] - hO[k]); break
                     up = c >= o
                     if up:   # o-l-h-c
                         pos['mae'] = max(pos['mae'], pos['e'] - l)
-                        if l <= pos['stop']: close(pos['stop'], hT[k], 'stop', i); break
+                        if l <= pos['stop']: close(pos['stop'], hT[k], 'stop', i, aO[k] - hO[k]); break
                         pos['mfe'] = max(pos['mfe'], h - pos['e'])
                     else:    # o-h-l-c
                         pos['mfe'] = max(pos['mfe'], h - pos['e'])
                         pos['mae'] = max(pos['mae'], pos['e'] - l)
-                        if l <= pos['stop']: close(pos['stop'], hT[k], 'stop', i); break
-                else:
-                    if o >= pos['stop']: pos['mae'] = max(pos['mae'], o - pos['e']); close(o, hT[k], 'stop', i); break
+                        if l <= pos['stop']: close(pos['stop'], hT[k], 'stop', i, aO[k] - hO[k]); break
+                else:                       # short: stops and excursions on the ASK
+                    o, h, l, c = aO[k], aH[k], aL[k], aC[k]
+                    if o >= pos['stop']: pos['mae'] = max(pos['mae'], o - pos['e']); close(o, hT[k], 'stop', i, aO[k] - hO[k]); break
                     up = c >= o
                     if not up:  # o-h-l-c
                         pos['mae'] = max(pos['mae'], h - pos['e'])
-                        if h >= pos['stop']: close(pos['stop'], hT[k], 'stop', i); break
+                        if h >= pos['stop']: close(pos['stop'], hT[k], 'stop', i, aO[k] - hO[k]); break
                         pos['mfe'] = max(pos['mfe'], pos['e'] - l)
                     else:       # o-l-h-c
                         pos['mfe'] = max(pos['mfe'], pos['e'] - l)
                         pos['mae'] = max(pos['mae'], h - pos['e'])
-                        if h >= pos['stop']: close(pos['stop'], hT[k], 'stop', i); break
+                        if h >= pos['stop']: close(pos['stop'], hT[k], 'stop', i, aO[k] - hO[k]); break
         if pos is not None:
             d = pos['d']
             if not np.isfinite(A[i]): continue
@@ -194,7 +211,7 @@ def run(sym, tf, strat, p=None, x=None):
         d, extra = signal(strat, p, x, i, setup)
         if d != 0 and i + 1 < len(C):
             pend_in = (d, extra, A[i])
-    if pos is not None: close(C[-1], T[-1], 'end', len(C) - 1)
+    if pos is not None: close(hC[-1] if pos['d'] == 1 else aC[-1], T[-1], 'end', len(C) - 1, aC[-1] - hC[-1])
     return pd.DataFrame(trades, columns=['entry_t', 'exit_t', 'dir', 'entry', 'exit', 'R', 'costR', 'mfeR', 'maeR', 'why', 'nights'])
 
 # ------------------------------------------------------------------ metrics
