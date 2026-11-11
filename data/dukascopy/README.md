@@ -18,6 +18,11 @@ Rules applied while building:
 - A file the server refuses (HTTP 429) is retried, never saved as data; a server error body is rejected.
 - HTTP 404 (no data for that period) is recorded as an empty raw file and listed by `duka_build.py`.
 
+Notes per market:
+- US100 and US500: Dukascopy's data before 2013-05-22 is sparse (holes of 118 and 88 days) and has zero spread on
+  every bar. It is kept in the CSV as served, but the backtests start at 2013-05-22 18:00 UTC (`USE_FROM` in `duka_audit.py`).
+- AUDUSD: 86 hours (0.06%) where the ask opens below the bid; kept as served.
+
 Dukascopy symbol codes: XAUUSD, USATECHIDXUSD (US100), USA500IDXUSD (US500), USA30IDXUSD (US30),
 DEUIDXEUR (GER40), USDJPY, GBPJPY, AUDUSD, NZDUSD. Index prices are in index points, gold in USD.
 

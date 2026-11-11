@@ -5,9 +5,9 @@ DUKA = '/home/claude/fxresearch/duka/'
 OUT = DUKA + 'bars/'
 GH = '/home/claude/fxresearch/data/'
 PIP = {'AUDUSD': 1e-4, 'NZDUSD': 1e-4, 'GBPJPY': 1e-2, 'XAUUSD': 1.0, 'US100': 1.0, 'US30': 1.0, 'GER40': 1.0, 'US500': 1.0, 'USDJPY': 1e-2}
-# Data-quality start dates, fixed before any backtest: Dukascopy US100 before 2013-05-22 is sparse (118- and 88-day
+# Data-quality start dates, fixed before any backtest: Dukascopy US100 (and US500) before 2013-05-22 is sparse (118- and 88-day
 # holes) with zero spread on every bar, so it is audited but not used. 2013-05-22 is where the old dataset began.
-USE_FROM = {'US100': '2013-05-22 18:00'}
+USE_FROM = {'US100': '2013-05-22 18:00', 'US500': '2013-05-22 18:00'}
 UNIT = {'AUDUSD': 'pips', 'NZDUSD': 'pips', 'GBPJPY': 'pips', 'XAUUSD': '$', 'US100': 'pts', 'US30': 'pts', 'GER40': 'pts', 'US500': 'pts', 'USDJPY': 'pips'}
 
 def nyclock(idx_utc):
