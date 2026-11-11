@@ -88,3 +88,14 @@ max drawdown in R (closed-trade equity), Sharpe and Sortino (daily R series, ann
 recovery factor (net R / max DD), average holding time, max consecutive losses, average win / average loss,
 average MFE / MAE (in R, from H1 path), total costs in R (spread + swap).
 Concentration check: net R with the best 5% of trades removed.
+
+## Addendum A (2026-11-11, before any Dukascopy result existed)
+Genuine Dukascopy data became available (user allowed `datafeed.dukascopy.com`). Downloaded directly from
+`https://datafeed.dukascopy.com/datafeed/<SYM>/<YYYY>/<MM-1>/{BID,ASK}_candles_hour_1.bi5` (code: `duka_download.py`).
+- Execution uses real bid/ask: longs enter at the ask and exit at the bid, shorts the reverse; long stops trigger on the
+  bid, short stops on the ask. Signals and indicators use bid bars.
+- Costs on top of the real spread (commission + slippage, round trip): AUDUSD/NZDUSD 0.9 pip, GBPJPY 0.9 pip,
+  XAUUSD 0.10, US100 0.5, US30 1.0, GER40 0.5 points. Swap as before.
+- Periods unchanged (train / validation / OOS end 2023-09-11); earlier Dukascopy years extend train.
+  NEW: 'fresh' = 2023-09-12 to 2026-10-31, never seen by any earlier test - the only truly untouched period.
+- Rules, parameters and grids unchanged.
