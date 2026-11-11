@@ -2,7 +2,7 @@
 //|                                            TwinRange_USDJPY.mq5  |
 //|  TWIN RANGE - two USDJPY range breakouts side by side            |
 //|                                                                  |
-//|  A = SAPSAN Range6J  : range 06:00-11:00 Vantage time,           |
+//|  A = SAPSAN Range6J  : range 02:40-07:40 Vantage time (100-400),|
 //|                        close 20:00 (Friday 19:55)                |
 //|  B = early range     : range 01:00-06:00 Vantage time,           |
 //|      (influencer)      close 21:00                               |
@@ -21,8 +21,8 @@
 //|  market hour on every broker once the time zone is set.          |
 //+------------------------------------------------------------------+
 #property copyright "Elyse"
-#property version   "1.00"
-#property description "TWIN RANGE USDJPY - A: SAPSAN Range6J (06-11) vs B: early range (01-06), each switchable"
+#property version   "1.01"
+#property description "TWIN RANGE USDJPY - A: SAPSAN Range6J (100-400) vs B: early range (01-06), each switchable"
 
 #include <Trade\Trade.mqh>
 
@@ -41,8 +41,8 @@ input string         InpDayStartCT    = "17:00";    // Session day start (US Cen
 
 input group "=== Version A: SAPSAN Range6J ==="
 input bool           InpA_Enable      = true;       // A: enable
-input int            InpA_RangeStart  = 300;        // A: range start (min after day start; 300 = 06:00 Vantage)
-input int            InpA_RangeEnd    = 600;        // A: range end   (600 = 11:00 Vantage)
+input int            InpA_RangeStart  = 100;        // A: range start (min after day start; 100 = 02:40 Vantage)
+input int            InpA_RangeEnd    = 400;        // A: range end   (400 = 07:40 Vantage)
 input int            InpA_CloseMin    = 1140;       // A: auto close  (1140 = 20:00 Vantage)
 input int            InpA_FriCloseMin = 1135;       // A: Friday close (1135 = 19:55 Vantage)
 input double         InpA_RiskMult    = 1.0;        // A: risk multiplier
@@ -488,7 +488,7 @@ int OnInit()
       return INIT_PARAMETERS_INCORRECT;
    if(!CheckTZ()) return INIT_FAILED;
    LoadHistory();
-   PrintFormat("TwinRange 1.00 | %s | A %s (%d-%d, close %d) | B %s (%d-%d, close %d) | risk %s",
+   PrintFormat("TwinRange 1.01 | %s | A %s (%d-%d, close %d) | B %s (%d-%d, close %d) | risk %s",
                g_sym, InpA_Enable ? "ON" : "OFF", InpA_RangeStart, InpA_RangeEnd, InpA_CloseMin,
                InpB_Enable ? "ON" : "OFF", InpB_RangeStart, InpB_RangeEnd, InpB_CloseMin,
                InpRiskMode == RISK_PERCENT ? DoubleToString(InpRiskPct, 2) + "%" :
