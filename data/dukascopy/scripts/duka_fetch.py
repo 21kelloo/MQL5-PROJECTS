@@ -58,7 +58,7 @@ def main():
             if code == 429: n429 += 1; streak += 1
             if tries[fn] >= 80:          # never written: stays missing and is reported, never silently filled
                 given_up.append(url); open(D + 'unavailable_fetch.log', 'a').write(f'{code} {url}\n')
-            elif code == 429: q.append((sym, tf, fn, url))
+            elif code == 429: q.insert(min(len(q), 300), (sym, tf, fn, url))   # retry soon, not after the whole queue
             else: q.appendleft((sym, tf, fn, url))
             time.sleep(60 if streak >= 25 else (1.0 if code == 429 else 4))
             if streak >= 25: streak = 0
