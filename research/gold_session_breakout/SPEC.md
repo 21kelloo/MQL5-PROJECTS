@@ -23,6 +23,8 @@ winter and GMT+3 in summer (New York + 7 h), so both readings are run:
   - A fill is at the level, or at the bar's open if price gaps through it.
   - If price is already beyond a level at 06:05, that side fills at the 06:05 open.
 - Once one side fills, the other is cancelled. One trade per day.
+- Added before the first run: if both levels are touched inside the same minute bar (no bias filter only), the side
+  whose level is nearer that bar's open is taken.
 - Unfilled orders are cancelled at 18:55.
 
 ## Bias (H4 structure)
