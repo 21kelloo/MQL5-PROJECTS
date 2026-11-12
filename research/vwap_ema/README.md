@@ -11,8 +11,8 @@ exit on an M5 close beyond the 8 EMA. Two protective stops are tested: (A) the r
 (B) 1.5 × ATR. The cost is the real spread plus commission and financing. 1 R = the initial stop.
 
 ## Verdict: loses everywhere
-All 28 runs lose: 7 markets × 2 stops × 2 cross EMAs. Profit factor 0.35–0.62. Only one market-year out of 98 is positive:
-US100 with stop A in 2026.
+All 28 runs lose: 7 markets × 2 stops × 2 cross EMAs. Profit factor 0.35–0.62. Only one market-year in all 28 runs is positive:
+US100 with stop A and the 9 EMA, in 2026.
 
 | Market | PF, 9 EMA (stop A / B) | R per year, 9 EMA (A / B) | Win % |
 |---|---|---|---|
