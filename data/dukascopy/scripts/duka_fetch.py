@@ -9,13 +9,14 @@ import os, sys, time, json, collections, requests, pandas as pd
 D = '/home/claude/fxresearch/duka/'
 H1 = {'AUDUSD': ('AUDUSD', '2003-08'), 'NZDUSD': ('NZDUSD', '2003-08'), 'GBPJPY': ('GBPJPY', '2003-08'),
       'XAUUSD': ('XAUUSD', '2003-05'), 'US100': ('USATECHIDXUSD', '2011-09'), 'US30': ('USA30IDXUSD', '2013-09'),
-      'GER40': ('DEUIDXEUR', '2013-09'), 'US500': ('USA500IDXUSD', '2011-09'), 'USDJPY': ('USDJPY', '2003-08')}
-M1 = ['XAUUSD', 'US100', 'USDJPY', 'GER40', 'US500']          # SAPSAN markets, priority order
+      'GER40': ('DEUIDXEUR', '2013-09'), 'US500': ('USA500IDXUSD', '2011-09'), 'USDJPY': ('USDJPY', '2003-08'),
+      'EURUSD': ('EURUSD', '2003-08'), 'GBPUSD': ('GBPUSD', '2003-08')}
+M1 = os.environ.get('M1_SYMS', 'XAUUSD,US100,USDJPY,GER40,US500').split(',')   # SAPSAN markets by default
 M1_START, END_DAY, END_MONTH = '2020-01-01', '2026-10-31', '2026-10'
 
 def jobs():
     q = []
-    for sym, (code, st) in H1.items():
+    for sym, (code, st) in ({} if os.environ.get('M1_ONLY') else H1).items():
         for p in pd.period_range(st, END_MONTH, freq='M'):
             for side in ('BID', 'ASK'):
                 q.append((sym, 'H1', f'{D}raw/{code}_{p.year}_{p.month:02d}_{side}.bi5',

@@ -6,8 +6,10 @@ import os, sys, lzma, numpy as np, pandas as pd
 D = '/home/claude/fxresearch/duka/'
 H1 = {'AUDUSD': ('AUDUSD', 1e5, '2003-08'), 'NZDUSD': ('NZDUSD', 1e5, '2003-08'), 'GBPJPY': ('GBPJPY', 1e3, '2003-08'),
       'XAUUSD': ('XAUUSD', 1e3, '2003-05'), 'US100': ('USATECHIDXUSD', 1e3, '2011-09'), 'US30': ('USA30IDXUSD', 1e3, '2013-09'),
-      'GER40': ('DEUIDXEUR', 1e3, '2013-09'), 'US500': ('USA500IDXUSD', 1e3, '2011-09'), 'USDJPY': ('USDJPY', 1e3, '2003-08')}
-M1_START, END_DAY, END_MONTH = '2020-01-01', '2026-10-31', '2026-10'
+      'GER40': ('DEUIDXEUR', 1e3, '2013-09'), 'US500': ('USA500IDXUSD', 1e3, '2011-09'), 'USDJPY': ('USDJPY', 1e3, '2003-08'),
+      'EURUSD': ('EURUSD', 1e5, '2003-08'), 'GBPUSD': ('GBPUSD', 1e5, '2003-08')}
+import os as _os
+M1_START, END_DAY, END_MONTH = _os.environ.get('M1_FROM', '2020-01-01'), '2026-10-31', '2026-10'
 
 
 def dec(fn, t0, fac):
@@ -47,7 +49,7 @@ def build(sym, tf):
                 x = dec(fn, d, fac); parts[s].append(x)
                 if x is None and d.dayofweek < 5: empty.append(f'{d.date()}{s[0]}')
     df = assemble(parts)
-    df.to_pickle(f'{D}{sym}_{tf}_bidask.pkl')
+    df.to_pickle(f'{D}{sym}_{tf}_bidask' + ('' if M1_START == '2020-01-01' or tf == 'H1' else '_from' + M1_START) + '.pkl')
     print(sym, tf, len(df), df.index[0], df.index[-1], 'empty weekday files:', len(empty), empty[:12], flush=True)
     return df
 
