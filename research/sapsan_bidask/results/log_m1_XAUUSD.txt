@@ -1,0 +1,7 @@
+XAUUSD m1 2423354 2020-01-02 01:00:00 2026-10-30 23:59:00
+  SD        XAUUSD  {'n': 1058, 'win': np.float64(37.4), 'netR': np.float64(27.1), 'R_yr': np.float64(4.0), 'PF': np.float64(1.04), 'avgR': np.float64(0.026), 'maxDD': np.float64(40.4), 'ret_dd': np.float64(0.67)}  (12s)
+  GS        XAUUSD  {'n': 1039, 'win': np.float64(54.7), 'netR': np.float64(81.6), 'R_yr': np.float64(12.0), 'PF': np.float64(1.17), 'avgR': np.float64(0.079), 'maxDD': np.float64(27.2), 'ret_dd': np.float64(3.0)}  (13s)
+  RG        XAUUSD  {'n': 1786, 'win': np.float64(41.3), 'netR': np.float64(110.9), 'R_yr': np.float64(16.3), 'PF': np.float64(1.12), 'avgR': np.float64(0.062), 'maxDD': np.float64(34.5), 'ret_dd': np.float64(3.22)}  (14s)
+  RG_B      XAUUSD  {'n': 1781, 'win': np.float64(40.4), 'netR': np.float64(110.4), 'R_yr': np.float64(16.2), 'PF': np.float64(1.12), 'avgR': np.float64(0.062), 'maxDD': np.float64(48.9), 'ret_dd': np.float64(2.26)}  (15s)
+  DC        XAUUSD  {'n': 222, 'win': np.float64(58.1), 'netR': np.float64(34.2), 'R_yr': np.float64(5.1), 'PF': np.float64(1.36), 'avgR': np.float64(0.154), 'maxDD': np.float64(8.4), 'ret_dd': np.float64(4.1)}  (13s)
+  AC        XAUUSD  {'n': 867, 'win': np.float64(16.7), 'netR': np.float64(216.8), 'R_yr': np.float64(32.1), 'PF': np.float64(1.29), 'avgR': np.float64(0.25), 'maxDD': np.float64(41.7), 'ret_dd': np.float64(5.2)}  (1s)

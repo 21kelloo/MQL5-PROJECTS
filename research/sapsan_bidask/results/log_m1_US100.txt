@@ -1,0 +1,5 @@
+US100 m1 2337169 2020-01-02 01:00:00 2026-10-30 23:14:00
+  VB        US100   {'n': 1509, 'win': np.float64(63.8), 'netR': np.float64(48.4), 'R_yr': np.float64(7.2), 'PF': np.float64(1.12), 'avgR': np.float64(0.032), 'maxDD': np.float64(12.3), 'ret_dd': np.float64(3.95)}  (19s)
+  NO        US100   {'n': 729, 'win': np.float64(51.9), 'netR': np.float64(120.1), 'R_yr': np.float64(17.9), 'PF': np.float64(1.43), 'avgR': np.float64(0.165), 'maxDD': np.float64(10.3), 'ret_dd': np.float64(11.65)}  (12s)
+  IB_NAS    US100   {'n': 140, 'win': np.float64(66.4), 'netR': np.float64(11.9), 'R_yr': np.float64(2.0), 'PF': np.float64(1.51), 'avgR': np.float64(0.085), 'maxDD': np.float64(2.2), 'ret_dd': np.float64(5.49)}  (13s)
+  NM        US100   {'n': 908, 'win': np.float64(51.9), 'netR': np.float64(119.9), 'R_yr': np.float64(17.6), 'PF': np.float64(1.27), 'avgR': np.float64(0.132), 'maxDD': np.float64(16.0), 'ret_dd': np.float64(7.48)}  (6s)

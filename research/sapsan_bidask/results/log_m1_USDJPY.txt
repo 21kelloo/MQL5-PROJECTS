@@ -1,0 +1,3 @@
+USDJPY m1 2543504 2020-01-02 00:00:00 2026-10-30 23:59:00
+  RJ        USDJPY  {'n': 1757, 'win': np.float64(46.3), 'netR': np.float64(235.7), 'R_yr': np.float64(34.5), 'PF': np.float64(1.32), 'avgR': np.float64(0.134), 'maxDD': np.float64(19.5), 'ret_dd': np.float64(12.06)}  (15s)
+  RJ_B      USDJPY  {'n': 1760, 'win': np.float64(45.9), 'netR': np.float64(236.3), 'R_yr': np.float64(34.6), 'PF': np.float64(1.32), 'avgR': np.float64(0.134), 'maxDD': np.float64(24.9), 'ret_dd': np.float64(9.48)}  (15s)

@@ -1,0 +1,2 @@
+GER40 m1 2299745 2020-01-02 01:04:00 2026-10-30 23:59:00
+  RB        GER40   {'n': 1713, 'win': np.float64(46.7), 'netR': np.float64(98.0), 'R_yr': np.float64(14.4), 'PF': np.float64(1.17), 'avgR': np.float64(0.057), 'maxDD': np.float64(22.2), 'ret_dd': np.float64(4.42)}  (13s)

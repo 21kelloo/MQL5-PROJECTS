@@ -1,0 +1,2 @@
+US500 m1 2303008 2020-01-02 01:00:00 2026-10-30 23:14:00
+  IB_US500  US500   {'n': 144, 'win': np.float64(67.4), 'netR': np.float64(14.2), 'R_yr': np.float64(2.4), 'PF': np.float64(1.63), 'avgR': np.float64(0.099), 'maxDD': np.float64(2.4), 'ret_dd': np.float64(5.84)}  (13s)
