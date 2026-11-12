@@ -18,7 +18,7 @@ Rules applied while building:
 - A file the server refuses (HTTP 429) is retried, never saved as data; a server error body is rejected.
 - HTTP 404 (no data for that period) is recorded as an empty raw file and listed by `duka_build.py`.
 
-M1 coverage: XAUUSD, US100, US500, USDJPY, GER40, EURUSD, GBPUSD, from 2020-01-01 to 2026-10-30 (daily files, BID and ASK).
+M1 coverage: XAUUSD from 2008-01-01, and US100, US500, USDJPY, GER40, EURUSD, GBPUSD from 2020-01-01, all to 2026-10-30 (BID and ASK).
 No file was unavailable. The only weekdays with fewer than 200 bars are holidays (25–26 Dec, 1–2 Jan, 4 Jul for US indices).
 No bar has the ask below the bid. Exports were checked against the decoded data: prices are identical.
 
