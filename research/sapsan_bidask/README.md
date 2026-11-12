@@ -92,3 +92,43 @@ The scripts use absolute paths from the research machine. Change these to your o
 - `R` and `OLD` in `summarize_ba.py`
 
 `OLD` points to the earlier single-price trade file, which is not in this repo.
+
+## Longer history: October 2013 .. October 2026 (M1 BID+ASK)
+Gold and USDJPY M1 were extended back to 2008 and 2013, and US100, US500 and GER40 back to their first usable
+Dukascopy data (2013-05-22, and GER40 2013-09-30). The portfolio starts in October 2013, when every strategy has data.
+The rules are unchanged. From March 2020 on, every strategy except IB reproduces the 2020 run trade for trade. IB's
+filter depends on how much history it has, so it takes a few more trades in the longer run.
+Trades: `results_2013/`.
+
+| | Vantage (SD 0.5) | BrightFunded (SD off) |
+|---|---|---|
+| Total R | 994.9 | 1017.9 |
+| R/yr | 76.1 | 77.8 |
+| Max DD (R) | 52.8 (Mar 2016 → Feb 2017) | 42.4 (Mar 2016 → Feb 2017) |
+| MC 95 % DD (R) | 81.5 | 73.0 |
+| Worst day / month (R) | −7.5 / −25.2 | −7.0 / −24.4 |
+| Days of −5 R or worse | 27 | 19 |
+| FTMO limits breached within a year (5 % daily, 10 % max), at 0.25 / 0.5 / 0.75 / 1 % risk | 3 / 24 / 45 / 91 % | 0 / 18 / 37 / 89 % |
+
+FTMO breach rates count closed trades only, from weekly start dates.
+
+**R per year by calendar year (BrightFunded weights):**
+
+| 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 (Jan–Oct) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 52.6 | 30.8 | −9.9 | 70.5 | 7.7 | 5.3 | 134.7 | 102.8 | 143.7 | 92.6 | 153.2 | 156.5 | 89.6 |
+
+**Findings:**
+- **2014–2019 earned about a fifth of 2020–2026:** roughly 26 R/yr against about 125. This also shows in the earlier single-price runs over 2014–2019. Indices and RJ were already weak there, and the gold strategies are weaker again on bid/ask:
+
+  | Strategy | 2014–2019, single price (R/yr) | 2014–2019, bid/ask (R/yr) |
+  |---|---|---|
+  | RG | 20.6 | 7.3 |
+  | AC | 23.1 | 7.0 |
+  | GS | 4.0 | −3.6 |
+  | SD | −3.7 | −11.9 |
+
+- **Most of the portfolio's edge comes from 2020 onward.** Treat 2020–2026 results as the good regime, not the average.
+- **Data caveat:** from 2015-05 to 2018-03, Dukascopy's US100, US500 and GER40 CFDs have no bars between about
+  21:00 and 06:00 UTC. The overnight session is missing. Index strategies that use overnight or early-morning hours
+  (NO, NM, VB, RB) are not reliable for those 35 months. Gold and USDJPY data are complete.

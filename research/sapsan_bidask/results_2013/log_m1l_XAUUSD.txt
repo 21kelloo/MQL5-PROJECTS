@@ -1,0 +1,7 @@
+XAUUSD m1l 6715655 2008-01-01 02:00:00 2026-10-30 23:59:00
+  SD        XAUUSD  {'n': 2869, 'win': 35.8, 'netR': -44.4, 'R_yr': -2.4, 'PF': 0.97, 'avgR': -0.015, 'maxDD': 123.7, 'ret_dd': -0.36}  (35s)
+  GS        XAUUSD  {'n': 2758, 'win': 51.8, 'netR': 49.2, 'R_yr': 2.6, 'PF': 1.04, 'avgR': 0.018, 'maxDD': 88.9, 'ret_dd': 0.55}  (40s)
+  RG        XAUUSD  {'n': 5001, 'win': 38.7, 'netR': 191.4, 'R_yr': 10.2, 'PF': 1.07, 'avgR': 0.038, 'maxDD': 69.3, 'ret_dd': 2.76}  (45s)
+  RG_B      XAUUSD  {'n': 4960, 'win': 37.6, 'netR': 57.0, 'R_yr': 3.0, 'PF': 1.02, 'avgR': 0.011, 'maxDD': 128.0, 'ret_dd': 0.45}  (44s)
+  DC        XAUUSD  {'n': 633, 'win': 56.6, 'netR': 86.3, 'R_yr': 4.6, 'PF': 1.31, 'avgR': 0.136, 'maxDD': 9.4, 'ret_dd': 9.14}  (40s)
+  AC        XAUUSD  {'n': 2405, 'win': 15.8, 'netR': 399.4, 'R_yr': 21.3, 'PF': 1.19, 'avgR': 0.166, 'maxDD': 68.1, 'ret_dd': 5.87}  (2s)

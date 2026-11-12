@@ -32,10 +32,10 @@ def one(sym, tag, kind, kw, path):
 
 if __name__ == '__main__':
     mode = sys.argv[1]
-    jobs = M1_JOBS if mode == 'm1' else H1_JOBS
+    jobs = M1_JOBS if mode in ('m1', 'm1l') else H1_JOBS          # m1l = long history (M1L frames, 2008/2013 ..)
     syms = sys.argv[2:] or list(jobs)
     for sym in syms:
-        path = B.load(sym, 'M1' if mode == 'm1' else 'H1')
+        path = B.load(sym, {'m1': 'M1', 'm1l': 'M1L'}.get(mode, 'H1'))
         print(sym, mode, len(path), path.index[0], path.index[-1], flush=True)
         res = [one(sym, tag, kind, kw, path) for tag, kind, kw in jobs[sym]]
         pd.concat(res).to_pickle(f'{OUT}{mode}_{sym}.pkl')
