@@ -35,13 +35,18 @@ def new_session():
 
 
 def main():
-    q = collections.deque(j for j in jobs() if not os.path.exists(j[2]))
+    js = jobs()
+    if os.environ.get('OLDEST_FIRST'): js = [j for j in js if j[1] == 'M1'][::-1]   # 2nd worker: walks up from 2020
+    if os.environ.get('FROM_DAY'):    # 3rd worker: M1 only, newest-first starting at this day (YYYYMMDD)
+        js = [j for j in js if j[1] == 'M1' and os.path.basename(j[2])[:8] <= os.environ['FROM_DAY']]
+    q = collections.deque(j for j in js if not os.path.exists(j[2]))
     total = len(q); tries = collections.Counter(); done = 0; n429 = 0; nerr = 0; streak = 0; given_up = []
     S = new_session()
     t0 = time.time(); last = t0
     print(f'{time.strftime("%H:%M")} {total} files to fetch (keep-alive; new connection after a 429/reset)', flush=True)
     while q:
         sym, tf, fn, url = q.popleft()
+        if os.path.exists(fn): continue          # another worker already fetched it
         try:
             r = S.get(url, timeout=(15, 60)); code = r.status_code
             if code == 200 and r.content and r.content[:3] != b'\x5d\x00\x00': code = 429   # error body sent as 200: never save it
