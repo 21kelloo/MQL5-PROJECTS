@@ -1,0 +1,17 @@
+              trailing  risk_per_R  pass_pct  fail_daily_pct  fail_max_pct  timeout_pct  median_days_to_pass  master_alive_12m_pct  avg_payout_12m  expected_per_99_fee
+        trails forever       0.050       5.1             0.0           0.0         94.9                  170                 100.0          5895.0                200.0
+        trails forever       0.075      38.7             0.0           0.0         61.3                  134                 100.0          7844.0               2939.0
+        trails forever       0.100      54.9             0.0           6.2         38.9                  110                  96.2          9985.0               5385.0
+        trails forever       0.125      59.2             0.0          21.4         19.4                   87                  70.2         10215.0               5949.0
+        trails forever       0.150      59.0             5.2          31.1          4.6                   71                  34.1          8273.0               4786.0
+        trails forever       0.200      45.4            24.6          29.7          0.3                   42                   0.0          4616.0               1997.0
+        trails forever       0.250      28.3            47.5          24.3          0.0                   23                   0.0          3722.0                953.0
+stops at start balance       0.050       5.1             0.0           0.0         94.9                  170                 100.0          5895.0                200.0
+stops at start balance       0.075      38.7             0.0           0.0         61.3                  134                 100.0          7844.0               2939.0
+stops at start balance       0.100      54.9             0.0           5.9         39.2                  110                  96.2          9985.0               5385.0
+stops at start balance       0.125      60.3             0.0          17.3         22.4                   87                  69.2         10117.0               6003.0
+stops at start balance       0.150      60.3             5.2          27.8          6.7                   72                  35.3          8472.0               5011.0
+stops at start balance       0.200      47.3            25.7          25.6          1.4                   43                   0.3          4601.0               2077.0
+stops at start balance       0.250      31.4            49.2          19.4          0.0                   25                   0.0          3649.0               1048.0
+
+worst days in R: [-7.2 -7.  -7.  -6.6 -6.6] | max DD R: 39.1
