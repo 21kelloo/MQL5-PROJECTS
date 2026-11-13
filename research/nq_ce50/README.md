@@ -61,3 +61,39 @@ timeframe works. It uses the same clock, risk, panel and drawing code as `NasMom
 1. Backtest on Vantage USTEC with "Every tick based on real ticks", 2021–2026.
 2. The test above gives roughly a 34 % win rate, PF about 1.18 and about +26 R a year. The Journal prints `RESULT CE 50% model` with the EA's own R statistics.
 3. Then run it forward on demo (see the conditions in the main conversation: 1–2 months, about 30–40 trades).
+
+## Follow-up: long vs short, fixed targets, breakeven (Nov 2026)
+**Long vs short.** MAIN trades by direction; split only, no rule change.
+
+| Period | Side | Trades | PF with Dukascopy spread | PF at mid price, no cost |
+|---|---|---|---|---|
+| 2021–2026 | Long | 763 | 1.28 | 1.33 |
+| 2021–2026 | Short | 738 | 1.09 | 1.15 |
+| 2013–2020 | Long | 995 | 1.02 | 1.33 |
+| 2013–2020 | Short | 917 | 0.97 | 1.20 |
+
+Shorts have a smaller edge than longs, and it is uneven by year (2021–2026: −3.6, +5.5, −17.6, +24.1, +31.7, −1.9 R).
+
+**Targets and breakeven.** Rules: `SPEC_targets.md` (commit `3e1ac76`, fixed before running). Code: `ce50_targets.py`.
+Results: `results/targets_summary.csv` and `results/targets_trades.csv.gz`.
+
+| Variant | 2021–2026 PF | 2021–2026 net R | 2013–2020 PF | 2013–2020 net R |
+|---|---|---|---|---|
+| MAIN (no target) | 1.183 | +153.8 | 1.000 | −0.3 |
+| Breakeven at +1 R | 1.228 | +153.7 | 1.018 | +17.5 |
+| Target 1 R | 1.053 | +35.9 | 0.815 | −184.0 |
+| Target 2 R | 1.100 | +80.1 | 0.903 | −110.1 |
+| Target 2 R + breakeven | 1.142 | +96.1 | 0.901 | −98.5 |
+| Target 3 R | 1.148 | +122.8 | 0.923 | −90.1 |
+| Target 5 R | 1.195 | +163.1 | 0.956 | −52.2 |
+
+**Maximum favourable excursion of MAIN trades:**
+- 21 % of losing trades had first reached +1 R, and 6 % had reached +2 R.
+- Of all trades, 44 % reach +1 R, 25 % +2 R, 14 % +3 R and 6 % +5 R.
+
+**Verdict:**
+- **No variant passes** (better profit factor and net R in both periods).
+- **Every fixed target lowers net R in 2013–2020,** and every target except 5 R also lowers it in 2021–2026.
+  The profit comes from the few trades that run far, and a target cuts them off.
+- **Breakeven at +1 R is about neutral on return:** the same net R in 2021–2026, +18 R in 2013–2020. It slightly
+  lowers drawdown (27.4 → 26.3 R and 117.7 → 106.6 R). It is a matter of taste, not an edge.
