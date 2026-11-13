@@ -68,6 +68,10 @@ def sim(T, BO, BH, BL, AO, AH, AL, tfk, TFH, TFL, FH, FL, tfi, cfg, risk, cap):
     lastExit = np.full(NS, -1, np.int64); lastResc = np.full(NS, -1, np.int64)
     formH = np.zeros(3); formL = np.zeros(3); curTF = np.full(3, -1, np.int64)
     skipped_full = 0
+    # instrumentation only (does not change any decision): open positions + pending orders at each bar open after the
+    # EA tick, and server requests (order sends, deletions, modifications, EA closes) per server day
+    hist = np.zeros(400, np.int64); hpos = np.zeros(400, np.int64); hpen = np.zeros(400, np.int64)
+    d0 = T[0] // 86400; req = np.zeros(T[-1] // 86400 - d0 + 1, np.int64)
 
     for i in range(n):
         t = T[i]; bo = BO[i]; ao = AO[i]
@@ -107,7 +111,7 @@ def sim(T, BO, BH, BL, AO, AH, AL, tfk, TFH, TFL, FH, FL, tfi, cfg, risk, cap):
             if exs > 0:
                 for s in range(2):
                     for j in range(NPEND):
-                        if pa[k, s, j] and t >= pset[k, s, j] + exs: pa[k, s, j] = False
+                        if pa[k, s, j] and t >= pset[k, s, j] + exs: pa[k, s, j] = False; req[t // 86400 - d0] += 1
         for k in range(NS):
             key = t // int(cfg[k, 1])
             if key == lastExit[k]: continue
@@ -128,19 +132,19 @@ def sim(T, BO, BH, BL, AO, AH, AL, tfk, TFH, TFL, FH, FL, tfi, cfg, risk, cap):
                                 slw = sl < wsl - half; tpw = tp < wtp - half
                                 if slw or tpw:
                                     nsl = wsl if slw else sl; ntp = wtp if tpw else tp
-                                    if nsl < bo and ntp > bo: sl = nsl; tp = ntp
+                                    if nsl < bo and ntp > bo: sl = nsl; tp = ntp; req[t // 86400 - d0] += 1
                         if bo <= sl - TICK:
                             qs[k, s, j] = sl; qt[k, s, j] = tp
-                            nt = close(out, nt, k, s, j, t, bo, 3 if qmv[k, s, j] else 2, qa, qf, qr, qtm, cfg, risk); continue
+                            nt = close(out, nt, k, s, j, t, bo, 3 if qmv[k, s, j] else 2, qa, qf, qr, qtm, cfg, risk); req[t // 86400 - d0] += 1; continue
                         if trD > 0 and bo > op + trS and sl < op + trM:
                             nsl = rnd(bo - trD)
-                            if nsl > sl + half and nsl < bo: sl = nsl; qmv[k, s, j] = True
+                            if nsl > sl + half and nsl < bo: sl = nsl; qmv[k, s, j] = True; req[t // 86400 - d0] += 1
                         if svX > 0 and ao < ref - svT and ao < tp - svX:
                             ntp = rnd(ao + svX)
-                            if ntp < tp - half and ntp > bo: tp = ntp; qsv[k, s, j] = True
+                            if ntp < tp - half and ntp > bo: tp = ntp; qsv[k, s, j] = True; req[t // 86400 - d0] += 1
                         if beT > 0 and bo > op + beT and sl < op + beL - half:
                             nsl = rnd(op + beL)
-                            if nsl < bo: sl = nsl; qmv[k, s, j] = True
+                            if nsl < bo: sl = nsl; qmv[k, s, j] = True; req[t // 86400 - d0] += 1
                     else:
                         if not qx[k, s, j]:
                             qx[k, s, j] = True
@@ -149,19 +153,19 @@ def sim(T, BO, BH, BL, AO, AH, AL, tfk, TFH, TFL, FH, FL, tfi, cfg, risk, cap):
                                 slw = sl > wsl + half; tpw = tp > wtp + half
                                 if slw or tpw:
                                     nsl = wsl if slw else sl; ntp = wtp if tpw else tp
-                                    if nsl > ao and ntp < ao: sl = nsl; tp = ntp
+                                    if nsl > ao and ntp < ao: sl = nsl; tp = ntp; req[t // 86400 - d0] += 1
                         if ao >= sl + TICK:
                             qs[k, s, j] = sl; qt[k, s, j] = tp
-                            nt = close(out, nt, k, s, j, t, ao, 3 if qmv[k, s, j] else 2, qa, qf, qr, qtm, cfg, risk); continue
+                            nt = close(out, nt, k, s, j, t, ao, 3 if qmv[k, s, j] else 2, qa, qf, qr, qtm, cfg, risk); req[t // 86400 - d0] += 1; continue
                         if trD > 0 and ao < op - trS and sl > op - trM:
                             nsl = rnd(ao + trD)
-                            if nsl < sl - half and nsl > ao: sl = nsl; qmv[k, s, j] = True
+                            if nsl < sl - half and nsl > ao: sl = nsl; qmv[k, s, j] = True; req[t // 86400 - d0] += 1
                         if svX > 0 and bo > ref + svT and bo > tp + svX:
                             ntp = rnd(bo - svX)
-                            if ntp > tp + half and ntp < ao: tp = ntp; qsv[k, s, j] = True
+                            if ntp > tp + half and ntp < ao: tp = ntp; qsv[k, s, j] = True; req[t // 86400 - d0] += 1
                         if beT > 0 and ao < op - beT and sl > op - beL + half:
                             nsl = rnd(op - beL)
-                            if nsl > ao: sl = nsl; qmv[k, s, j] = True
+                            if nsl > ao: sl = nsl; qmv[k, s, j] = True; req[t // 86400 - d0] += 1
                     qs[k, s, j] = sl; qt[k, s, j] = tp
 
         # open-risk cap on existing pendings
@@ -172,7 +176,7 @@ def sim(T, BO, BH, BL, AO, AH, AL, tfk, TFH, TFL, FH, FL, tfi, cfg, risk, cap):
                     for j in range(NPEND):
                         if not pa[k, s, j]: continue
                         r = risk[k] * abs(pe[k, s, j] - ps[k, s, j]) / (cfg[k, 10] / 100 * pe[k, s, j])
-                        if orisk + r > cap + 1e-9: pa[k, s, j] = False
+                        if orisk + r > cap + 1e-9: pa[k, s, j] = False; req[t // 86400 - d0] += 1
 
         # entries
         days = t // 86400; dow = (days + 4) % 7; mins = (t % 86400) // 60
@@ -190,10 +194,21 @@ def sim(T, BO, BH, BL, AO, AH, AL, tfk, TFH, TFL, FH, FL, tfi, cfg, risk, cap):
                         for j in range(NPOS):
                             if qa[k, s, j]: npos += 1
                         if npos < cfg[k, 7]:
-                            place(k, s, cur, bo, ao, t, TFH[f], TFL[f], FH[k], FL[k], formH[f], formL[f], cfg, risk, cap,
-                                  pa, pe, ps, pt, pset, qa, qf, qr, qs)
+                            req[t // 86400 - d0] += place(k, s, cur, bo, ao, t, TFH[f], TFL[f], FH[k], FL[k], formH[f], formL[f], cfg, risk, cap,
+                                                          pa, pe, ps, pt, pset, qa, qf, qr, qs)
                         else:
-                            for j in range(NPEND): pa[k, s, j] = False
+                            for j in range(NPEND):
+                                if pa[k, s, j]: req[t // 86400 - d0] += 1
+                                pa[k, s, j] = False
+
+        npo = 0; npe = 0
+        for k in range(NS):
+            for s in range(2):
+                for j in range(NPOS):
+                    if qa[k, s, j]: npo += 1
+                for j in range(NPEND):
+                    if pa[k, s, j]: npe += 1
+        hist[min(npo + npe, 399)] += 1; hpos[min(npo, 399)] += 1; hpen[min(npe, 399)] += 1
 
         # ---- (c) inside the bar: pendings fill, then stops/targets (stop first)
         for k in range(NS):
@@ -215,7 +230,7 @@ def sim(T, BO, BH, BL, AO, AH, AL, tfk, TFH, TFL, FH, FL, tfi, cfg, risk, cap):
         # this M1 bar is now finished: it belongs to the forming fractal bar seen at the next tick
         for f in range(3):
             formH[f] = max(formH[f], BH[i]); formL[f] = min(formL[f], BL[i])
-    return out[:nt], skipped_full
+    return out[:nt], skipped_full, hist, hpos, hpen, req
 
 
 @njit(cache=True)
@@ -255,7 +270,7 @@ def close(out, nt, k, s, j, t, ex, why, qa, qf, qr, qtm, cfg, risk):
 @njit(cache=True)
 def place(k, s, cur, bid, ask, t, H, L, fh, fq, fH, fL, cfg, risk, cap, pa, pe, ps, pt, pset, qa, qf, qr, qs):
     fr = int(cfg[k, 2]); fl = int(cfg[k, 3]); search = int(cfg[k, 4]); mp = int(cfg[k, 5])
-    if cur + 1 < search + fl + 2: return False                      # warm-up (SPEC)
+    if cur + 1 < search + fl + 2: return 0                          # warm-up (SPEC)
     fmin = FRACMIN_PCT / 100 * bid
     off = (cfg[k, 8] if s == 0 else cfg[k, 9]) / 100 * bid
     # ---- X9FindSwing
@@ -284,15 +299,15 @@ def place(k, s, cur, bid, ask, t, H, L, fh, fq, fH, fL, cfg, risk, cap, pa, pe, 
                     if pa[k, s, j] and abs(pe[k, s, j] - e) < DUP: dup = True
                 if not dup: sw = p; entry = e; break
             ls = min(ls, L[c])
-    if sw <= 0: return False
+    if sw <= 0: return 0
     # ---- X9PlaceEntry
     half = 0.005
     cnt = 0
     for j in range(NPEND):
         if not pa[k, s, j]: continue
         cnt += 1
-        if s == 0 and pe[k, s, j] <= entry + half: return False
-        if s == 1 and pe[k, s, j] >= entry - half: return False
+        if s == 0 and pe[k, s, j] <= entry + half: return 0
+        if s == 1 and pe[k, s, j] >= entry - half: return 0
     rep = -1
     if cnt >= mp:
         worst = -1e18 if s == 0 else 1e18
@@ -300,23 +315,23 @@ def place(k, s, cur, bid, ask, t, H, L, fh, fq, fH, fL, cfg, risk, cap, pa, pe, 
             if not pa[k, s, j]: continue
             if s == 0 and pe[k, s, j] > worst: worst = pe[k, s, j]; rep = j
             if s == 1 and pe[k, s, j] < worst: worst = pe[k, s, j]; rep = j
-        if rep < 0: return False
-        if s == 0 and entry >= worst - half: return False
-        if s == 1 and entry <= worst + half: return False
-    if s == 0 and not (ask < entry): return False
-    if s == 1 and not (bid > entry): return False
+        if rep < 0: return 0
+        if s == 0 and entry >= worst - half: return 0
+        if s == 1 and entry <= worst + half: return 0
+    if s == 0 and not (ask < entry): return 0
+    if s == 1 and not (bid > entry): return 0
     slD = cfg[k, 10] / 100 * entry; tpD = cfg[k, 11] / 100 * entry
     sl = rnd(entry - slD) if s == 0 else rnd(entry + slD)
     tp = rnd(entry + tpD) if s == 0 else rnd(entry - tpD)
     if cap < 1e8:
         r = risk[k] * abs(entry - sl) / slD
-        if openrisk(qa, qf, qr, qs, cfg, risk) + r > cap + 1e-9: return False
+        if openrisk(qa, qf, qr, qs, cfg, risk) + r > cap + 1e-9: return 0
     if rep >= 0: pa[k, s, rep] = False
     for j in range(NPEND):
         if not pa[k, s, j]:
             pa[k, s, j] = True; pe[k, s, j] = entry; ps[k, s, j] = sl; pt[k, s, j] = tp; pset[k, s, j] = t
-            return True
-    return False
+            return 2 if rep >= 0 else 1
+    return 0
 
 
 def prepare(d, P):
@@ -367,6 +382,8 @@ if __name__ == '__main__':
     infl = 30.0 * P.XWeight.values / 6.0
     runs = {'SOLO': (mine, 1e9), 'MINE+CAP': (mine, 2.5), 'INFL+CAP': (infl, 2.5)}
     for name, (risk, cap) in runs.items():
-        o, sk = sim(T, *A, tfk, TFH, TFL, FH, FL, tfi, cfg, np.asarray(risk, np.float64), float(cap))
+        o, sk, hist, hpos, hpen, req = sim(T, *A, tfk, TFH, TFL, FH, FL, tfi, cfg, np.asarray(risk, np.float64), float(cap))
+        pd.DataFrame({'bars_with_total': hist, 'bars_with_positions': hpos, 'bars_with_pendings': hpen}).to_csv(f'{out}/order_counts_{name}.csv')
+        pd.Series(req, index=pd.to_datetime((T[0] // 86400 + np.arange(len(req))) * 86400, unit='s'), name='requests').to_csv(f'{out}/requests_per_day_{name}.csv')
         x = trades_df(o); x.to_csv(f'{out}/trades_{name}.csv.gz', index=False)
         print(name, 'trades', len(x), 'fills dropped (no slot)', sk, flush=True)

@@ -1,0 +1,21 @@
+plan,phase,risk,starts,pass_pct,fail_pct,median_days_to_pass
+SAPSAN alone,challenge,0.5,630,67.8,32.2,62.0
+SAPSAN alone,challenge,0.75,630,55.1,44.9,35.0
+SAPSAN alone,challenge,1.0,630,42.9,57.1,23.0
+SAPSAN alone,funded 12 months,0.25,630,100.0,0.0,
+SAPSAN alone,funded 12 months,0.5,630,41.7,58.3,
++ LH 1X,challenge,0.5,630,71.7,28.3,61.0
++ LH 1X,challenge,0.75,630,58.7,41.3,35.0
++ LH 1X,challenge,1.0,630,45.6,54.4,23.0
++ LH 1X,funded 12 months,0.25,630,100.0,0.0,
++ LH 1X,funded 12 months,0.5,630,41.9,58.1,
++ LH 1.5X,challenge,0.5,630,75.2,24.8,61.0
++ LH 1.5X,challenge,0.75,630,59.7,40.3,35.0
++ LH 1.5X,challenge,1.0,630,47.0,53.0,22.0
++ LH 1.5X,funded 12 months,0.25,630,100.0,0.0,
++ LH 1.5X,funded 12 months,0.5,630,44.3,55.7,
++ LH 2X,challenge,0.5,630,77.1,22.9,61.0
++ LH 2X,challenge,0.75,630,60.6,39.4,34.0
++ LH 2X,challenge,1.0,630,48.1,51.9,22.0
++ LH 2X,funded 12 months,0.25,630,100.0,0.0,
++ LH 2X,funded 12 months,0.5,630,45.4,54.6,
