@@ -1,0 +1,74 @@
+
+=== SAFE (SAPSAN + LH 1R), 2026 ===
+     bought           status when     payouts  refund     balance                                     events
+2026-01-01    funded, alive None 1591.599117    95.0 9804.484269 P1 passed 2026-02-03; P2 passed 2026-03-09
+2026-02-02    funded, alive None 1474.143476    95.0 9747.974638 P1 passed 2026-03-09; P2 passed 2026-03-31
+2026-03-02    funded, alive None 1474.143476    95.0 9747.974638 P1 passed 2026-03-09; P2 passed 2026-03-31
+2026-04-01    funded, alive None  905.727222    95.0 9788.014780 P1 passed 2026-07-23; P2 passed 2026-08-06
+2026-05-01    funded, alive None  905.727222    95.0 9788.014780 P1 passed 2026-07-23; P2 passed 2026-08-06
+2026-06-01    funded, alive None  905.727222    95.0 9788.014780 P1 passed 2026-07-23; P2 passed 2026-08-06
+2026-07-01    funded, alive None  905.727222    95.0 9788.014780 P1 passed 2026-07-23; P2 passed 2026-08-06
+2026-08-03    funded, alive None  648.001237    95.0 9767.406599 P1 passed 2026-08-07; P2 passed 2026-08-21
+2026-09-01    funded, alive None   58.683220    95.0 9804.484269 P1 passed 2026-09-07; P2 passed 2026-09-21
+2026-10-01 still in phase 1 None    0.000000     0.0 9367.230982                                           
+{'year': 2026, 'bought': 10, 'fees': 950.0, 'payouts': np.float64(8869.0), 'refunds': np.float64(855.0), 'net': np.float64(8774.0), 'funded_alive': 9, 'in_challenge': 1, 'breached': 0, 'breached_funded': 0}
+
+=== 2X LH (SAPSAN + LH 2R), 2026 ===
+     bought              status       when     payouts  refund     balance                                     events
+2026-01-01       funded, alive       None 1843.132331    95.0 9746.000090 P1 passed 2026-02-02; P2 passed 2026-03-03
+2026-02-02       funded, alive       None 1505.451848    95.0 9746.000090 P1 passed 2026-03-09; P2 passed 2026-03-31
+2026-03-02       funded, alive       None 1505.451848    95.0 9746.000090 P1 passed 2026-03-09; P2 passed 2026-03-31
+2026-04-01       funded, alive       None  917.694731    95.0 9785.565925 P1 passed 2026-07-23; P2 passed 2026-08-06
+2026-05-01       funded, alive       None  917.694731    95.0 9785.565925 P1 passed 2026-07-23; P2 passed 2026-08-06
+2026-06-01       funded, alive       None  917.694731    95.0 9785.565925 P1 passed 2026-07-23; P2 passed 2026-08-06
+2026-07-01       funded, alive       None  917.694731    95.0 9785.565925 P1 passed 2026-07-23; P2 passed 2026-08-06
+2026-08-03       funded, alive       None  675.633744    95.0 9733.694058 P1 passed 2026-08-07; P2 passed 2026-08-21
+2026-09-01       funded, alive       None   82.740435    95.0 9772.203111 P1 passed 2026-09-07; P2 passed 2026-09-21
+2026-10-01 breached in phase 1 2026-10-23    0.000000     0.0    0.000000                                        NaN
+{'year': 2026, 'bought': 10, 'fees': 950.0, 'payouts': np.float64(9283.0), 'refunds': np.float64(855.0), 'net': np.float64(9188.0), 'funded_alive': 9, 'in_challenge': 0, 'breached': 1, 'breached_funded': 0}
+
+=== SAPSAN alone, 2026 ===
+     bought           status when     payouts  refund     balance                                     events
+2026-01-01    funded, alive None 1515.000942    95.0 9836.765427 P1 passed 2026-02-09; P2 passed 2026-03-09
+2026-02-02    funded, alive None 1442.835104    95.0 9749.949187 P1 passed 2026-03-09; P2 passed 2026-03-31
+2026-03-02    funded, alive None 1442.835104    95.0 9749.949187 P1 passed 2026-03-09; P2 passed 2026-03-31
+2026-04-01    funded, alive None  742.780462    95.0 9821.811431 P1 passed 2026-08-04; P2 passed 2026-08-11
+2026-05-01    funded, alive None 1034.588296    95.0 9765.756284 P1 passed 2026-07-23; P2 passed 2026-08-05
+2026-06-01    funded, alive None  742.780462    95.0 9821.811431 P1 passed 2026-08-04; P2 passed 2026-08-11
+2026-07-01    funded, alive None 1034.588296    95.0 9765.756284 P1 passed 2026-07-23; P2 passed 2026-08-05
+2026-08-03    funded, alive None  620.368730    95.0 9801.119140 P1 passed 2026-08-07; P2 passed 2026-08-21
+2026-09-01    funded, alive None   34.626004    95.0 9836.765427 P1 passed 2026-09-07; P2 passed 2026-09-21
+2026-10-01 still in phase 1 None    0.000000     0.0 9465.434292                                           
+{'year': 2026, 'bought': 10, 'fees': 950.0, 'payouts': np.float64(8610.0), 'refunds': np.float64(855.0), 'net': np.float64(8515.0), 'funded_alive': 9, 'in_challenge': 1, 'breached': 0, 'breached_funded': 0}
+
+Same plan started every January (accounts bought Jan..Oct, counted to 30 Oct):
+plan  2X LH (SAPSAN + LH 2R)  SAFE (SAPSAN + LH 1R)  SAPSAN alone
+year                                                             
+2014                  1229.0                  639.0        1240.0
+2015                  1152.0                  973.0         177.0
+2016                  -184.0                 -667.0        -950.0
+2017                  5343.0                 4841.0        4469.0
+2018                  -950.0                 -950.0        -950.0
+2019                  -240.0                 -262.0        -452.0
+2020                  7205.0                 7447.0        7513.0
+2021                   404.0                  260.0         192.0
+2022                  9485.0                 8986.0        7905.0
+2023                  2460.0                 2233.0        2006.0
+2024                  4629.0                 4509.0        4752.0
+2025                 10169.0                10074.0        9409.0
+2026                  9188.0                 8774.0        8515.0
+plan  2X LH (SAPSAN + LH 2R)  SAFE (SAPSAN + LH 1R)  SAPSAN alone
+year                                                             
+2014                     7.0                    6.0           7.0
+2015                     5.0                    5.0           2.0
+2016                     3.0                    2.0           0.0
+2017                     7.0                    7.0           7.0
+2018                     3.0                    1.0           1.0
+2019                     3.0                    3.0           4.0
+2020                     7.0                    7.0           7.0
+2021                     3.0                    2.0           2.0
+2022                     9.0                    9.0          10.0
+2023                     5.0                    6.0           6.0
+2024                     5.0                    5.0           5.0
+2025                     9.0                    9.0           9.0
+2026                     9.0                    9.0           9.0
