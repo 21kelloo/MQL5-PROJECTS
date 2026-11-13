@@ -7,7 +7,7 @@
 //|   2. NightORB   - overnight-bias opening range     (M15, L+S)     |
 //|                                                                    |
 //| GOLD strategies (their own symbol input, default XAUUSD):          |
-//|   3. SmashDay   - breakout + stop-and-reverse      (H4)           |
+//|   3. (SmashDay removed in SAPSAN 1.20)                             |
 //|   4. GoldSpring - Turtle Soup false-breakout       (H4)           |
 //|                                                                    |
 //| NEW in v4.20 (their own symbol inputs):                            |
@@ -22,8 +22,9 @@
 //|   9. Donchian   - 175 x H1 channel breakout on M1 closes, XAUUSD  |
 //|  10. ATRCandle  - H1 candle > 2.5 x ATR(200) breakout, XAUUSD     |
 //|                                                                    |
-//| NEW in SAPSAN 1.10:                                                |
-//|  11. CE50       - Nasdaq 8:30-9:30 NY range 50% model (M1/M15)    |
+//| SAPSAN 1.20:                                                       |
+//|  11. (CE50 removed in SAPSAN 1.20)                                 |
+//|  12. LiqHunter  - Gold X9 nine-preset swing engine, XAUUSD        |
 //|                                                                    |
 //| The M1 VWAP-pullback strategy has been REMOVED.                    |
 //|                                                                    |
@@ -42,6 +43,17 @@
 //  pair disabled. Run all four together only in LIVE or on DEMO, where
 //  every symbol gets its own real tick feed. The EA prints a warning
 //  when it detects a tester run with both pairs enabled.
+//
+//  CHANGELOG SAPSAN 1.10 -> 1.20
+//  - REMOVED SmashDay (strategy 3) and CE50 (strategy 11): code, inputs, dashboard rows.
+//  - [L1] Strategy 12: Liquidity Hunter, the Gold X9 nine-preset engine of Liquidity Hunter V4.0
+//    (same swing finder, stop orders, % stops, break-even, trailing, salvage; tested on Dukascopy
+//    gold 2008-2026 in research/goldx9_presets). Only SAPSAN's own risk setting is used: all nine
+//    together risk InpLH_RiskMult x the base risk (2.5 default), split by weight over the strategies
+//    that are on (S1-S8 = 1, S9 = 0.5). Own open-risk cap InpLH_CapX (x LH's total risk, 2.5).
+//    InpLH_MinLot: skip an order whose share is below the minimum lot (default) or use the minimum.
+//    Magic InpLH_Magic + 1..9 (770101-770109). Exempt from the global spread filter and the Friday
+//    close (tested without both). Runs its management with the master switch off too.
 //
 //  CHANGELOG SAPSAN 1.02 -> 1.10
 //  - [N7] Strategy 11: CE50 (Nasdaq "CE 50% model"), same rules as the tested
@@ -202,8 +214,8 @@
 //  All v3.00 performance work is retained -- see the [P#] tags.
 //
 #property copyright "Built for Elyse"
-#property version   "1.10"
-#property description "SAPSAN - gold, NAS100, USDJPY and DAX multi-strategy portfolio (formerly nas & gold v4.42)"
+#property version   "1.20"
+#property description "SAPSAN 1.20 - gold, NAS100, USDJPY and DAX multi-strategy portfolio + Liquidity Hunter"
 #property strict
 
 #include <Trade\Trade.mqh>
@@ -224,6 +236,8 @@ enum ESessTF      { SESSTF_AUTO=0, SESSTF_H1=1, SESSTF_M15=2, SESSTF_M5=3 };
 enum EGapMode     { GAP_SKIP=0, GAP_MARKET=1 };
 enum EFCSource    { FC_SRC_SESSIONS=0,   // Symbol trading sessions (automatic)
                     FC_SRC_MANUAL=1 };   // Manual server time
+enum ELHMinLot    { LHMIN_SKIP=0,        // Skip the order (keeps the risk as set)
+                    LHMIN_USE=1 };       // Use the minimum lot (risks more than the share)
 enum EStratStatus { STAT_DISABLED, STAT_WAITING, STAT_MONITORING, STAT_SIGNAL,
                     STAT_BLOCKED, STAT_ACTIVE, STAT_COOLDOWN, STAT_ERROR };
 
@@ -249,14 +263,12 @@ input double    InpMaxRiskTradePct = 0.0;             // [R2] Skip a trade that 
 input double    InpMaxOpenRiskPct  = 0.0;             // [R3] Max total open risk, % of equity (0 = off; ~1.8 for Goat Guard)
 input double    InpVB_RiskMult     = 1.0;             // [R1] Risk multiplier: Vault Break
 input double    InpNO_RiskMult     = 1.0;             // [R1] Risk multiplier: Overnight ORB
-input double    InpSD_RiskMult     = 1.0;             // [R1] Risk multiplier: SmashDay (0.5 = half risk)
 input double    InpGS_RiskMult     = 1.0;             // [R1] Risk multiplier: GoldSpring
 input double    InpIB_RiskMult     = 1.0;             // [R1] Risk multiplier: IBS
 input double    InpNM_RiskMult     = 1.0;             // [R1] Risk multiplier: NasMom (0.5 recommended to start)
 input double    InpRB_RiskMult     = 1.0;             // [R1] Risk multiplier: RangeDE40
 input double    InpDC_RiskMult     = 1.0;             // [R1] Risk multiplier: Donchian
 input double    InpAC_RiskMult     = 1.0;             // [R1] Risk multiplier: ATRCandle (0.5 recommended)
-input double    InpCE_RiskMult     = 0.5;             // [R1] Risk multiplier: CE50 (0.5 recommended)
 
 input group "========== FILTERS / PROTECTION =========="
 input bool   InpUseSpreadFilter      = true;
@@ -315,24 +327,6 @@ input bool            InpNO_AllowLong  = true;
 input bool            InpNO_AllowShort = true;
 input int             InpNO_MaxTrades  = 1;         // Max trades per day
 input long            InpNO_Magic      = 770013;
-
-input group "========== 3. SMASHDAY (gold symbol, breakout + SAR) =========="
-input bool            InpSD_Enable           = true;
-input string          InpSD_Symbol           = "XAUUSD";   // Exact broker name -- check Market Watch
-input ENUM_TIMEFRAMES InpSD_Timeframe        = PERIOD_H4;
-input double          InpSD_Reward           = 2.0;        // TP = Reward x breakout-bar range (0 = no TP)
-input bool            InpSD_UseStopReverse   = true;
-input EDirMode        InpSD_TradeDir         = DIR_BOTH;
-input EGapMode        InpSD_OnGap            = GAP_SKIP;   // [G4] price already past the trigger: skip, or enter at market
-input bool            InpSD_UseBreakeven     = false;
-input double          InpSD_BEActivateRR     = 0.5;
-input double          InpSD_BELockRR         = 0.25;
-input bool            InpSD_UseATRTrail      = false;
-input int             InpSD_ATRPeriod        = 4;
-input int             InpSD_HHVPeriod        = 14;
-input double          InpSD_ATRMult          = 2.5;
-input bool            InpSD_DisableTPWithATR = false;
-input long            InpSD_Magic            = 20240626;
 
 input group "========== 4. GOLDSPRING (gold symbol, Turtle Soup) =========="
 input bool            InpGS_Enable            = true;
@@ -447,23 +441,240 @@ input double          InpAC_TPPct       = 3.5;        // Target, % from the cand
 input int             InpAC_MaxOpen     = 3;          // Max ATRCandle trades open at once (0 = no cap)
 input long            InpAC_Magic       = 770071;
 
-input group "========== 11. CE50 (Nasdaq 8:30-9:30 NY range, 50% model) =========="
-input bool     InpCE_Enable       = false;         // [N7] CE50 on
-input string   InpCE_Symbol       = "USTEC";       // Symbol
-input EDirMode InpCE_Dir          = DIR_BOTH;      // Directions (tested long + short)
-input string   InpCE_RangeStartCT = "07:30";       // Range start (CT) = 8:30 New York
-input string   InpCE_RangeEndCT   = "08:30";       // Range end (CT) = 9:30 New York = signal candle start
-input int      InpCE_SignalMin    = 3;             // Signal candle length (minutes)
-input string   InpCE_ExitCT       = "15:00";       // Time exit (CT) = 16:00 New York
-input int      InpCE_SwingWidth   = 1;             // M15 swing width for the trail (bars each side; 0 = no trail)
-input int      InpCE_MinRangeBars = 50;            // Skip the day if the range has fewer M1 bars
-input int      InpCE_WindowMin    = 3;             // Minutes after 8:33 CT to keep trying the entry
-input long     InpCE_Magic        = 770081;
+input group "========== 12. LIQUIDITY HUNTER (gold, Gold X9 nine presets) =========="
+input bool      InpLH_Enable       = true;          // [L1] Liquidity Hunter on
+input string    InpLH_Symbol       = "XAUUSD";      // Symbol (exact broker name)
+input double    InpLH_RiskMult     = 2.5;           // Risk of ALL nine together, x base risk (split by weight)
+input double    InpLH_CapX         = 2.5;           // Max LH open risk, x its total risk (2.5 = tested, 0 = off)
+input ELHMinLot InpLH_MinLot       = LHMIN_SKIP;    // When a strategy's share is below the minimum lot
+input EDirMode  InpLH_Dir          = DIR_BOTH;      // Directions (tested both)
+input int       InpLH_MaxSpreadPts = 0;             // Max spread to place orders, points (0 = off, as tested)
+input double    InpLH_FracMinPct   = 0.02;          // Min distance price -> swing (% of price)
+input double    InpLH_DupDist      = 0.05;          // Duplicate order distance (price units)
+input bool      InpLH_BlockSameLvl = false;         // Also block a level that already has an open position
+input int       InpLH_DaySwitchMin = 30;            // No new orders this many minutes either side of midnight (NY+7 clock)
+input long      InpLH_Magic        = 770100;        // Base magic (strategy k = base + k)
+
+input group "---------- 12.1 Liquidity Hunter strategy 1 (D1, 3/25) ----------"
+input bool            InpLH1_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH1_TF         = PERIOD_D1;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH1_Rescan     = PERIOD_M15;    // Rescan timeframe
+input ENUM_TIMEFRAMES InpLH1_ExitTF     = PERIOD_M1;     // Exit management timeframe (CURRENT = every tick)
+input int             InpLH1_Right      = 3;             // Fractal bars right
+input int             InpLH1_Left       = 25;            // Fractal bars left
+input int             InpLH1_Search     = 200;           // Max bars to search for a swing (not in video)
+input int             InpLH1_MaxPend    = 5;             // Max pending orders per side
+input double          InpLH1_ExpiryH    = 35;            // Pending expiry hours (EA-managed, 0 = never)
+input int             InpLH1_MaxPos     = 10;            // Max open positions per side
+input double          InpLH1_BuyOff     = -0.14;         // Buy entry offset (% , negative = below the high)
+input double          InpLH1_SellOff    = -0.14;         // Sell entry offset (% , negative = above the low) (not in video: = buy offset)
+input double          InpLH1_SL         = 3.0;           // Stop loss (% of price)
+input double          InpLH1_TP         = 0.75;          // Take profit (% of price)
+input double          InpLH1_TrailDist  = 0.2;           // Trailing distance (% , 0 = off) (not in video: S9 value)
+input double          InpLH1_TrailStart = 0.2;           // Trailing starts at profit (%) (not in video: S9 value)
+input double          InpLH1_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%) (not in video: S9 value)
+input double          InpLH1_SalvTrig   = 0.8;           // Salvage trigger: loss (%)
+input double          InpLH1_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off) (not in video: S9 value)
+input double          InpLH1_BETrig     = 0.45;          // Break-even trigger (% , 0 = off)
+input double          InpLH1_BELock     = 0.025;         // Break-even lock (%) (not in video: S9 value)
+input double          InpLH1_MyWeight   = 1.0;           // Weight in the LH risk split
+
+input group "---------- 12.2 Liquidity Hunter strategy 2 (D1, 3/15) ----------"
+input bool            InpLH2_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH2_TF         = PERIOD_D1;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH2_Rescan     = PERIOD_M15;    // Rescan timeframe
+input ENUM_TIMEFRAMES InpLH2_ExitTF     = PERIOD_M1;     // Exit management timeframe (CURRENT = every tick)
+input int             InpLH2_Right      = 3;             // Fractal bars right
+input int             InpLH2_Left       = 15;            // Fractal bars left
+input int             InpLH2_Search     = 200;           // Max bars to search for a swing (not in video)
+input int             InpLH2_MaxPend    = 5;             // Max pending orders per side (not in video)
+input double          InpLH2_ExpiryH    = 35;            // Pending expiry hours (EA-managed, 0 = never) (not in video)
+input int             InpLH2_MaxPos     = 10;            // Max open positions per side
+input double          InpLH2_BuyOff     = -0.085;        // Buy entry offset (% , negative = below the high)
+input double          InpLH2_SellOff    = -0.085;        // Sell entry offset (% , negative = above the low) (not in video: = buy offset)
+input double          InpLH2_SL         = 0.5;           // Stop loss (% of price)
+input double          InpLH2_TP         = 2.0;           // Take profit (% of price)
+input double          InpLH2_TrailDist  = 0.2;           // Trailing distance (% , 0 = off) (not in video: S9 value)
+input double          InpLH2_TrailStart = 0.2;           // Trailing starts at profit (%) (not in video: S9 value)
+input double          InpLH2_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%) (not in video: S9 value)
+input double          InpLH2_SalvTrig   = 0.8;           // Salvage trigger: loss (%)
+input double          InpLH2_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off) (not in video: S9 value)
+input double          InpLH2_BETrig     = 0.25;          // Break-even trigger (% , 0 = off)
+input double          InpLH2_BELock     = 0.025;         // Break-even lock (%) (not in video: S9 value)
+input double          InpLH2_MyWeight   = 1.0;           // Weight in the LH risk split
+
+input group "---------- 12.3 Liquidity Hunter strategy 3 (D1, 2/7) ----------"
+input bool            InpLH3_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH3_TF         = PERIOD_D1;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH3_Rescan     = PERIOD_H1;     // Rescan timeframe
+input ENUM_TIMEFRAMES InpLH3_ExitTF     = PERIOD_M1;     // Exit management timeframe (CURRENT = every tick) (not in video)
+input int             InpLH3_Right      = 2;             // Fractal bars right
+input int             InpLH3_Left       = 7;             // Fractal bars left
+input int             InpLH3_Search     = 20;            // Max bars to search for a swing
+input int             InpLH3_MaxPend    = 5;             // Max pending orders per side (not in video)
+input double          InpLH3_ExpiryH    = 35;            // Pending expiry hours (EA-managed, 0 = never) (not in video)
+input int             InpLH3_MaxPos     = 10;            // Max open positions per side (not in video)
+input double          InpLH3_BuyOff     = -0.065;        // Buy entry offset (% , negative = below the high)
+input double          InpLH3_SellOff    = -0.065;        // Sell entry offset (% , negative = above the low) (not in video: = buy offset)
+input double          InpLH3_SL         = 0.3;           // Stop loss (% of price)
+input double          InpLH3_TP         = 1.65;          // Take profit (% of price)
+input double          InpLH3_TrailDist  = 0.2;           // Trailing distance (% , 0 = off) (not in video: S9 value)
+input double          InpLH3_TrailStart = 0.2;           // Trailing starts at profit (%) (not in video: S9 value)
+input double          InpLH3_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%) (not in video: S9 value)
+input double          InpLH3_SalvTrig   = 0.5;           // Salvage trigger: loss (%)
+input double          InpLH3_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off) (not in video: S9 value)
+input double          InpLH3_BETrig     = 0.2;           // Break-even trigger (% , 0 = off)
+input double          InpLH3_BELock     = 0.025;         // Break-even lock (%) (not in video: S9 value)
+input double          InpLH3_MyWeight   = 1.0;           // Weight in the LH risk split
+
+input group "---------- 12.4 Liquidity Hunter strategy 4 (H4, 8/12) ----------"
+input bool            InpLH4_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH4_TF         = PERIOD_H4;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH4_Rescan     = PERIOD_M15;    // Rescan timeframe (not in video)
+input ENUM_TIMEFRAMES InpLH4_ExitTF     = PERIOD_M5;     // Exit management timeframe (CURRENT = every tick)
+input int             InpLH4_Right      = 8;             // Fractal bars right
+input int             InpLH4_Left       = 12;            // Fractal bars left
+input int             InpLH4_Search     = 100;           // Max bars to search for a swing
+input int             InpLH4_MaxPend    = 5;             // Max pending orders per side (not in video)
+input double          InpLH4_ExpiryH    = 35;            // Pending expiry hours (EA-managed, 0 = never) (not in video)
+input int             InpLH4_MaxPos     = 10;            // Max open positions per side
+input double          InpLH4_BuyOff     = -0.025;        // Buy entry offset (% , negative = below the high)
+input double          InpLH4_SellOff    = -0.025;        // Sell entry offset (% , negative = above the low) (not in video: = buy offset)
+input double          InpLH4_SL         = 0.44;          // Stop loss (% of price)
+input double          InpLH4_TP         = 3.1;           // Take profit (% of price)
+input double          InpLH4_TrailDist  = 0.2;           // Trailing distance (% , 0 = off) (not in video: S9 value)
+input double          InpLH4_TrailStart = 0.2;           // Trailing starts at profit (%) (not in video: S9 value)
+input double          InpLH4_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%) (not in video: S9 value)
+input double          InpLH4_SalvTrig   = 0.9;           // Salvage trigger: loss (%)
+input double          InpLH4_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off) (not in video: S9 value)
+input double          InpLH4_BETrig     = 0.33;          // Break-even trigger (% , 0 = off)
+input double          InpLH4_BELock     = 0.025;         // Break-even lock (%) (not in video: S9 value)
+input double          InpLH4_MyWeight   = 1.0;           // Weight in the LH risk split
+
+input group "---------- 12.5 Liquidity Hunter strategy 5 (H1, 19/30) ----------"
+input bool            InpLH5_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH5_TF         = PERIOD_H1;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH5_Rescan     = PERIOD_M15;    // Rescan timeframe
+input ENUM_TIMEFRAMES InpLH5_ExitTF     = PERIOD_M1;     // Exit management timeframe (CURRENT = every tick) (not in video)
+input int             InpLH5_Right      = 19;            // Fractal bars right
+input int             InpLH5_Left       = 30;            // Fractal bars left
+input int             InpLH5_Search     = 200;           // Max bars to search for a swing (not in video)
+input int             InpLH5_MaxPend    = 1;             // Max pending orders per side (not in video)
+input double          InpLH5_ExpiryH    = 15;            // Pending expiry hours (EA-managed, 0 = never) (not in video)
+input int             InpLH5_MaxPos     = 10;            // Max open positions per side (not in video)
+input double          InpLH5_BuyOff     = -0.045;        // Buy entry offset (% , negative = below the high)
+input double          InpLH5_SellOff    = -0.045;        // Sell entry offset (% , negative = above the low) (not in video: = buy offset)
+input double          InpLH5_SL         = 2.0;           // Stop loss (% of price)
+input double          InpLH5_TP         = 0.35;          // Take profit (% of price)
+input double          InpLH5_TrailDist  = 0.2;           // Trailing distance (% , 0 = off) (not in video: S9 value)
+input double          InpLH5_TrailStart = 0.2;           // Trailing starts at profit (%) (not in video: S9 value)
+input double          InpLH5_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%) (not in video: S9 value)
+input double          InpLH5_SalvTrig   = 0.7;           // Salvage trigger: loss (%)
+input double          InpLH5_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off) (not in video: S9 value)
+input double          InpLH5_BETrig     = 0.1;           // Break-even trigger (% , 0 = off)
+input double          InpLH5_BELock     = 0.025;         // Break-even lock (%) (not in video: S9 value)
+input double          InpLH5_MyWeight   = 1.0;           // Weight in the LH risk split
+
+input group "---------- 12.6 Liquidity Hunter strategy 6 (H1, 25/25) ----------"
+input bool            InpLH6_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH6_TF         = PERIOD_H1;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH6_Rescan     = PERIOD_M5;     // Rescan timeframe
+input ENUM_TIMEFRAMES InpLH6_ExitTF     = PERIOD_M1;     // Exit management timeframe (CURRENT = every tick) (not in video)
+input int             InpLH6_Right      = 25;            // Fractal bars right
+input int             InpLH6_Left       = 25;            // Fractal bars left
+input int             InpLH6_Search     = 200;           // Max bars to search for a swing (not in video)
+input int             InpLH6_MaxPend    = 1;             // Max pending orders per side (not in video)
+input double          InpLH6_ExpiryH    = 15;            // Pending expiry hours (EA-managed, 0 = never) (not in video)
+input int             InpLH6_MaxPos     = 10;            // Max open positions per side (not in video)
+input double          InpLH6_BuyOff     = -0.06;         // Buy entry offset (% , negative = below the high)
+input double          InpLH6_SellOff    = -0.06;         // Sell entry offset (% , negative = above the low) (not in video: = buy offset)
+input double          InpLH6_SL         = 4.2;           // Stop loss (% of price)
+input double          InpLH6_TP         = 0.33;          // Take profit (% of price)
+input double          InpLH6_TrailDist  = 0.2;           // Trailing distance (% , 0 = off) (not in video: S9 value)
+input double          InpLH6_TrailStart = 0.2;           // Trailing starts at profit (%) (not in video: S9 value)
+input double          InpLH6_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%) (not in video: S9 value)
+input double          InpLH6_SalvTrig   = 0.8;           // Salvage trigger: loss (%)
+input double          InpLH6_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off) (not in video: S9 value)
+input double          InpLH6_BETrig     = 0.15;          // Break-even trigger (% , 0 = off)
+input double          InpLH6_BELock     = 0.025;         // Break-even lock (%) (not in video: S9 value)
+input double          InpLH6_MyWeight   = 1.0;           // Weight in the LH risk split
+
+input group "---------- 12.7 Liquidity Hunter strategy 7 (H1, 23/25) ----------"
+input bool            InpLH7_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH7_TF         = PERIOD_H1;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH7_Rescan     = PERIOD_M5;     // Rescan timeframe
+input ENUM_TIMEFRAMES InpLH7_ExitTF     = PERIOD_M5;     // Exit management timeframe (CURRENT = every tick)
+input int             InpLH7_Right      = 23;            // Fractal bars right
+input int             InpLH7_Left       = 25;            // Fractal bars left
+input int             InpLH7_Search     = 200;           // Max bars to search for a swing (not in video)
+input int             InpLH7_MaxPend    = 1;             // Max pending orders per side (not in video)
+input double          InpLH7_ExpiryH    = 15;            // Pending expiry hours (EA-managed, 0 = never) (not in video)
+input int             InpLH7_MaxPos     = 10;            // Max open positions per side (not in video)
+input double          InpLH7_BuyOff     = -0.055;        // Buy entry offset (% , negative = below the high)
+input double          InpLH7_SellOff    = -0.055;        // Sell entry offset (% , negative = above the low) (not in video: = buy offset)
+input double          InpLH7_SL         = 0.87;          // Stop loss (% of price)
+input double          InpLH7_TP         = 0.56;          // Take profit (% of price)
+input double          InpLH7_TrailDist  = 0.2;           // Trailing distance (% , 0 = off) (not in video: S9 value)
+input double          InpLH7_TrailStart = 0.2;           // Trailing starts at profit (%) (not in video: S9 value)
+input double          InpLH7_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%) (not in video: S9 value)
+input double          InpLH7_SalvTrig   = 1.1;           // Salvage trigger: loss (%)
+input double          InpLH7_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off) (not in video: S9 value)
+input double          InpLH7_BETrig     = 0.13;          // Break-even trigger (% , 0 = off)
+input double          InpLH7_BELock     = 0.025;         // Break-even lock (%) (not in video: S9 value)
+input double          InpLH7_MyWeight   = 1.0;           // Weight in the LH risk split
+
+input group "---------- 12.8 Liquidity Hunter strategy 8 (H1, 20/25) ----------"
+input bool            InpLH8_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH8_TF         = PERIOD_H1;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH8_Rescan     = PERIOD_M15;    // Rescan timeframe
+input ENUM_TIMEFRAMES InpLH8_ExitTF     = PERIOD_M1;     // Exit management timeframe (CURRENT = every tick)
+input int             InpLH8_Right      = 20;            // Fractal bars right
+input int             InpLH8_Left       = 25;            // Fractal bars left
+input int             InpLH8_Search     = 200;           // Max bars to search for a swing (not in video)
+input int             InpLH8_MaxPend    = 1;             // Max pending orders per side (not in video)
+input double          InpLH8_ExpiryH    = 15;            // Pending expiry hours (EA-managed, 0 = never) (not in video)
+input int             InpLH8_MaxPos     = 10;            // Max open positions per side (not in video)
+input double          InpLH8_BuyOff     = -0.06;         // Buy entry offset (% , negative = below the high)
+input double          InpLH8_SellOff    = -0.06;         // Sell entry offset (% , negative = above the low) (not in video: = buy offset)
+input double          InpLH8_SL         = 0.68;          // Stop loss (% of price)
+input double          InpLH8_TP         = 0.43;          // Take profit (% of price)
+input double          InpLH8_TrailDist  = 0.2;           // Trailing distance (% , 0 = off) (not in video: S9 value)
+input double          InpLH8_TrailStart = 0.2;           // Trailing starts at profit (%) (not in video: S9 value)
+input double          InpLH8_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%) (not in video: S9 value)
+input double          InpLH8_SalvTrig   = 0.7;           // Salvage trigger: loss (%)
+input double          InpLH8_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off) (not in video: S9 value)
+input double          InpLH8_BETrig     = 0.1;           // Break-even trigger (% , 0 = off)
+input double          InpLH8_BELock     = 0.025;         // Break-even lock (%) (not in video: S9 value)
+input double          InpLH8_MyWeight   = 1.0;           // Weight in the LH risk split
+
+input group "---------- 12.9 Liquidity Hunter strategy 9 (H1, 5/5) ----------"
+input bool            InpLH9_On         = true;          // Run this strategy
+input ENUM_TIMEFRAMES InpLH9_TF         = PERIOD_H1;     // Fractal timeframe
+input ENUM_TIMEFRAMES InpLH9_Rescan     = PERIOD_M15;    // Rescan timeframe
+input ENUM_TIMEFRAMES InpLH9_ExitTF     = PERIOD_M1;     // Exit management timeframe (CURRENT = every tick)
+input int             InpLH9_Right      = 5;             // Fractal bars right
+input int             InpLH9_Left       = 5;             // Fractal bars left
+input int             InpLH9_Search     = 200;           // Max bars to search for a swing
+input int             InpLH9_MaxPend    = 1;             // Max pending orders per side
+input double          InpLH9_ExpiryH    = 15;            // Pending expiry hours (EA-managed, 0 = never)
+input int             InpLH9_MaxPos     = 10;            // Max open positions per side
+input double          InpLH9_BuyOff     = -0.08;         // Buy entry offset (% , negative = below the high)
+input double          InpLH9_SellOff    = -0.08;         // Sell entry offset (% , negative = above the low)
+input double          InpLH9_SL         = 2.0;           // Stop loss (% of price)
+input double          InpLH9_TP         = 0.7;           // Take profit (% of price)
+input double          InpLH9_TrailDist  = 0.2;           // Trailing distance (% , 0 = off)
+input double          InpLH9_TrailStart = 0.2;           // Trailing starts at profit (%)
+input double          InpLH9_TrailMax   = 1.0;           // Stop trailing once SL is this far in profit (%)
+input double          InpLH9_SalvTrig   = 1.0;           // Salvage trigger: loss (%)
+input double          InpLH9_SalvExit   = 0.15;          // Salvage TP distance from price (% , 0 = off)
+input double          InpLH9_BETrig     = 0.1;           // Break-even trigger (% , 0 = off)
+input double          InpLH9_BELock     = 0.025;         // Break-even lock (%)
+input double          InpLH9_MyWeight   = 0.5;           // Weight in the LH risk split (half: riskiest)
 
 input group "========== FRIDAY HARD CLOSE (optional) =========="
 input bool      InpFC_Enable        = false;             // Close everything before the weekend (OFF = v4.00 behaviour)
 input int       InpFC_MinutesBefore = 30;                // Minutes before the Friday market close
-input bool      InpFC_Gold          = true;              // Apply to SmashDay + GoldSpring
+input bool      InpFC_Gold          = true;              // Apply to GoldSpring + Donchian + ATRCandle
 input bool      InpFC_Index         = true;              // Apply to VaultBreak + NightORB
 input bool      InpFC_NasMom        = true;              // Apply to NasMom (v4.30)
 input bool      InpFC_DeletePending = true;              // Also delete this EA's pending orders
@@ -488,7 +699,8 @@ string   g_sym;                      // chart symbol -- the index strategies
 bool     g_dashOn = false;
 bool     g_busy   = false;
 datetime g_lastPassSecond = 0;
-datetime g_stampVB = 0, g_stampNO = 0, g_stampSD = 0, g_stampGS = 0;
+datetime g_stampVB = 0, g_stampNO = 0, g_stampGS = 0;
+double   g_lhShare[9];               // [L1] Liquidity Hunter: each strategy's share of its total risk
 
 double   g_dayStartEquity  = 0.0;
 double   g_dayStartBalance = 0.0;
@@ -706,9 +918,10 @@ bool ResolveSymbol(string want, string tag)
 
 bool IsOurMagic(long m)
 {
-   return (m == InpVB_Magic || m == InpNO_Magic || m == InpSD_Magic || m == InpGS_Magic ||
+   return (m == InpVB_Magic || m == InpNO_Magic || m == InpGS_Magic ||
            m == InpIB_Magic || m == InpRJ_Magic || m == InpRG_Magic || m == InpNM_Magic ||
-           m == InpRB_Magic || m == InpDC_Magic || m == InpAC_Magic || m == InpCE_Magic);
+           m == InpRB_Magic || m == InpDC_Magic || m == InpAC_Magic ||
+           (m > InpLH_Magic && m <= InpLH_Magic + 9));
 }
 
 int TotalOpenPositions()
@@ -741,7 +954,6 @@ double RiskMult(string tag)
 {
    if(tag == "VaultBrk")   return InpVB_RiskMult;
    if(tag == "NightORB")   return InpNO_RiskMult;
-   if(tag == "SmashDay")   return InpSD_RiskMult;
    if(tag == "GoldSpring") return InpGS_RiskMult;
    if(StringFind(tag, "IBS") == 0) return InpIB_RiskMult;
    if(tag == "Range6J")    return InpRJ_RiskMult;
@@ -750,7 +962,12 @@ double RiskMult(string tag)
    if(tag == "RangeDE40")  return InpRB_RiskMult;
    if(tag == "Donchian")   return InpDC_RiskMult;
    if(tag == "ATRCandle")  return InpAC_RiskMult;
-   if(tag == "CE50")       return InpCE_RiskMult;
+   if(tag == "LiqHunter")  return InpLH_RiskMult;
+   if(StringFind(tag, "LH_S") == 0)                      // [L1] one LH strategy: its share of LH's total risk
+   {
+      int k = (int)StringToInteger(StringSubstr(tag, 4)) - 1;
+      return (k >= 0 && k < 9) ? InpLH_RiskMult * g_lhShare[k] : 0.0;
+   }
    return 1.0;
 }
 
@@ -767,7 +984,7 @@ double LossAtStop(string sym, bool buy, double lots, double entry, double sl)
    return MathAbs(entry - sl) / ts * tv * lots;
 }
 
-// [R3] risk of all open positions + resting stop orders of this EA.
+// [R3] risk of all open positions + resting stop orders of this EA (Liquidity Hunter's resting orders excluded: own cap).
 // Range6J (USDJPY + gold) and RangeDE40 OCO pairs can never both fill, so only the larger side counts.
 double OpenRiskMoney(bool skipRJPending = false)
 {
@@ -790,6 +1007,7 @@ double OpenRiskMoney(bool skipRJPending = false)
       bool buy = (ty == ORDER_TYPE_BUY_STOP || ty == ORDER_TYPE_BUY_LIMIT || ty == ORDER_TYPE_BUY_STOP_LIMIT);
       double r = LossAtStop(OrderGetString(ORDER_SYMBOL), buy, OrderGetDouble(ORDER_VOLUME_CURRENT),
                             OrderGetDouble(ORDER_PRICE_OPEN), OrderGetDouble(ORDER_SL));
+      if(mg > InpLH_Magic && mg <= InpLH_Magic + 9) continue;   // [L1] LH resting orders: LH has its own cap (InpLH_CapX)
       if(mg == InpRJ_Magic) { if(skipRJPending) continue; if(buy) rjBuy += r; else rjSell += r; }
       else if(mg == InpRB_Magic) { if(skipRJPending) continue; if(buy) rbBuy += r; else rbSell += r; }
       else if(mg == InpRG_Magic) { if(skipRJPending) continue; if(buy) rgBuy += r; else rgSell += r; }
@@ -885,7 +1103,7 @@ bool SpreadOK(string sym, string tag)
 {
    if(!InpUseSpreadFilter) return true;
    if(StringFind(tag, "IBS") == 0 || tag == "Range6J" || tag == "6J_Gold" || tag == "NasMom" ||
-      tag == "RangeDE40" || tag == "Donchian" || tag == "ATRCandle" || tag == "CE50") return true;   // tested without the global spread filter
+      tag == "RangeDE40" || tag == "Donchian" || tag == "ATRCandle" || StringFind(tag, "LH_") == 0) return true;   // tested without the global spread filter
    long sp = SymbolInfoInteger(sym, SYMBOL_SPREAD);
    if(sp > InpMaxSpreadPts)
    {
@@ -900,10 +1118,10 @@ bool SpreadOK(string sym, string tag)
 //  Close times are seconds after Friday 00:00 SERVER time. A value
 //  above 86400 means the Friday session runs past midnight.
 //====================================================================
-int g_fcCloseIdx = -1, g_fcCloseSD = -1, g_fcCloseGS = -1;
+int g_fcCloseIdx = -1, g_fcCloseGS = -1;
 int g_fcManualSecs = -1;
 bool g_timerFCOnly = false;   // timer exists only to run the Friday close (tester, or live with no timer)
-string g_fcSrcIdx = "", g_fcSrcSD = "", g_fcSrcGS = "";
+string g_fcSrcIdx = "", g_fcSrcGS = "";
 
 int FC_SessionCloseSecs(string sym)
 {
@@ -946,7 +1164,6 @@ string FC_SecsText(int secs)
 int FC_CloseSecsFor(string sym)
 {
    if(sym == g_sym        && g_fcCloseIdx > 0) return g_fcCloseIdx;
-   if(sym == InpSD_Symbol && g_fcCloseSD  > 0) return g_fcCloseSD;
    if(sym == InpGS_Symbol && g_fcCloseGS  > 0) return g_fcCloseGS;
    return g_fcManualSecs;
 }
@@ -968,7 +1185,7 @@ bool FC_InWindow(string sym)
    return ((long)now >= windowStart);
 }
 
-bool FC_IsGoldMagic(long m)  { return (m == InpSD_Magic || m == InpGS_Magic || m == InpDC_Magic || m == InpAC_Magic); }
+bool FC_IsGoldMagic(long m)  { return (m == InpGS_Magic || m == InpDC_Magic || m == InpAC_Magic); }
 bool FC_IsIndexMagic(long m) { return (m == InpVB_Magic || m == InpNO_Magic); }
 
 bool FC_AppliesToMagic(long m)
@@ -979,12 +1196,12 @@ bool FC_AppliesToMagic(long m)
 bool FC_BlocksEntry(string sym, string tag)
 {
    if(!InpFC_Enable || !InpFC_BlockEntries) return false;
-   bool isGold  = (tag == "SmashDay" || tag == "GoldSpring" || tag == "Donchian" || tag == "ATRCandle");
+   bool isGold  = (tag == "GoldSpring" || tag == "Donchian" || tag == "ATRCandle");
    if(tag == "RangeDE40") return false;                     // closes at 18:00 by itself
-   if(tag == "CE50") return false;                          // [N7] flat by 16:00 NY by itself
+   if(StringFind(tag, "LH_") == 0) return false;            // [L1] Liquidity Hunter: tested holding over weekends
    bool isIndex = (tag == "VaultBrk" || tag == "NightORB");
    if(tag == "NasMom") return (InpFC_NasMom && FC_InWindow(sym));
-   if(!isGold && !isIndex) { isGold = (sym == InpSD_Symbol || sym == InpGS_Symbol); isIndex = (sym == g_sym); }
+   if(!isGold && !isIndex) { isGold = (sym == InpGS_Symbol); isIndex = (sym == g_sym); }
    if(!((isGold && InpFC_Gold) || (isIndex && InpFC_Index))) return false;
    return FC_InWindow(sym);
 }
@@ -1591,7 +1808,7 @@ public:
       return "?";
    }
 
-   double OpenPL()
+   virtual double OpenPL()
    {
       if(PositionsTotal() == 0) return 0.0;
       double p = 0.0;
@@ -1816,288 +2033,6 @@ public:
 
       if(goLong)  { double ask = SymAsk(m_sym); OpenMarket(true,  ask - dist, ask + dist * InpNO_RR, "NightORB"); }
       else        { double bid = SymBid(m_sym); OpenMarket(false, bid + dist, bid - dist * InpNO_RR, "NightORB"); }
-   }
-};
-
-//====================================================================
-//  3. SMASHDAY  (gold symbol, breakout + stop-and-reverse)
-//====================================================================
-class CSmashDay : public CStratBase
-{
-   double    m_reward; bool m_sar; EDirMode m_dir;
-   bool      m_useBE;  double m_beAct, m_beLock;
-   bool      m_useATR; int m_atrP, m_hhvP; double m_atrMult; bool m_noTPwithATR;
-   int       m_lastEntryDir;
-   bool      m_setupActive, m_setupBuy;
-   double    m_sE, m_sSL, m_sTP, m_sVol;
-   bool      m_cancelPending;
-   SPosState m_pos[];
-
-public:
-   bool Init()
-   {
-      BaseInit(InpSD_Symbol, InpSD_Magic, InpSD_Timeframe, "SD_v4", "SmashDay", InpSD_Enable);
-      m_reward = InpSD_Reward; m_sar = InpSD_UseStopReverse; m_dir = InpSD_TradeDir;
-      m_useBE = InpSD_UseBreakeven; m_beAct = InpSD_BEActivateRR; m_beLock = InpSD_BELockRR;
-      m_useATR = InpSD_UseATRTrail; m_atrP = InpSD_ATRPeriod; m_hhvP = InpSD_HHVPeriod; m_atrMult = InpSD_ATRMult;
-      m_noTPwithATR = InpSD_DisableTPWithATR;
-      m_lastEntryDir = 0; m_setupActive = false; m_cancelPending = false;
-      ArrayResize(m_pos, 0);
-      if(!m_enabled) return true;
-      if(!ResolveSymbol(m_sym, "SmashDay")) return false;
-      m_lastBar = iTime(m_sym, m_tf, 0);
-      if(m_useATR)
-      {
-         m_hATR = iATR(m_sym, m_tf, m_atrP);
-         if(m_hATR == INVALID_HANDLE) { Print("[SmashDay] Failed to create the ATR handle."); return false; }
-      }
-      return true;
-   }
-
-   void Process()
-   {
-      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
-      if(m_sar) CloseOppositeIfReversed();
-      Sync();
-      if(m_useBE)  ApplyBE();
-      if(m_useATR) ApplyATR();
-
-      if(g_dashOn)
-      {
-         if(HasActive())        SetStatus(STAT_ACTIVE);
-         else if(m_setupActive) SetStatus(STAT_SIGNAL, "armed");
-         else                   SetStatus(STAT_MONITORING);
-      }
-
-      if(m_cancelPending) { if(!TryCancelAll()) return; m_cancelPending = false; }
-      if(m_setupActive) TrySubmit();
-      if(!NewBar()) return;
-      OnNewBar();
-   }
-
-   double CalcTP(bool isLong, double entry, double range)
-   {
-      if(m_reward <= 0.0) return 0.0;
-      if(m_useATR && m_noTPwithATR) return 0.0;
-      return isLong ? entry + m_reward * range : entry - m_reward * range;
-   }
-
-   void OnNewBar()
-   {
-      if(Bars(m_sym, m_tf) < 3) return;
-      m_cancelPending = true; m_setupActive = false;
-
-      double sH = iHigh(m_sym, m_tf, 1), sL = iLow(m_sym, m_tf, 1), sC = iClose(m_sym, m_tf, 1);
-      double yH = iHigh(m_sym, m_tf, 2), yL = iLow(m_sym, m_tf, 2);
-      if(sH <= sL || sH <= 0.0) { DLog(DEBUG_ERRORS, "SmashDay", "Setup skipped: invalid bar data."); return; }
-
-      bool longS = (sC < yL), shortS = (sC > yH);
-      if(!longS && !shortS) return;
-
-      double range = sH - sL;
-      int pDir; double pVol; GetPos(pDir, pVol);
-
-      if(longS && m_dir != DIR_SHORT_ONLY)
-      {
-         if(pDir != +1 && !(pDir == -1 && !m_sar))
-         {
-            double e = sH, sl = sL, tp = CalcTP(true, e, range);
-            double v = CalcVol(+1, pDir, pVol, e, sl);
-            if(v > 0.0) { Store(true, e, sl, tp, v);
-               DLog(DEBUG_NORMAL, "SmashDay", StringFormat("Long armed: entry %.2f SL %.2f TP %.2f vol %.2f", e, sl, tp, v)); }
-         }
-         else DLog(DEBUG_NORMAL, "SmashDay", "Long setup blocked (opposite position, stop-reverse off).");
-      }
-      else if(shortS && m_dir != DIR_LONG_ONLY)
-      {
-         if(pDir != -1 && !(pDir == +1 && !m_sar))
-         {
-            double e = sL, sl = sH, tp = CalcTP(false, e, range);
-            double v = CalcVol(-1, pDir, pVol, e, sl);
-            if(v > 0.0) { Store(false, e, sl, tp, v);
-               DLog(DEBUG_NORMAL, "SmashDay", StringFormat("Short armed: entry %.2f SL %.2f TP %.2f vol %.2f", e, sl, tp, v)); }
-         }
-         else DLog(DEBUG_NORMAL, "SmashDay", "Short setup blocked (opposite position, stop-reverse off).");
-      }
-   }
-
-   void Store(bool buy, double e, double sl, double tp, double v)
-   { m_setupActive = true; m_setupBuy = buy; m_sE = e; m_sSL = sl; m_sTP = tp; m_sVol = v; }
-
-   void TrySubmit()
-   {
-      if(CountPending() > 0) return;
-      if(!CanEnter(m_sym, "SmashDay")) { if(g_dashOn) SetStatus(STAT_BLOCKED, "gate"); return; }
-
-      double ask = SymAsk(m_sym), bid = SymBid(m_sym);
-      if(ask <= 0.0 || bid <= 0.0) return;
-      int    dg = SymDigits(m_sym);
-      double minDist = SymMinStopDist(m_sym);       // [G1] includes freeze level
-
-      double price = NormalizeDouble(m_sE, dg), sl = NormalizeDouble(m_sSL, dg);
-      double tp = (m_sTP > 0.0) ? NormalizeDouble(m_sTP, dg) : 0.0;
-
-      // [G4] price already through the trigger
-      bool gapped = (m_setupBuy && price <= ask + minDist) || (!m_setupBuy && price >= bid - minDist);
-      if(gapped)
-      {
-         if(InpSD_OnGap == GAP_SKIP)
-         {
-            DLog(DEBUG_NORMAL, "SmashDay", "Setup cancelled: price already through the trigger (gap mode = skip).");
-            m_setupActive = false;
-            return;
-         }
-         DLog(DEBUG_NORMAL, "SmashDay", "Price already through the trigger - entering at market (gap mode = market).");
-         m_setupActive = false;
-         if(OpenMarket(m_setupBuy, m_sSL, m_sTP, "SmashDay")) m_lastEntryDir = m_setupBuy ? +1 : -1;
-         return;
-      }
-
-      if(!MarginOK(m_sym, m_setupBuy, m_sVol, price, "SmashDay")) return;   // [G3]
-
-      bool ok = m_setupBuy
-                  ? m_trade.BuyStop (m_sVol, price, m_sym, sl, tp, ORDER_TIME_GTC, 0, RComment(m_sVol, price, sl))
-                  : m_trade.SellStop(m_sVol, price, m_sym, sl, tp, ORDER_TIME_GTC, 0, RComment(m_sVol, price, sl));
-      if(ok)
-      {
-         m_lastEntryDir = m_setupBuy ? +1 : -1;
-         m_setupActive = false;
-         m_entriesToday++;
-         PrintFormat("[SmashDay] %s stop placed on %s: %.2f lots @ %.2f SL %.2f TP %.2f",
-                     m_setupBuy ? "Buy" : "Sell", m_sym, m_sVol, price, sl, tp);
-         return;
-      }
-      LogFail("SmashDay");
-      uint rc = m_trade.ResultRetcode();
-      if(rc == 10018 || rc == 10006 || rc == 10004 || rc == 10021) return;   // retryable, stay armed
-      m_setupActive = false;
-   }
-
-   bool TryCancelAll() { DeleteMyPendings(); return (CountPending() == 0); }
-
-   double CalcVol(int newDir, int pDir, double pVol, double e, double sl)
-   {
-      double lots = CalcLots(m_sym, e, sl, "SmashDay");
-      if(lots <= 0.0) return 0.0;
-      bool hedging = (AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
-      if(m_sar && !hedging && pDir != 0 && pDir != newDir)
-      {
-         double want = lots + pVol;
-         double capped = NormLot(m_sym, want);
-         if(capped < want - 1e-8)
-            PrintFormat("[SmashDay] WARNING: stop-and-reverse needs %.2f lots but the broker caps volume at %.2f. "
-                        "The old position will be partly closed rather than reversed.", want, capped);
-         lots = capped;
-      }
-      return lots;
-   }
-
-   void GetPos(int &dir, double &vol)
-   {
-      dir = 0; vol = 0.0;
-      for(int i = PositionsTotal() - 1; i >= 0; i--)
-      {
-         ulong t = PositionGetTicket(i); if(t == 0) continue;
-         if(PositionGetInteger(POSITION_MAGIC) != m_magic || PositionGetString(POSITION_SYMBOL) != m_sym) continue;
-         dir = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? +1 : -1;
-         vol += PositionGetDouble(POSITION_VOLUME);
-      }
-   }
-
-   void Sync()
-   {
-      for(int i = ArraySize(m_pos) - 1; i >= 0; i--)
-         if(!PositionSelectByTicket(m_pos[i].ticket))
-         { int sz = ArraySize(m_pos); for(int j = i; j < sz - 1; j++) m_pos[j] = m_pos[j + 1]; ArrayResize(m_pos, sz - 1); }
-
-      if(PositionsTotal() == 0) return;
-      for(int i = PositionsTotal() - 1; i >= 0; i--)
-      {
-         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
-         if(PositionGetInteger(POSITION_MAGIC) != m_magic || PositionGetString(POSITION_SYMBOL) != m_sym) continue;
-         bool found = false;
-         for(int j = 0; j < ArraySize(m_pos); j++) if(m_pos[j].ticket == tk) { found = true; break; }
-         if(found) continue;
-         int sz = ArraySize(m_pos); ArrayResize(m_pos, sz + 1);
-         m_pos[sz].ticket   = tk;
-         m_pos[sz].isLong   = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
-         m_pos[sz].entry    = PositionGetDouble(POSITION_PRICE_OPEN);
-         m_pos[sz].riskDist = MathAbs(PositionGetDouble(POSITION_PRICE_OPEN) - PositionGetDouble(POSITION_SL));
-         m_pos[sz].be       = false;
-      }
-   }
-
-   void ApplyBE()
-   {
-      int dg = SymDigits(m_sym);
-      for(int i = 0; i < ArraySize(m_pos); i++)
-      {
-         if(m_pos[i].be) continue;
-         if(!PositionSelectByTicket(m_pos[i].ticket)) continue;
-         double sl = PositionGetDouble(POSITION_SL), e = m_pos[i].entry, rD = m_pos[i].riskDist;
-         if(rD <= 0.0) continue;
-         double price = PositionGetDouble(POSITION_PRICE_CURRENT);
-         double actD = m_beAct * rD, lockD = m_beLock * rD, newSL;
-         if(m_pos[i].isLong)
-         { newSL = NormalizeDouble(e + lockD, dg); if(price < e + actD || sl >= newSL) continue; }
-         else
-         { newSL = NormalizeDouble(e - lockD, dg); if(price > e - actD || sl <= newSL) continue; }
-         if(m_trade.PositionModify(m_pos[i].ticket, newSL, PositionGetDouble(POSITION_TP))) m_pos[i].be = true;
-      }
-   }
-
-   void ApplyATR()
-   {
-      if(m_hATR == INVALID_HANDLE || ArraySize(m_pos) == 0) return;
-      double a[1];
-      if(CopyBuffer(m_hATR, 0, 1, 1, a) < 1) return;
-      double atr = a[0]; if(atr <= 0.0) return;
-
-      int dg = SymDigits(m_sym);
-      double minDist = SymMinStopDist(m_sym);
-      double ask = SymAsk(m_sym), bid = SymBid(m_sym);
-
-      for(int i = 0; i < ArraySize(m_pos); i++)
-      {
-         if(!PositionSelectByTicket(m_pos[i].ticket)) continue;
-         double curSL = PositionGetDouble(POSITION_SL), curTP = PositionGetDouble(POSITION_TP), newSL;
-         if(m_pos[i].isLong)
-         {
-            double hhv = 0.0;
-            for(int b = 1; b <= m_hhvP; b++) { double h = iHigh(m_sym, m_tf, b); if(h > hhv) hhv = h; }
-            newSL = NormalizeDouble(hhv - m_atrMult * atr, dg);
-            if(newSL <= curSL || newSL >= bid - minDist) continue;
-         }
-         else
-         {
-            double llv = DBL_MAX;
-            for(int b = 1; b <= m_hhvP; b++) { double l = iLow(m_sym, m_tf, b); if(l < llv) llv = l; }
-            newSL = NormalizeDouble(llv + m_atrMult * atr, dg);
-            if(newSL >= curSL || newSL <= ask + minDist) continue;
-         }
-         m_trade.PositionModify(m_pos[i].ticket, newSL, curTP);
-      }
-   }
-
-   void CloseOppositeIfReversed()
-   {
-      if(m_lastEntryDir == 0 || PositionsTotal() == 0) return;
-      bool haveNew = false;
-      for(int i = PositionsTotal() - 1; i >= 0; i--)
-      {
-         ulong t = PositionGetTicket(i); if(t == 0) continue;
-         if(PositionGetInteger(POSITION_MAGIC) != m_magic || PositionGetString(POSITION_SYMBOL) != m_sym) continue;
-         int d = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? +1 : -1;
-         if(d == m_lastEntryDir) { haveNew = true; break; }
-      }
-      if(!haveNew) return;
-      for(int i = PositionsTotal() - 1; i >= 0; i--)
-      {
-         ulong t = PositionGetTicket(i); if(t == 0) continue;
-         if(PositionGetInteger(POSITION_MAGIC) != m_magic || PositionGetString(POSITION_SYMBOL) != m_sym) continue;
-         int d = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? +1 : -1;
-         if(d != m_lastEntryDir) m_trade.PositionClose(t);
-      }
    }
 };
 
@@ -3146,186 +3081,674 @@ public:
 };
 
 //====================================================================
-//  11. CE50  (Nasdaq "CE 50% model", M1/M15, long + short)  [N7]
-//  Range = M1 bars 8:30-9:29 New York (7:30-8:29 CT), midpoint 50%.
-//  First 3-minute candle after 9:30 NY (M1 bars 9:30-9:32) closes
-//  above the midpoint -> BUY, below -> SELL, at 9:33 NY. Stop = other
-//  side of the range (1R). Stop trailed to each M15 swing confirmed
-//  after entry (swing width InpCE_SwingWidth bars each side), only in
-//  the trade's favour. Out at 16:00 NY (15:00 CT). One trade a day.
-//  Same rules as the tested standalone CE50_NQ v1.00 (research/nq_ce50).
+//  12. LIQUIDITY HUNTER  (gold, Gold X9 nine presets)  -- SAPSAN 1.20
+//  Same engine as Liquidity Hunter V4.0 (tested on Dukascopy gold
+//  2008-2026, research/goldx9_presets): each strategy places stop
+//  orders at the newest unbroken fractal swing of its timeframe,
+//  stops/targets in % of price, break-even + lock, trailing, salvage.
+//  Risk = SAPSAN's own risk setting x InpLH_RiskMult for all nine
+//  together, split by the strategy weights over the strategies that
+//  are switched on (default S1-S8 = 1, S9 = 0.5). Own open-risk cap
+//  (InpLH_CapX x that total). Magic = InpLH_Magic + 1 .. + 9.
+//  Exempt from the global spread filter and the Friday close (tested
+//  without both). Uses the broker's own D1/H4/H1 bars and the
+//  reference clock (NY+7) for the midnight buffer.
 //====================================================================
-struct SCETrail { ulong ticket; double want; };
+#define LH_N     9
+#define LH_CACHE 512
 
-class CCE50 : public CStratBase
+struct SLHPreset
 {
-   int      m_rs, m_re, m_sig, m_exit;     // CT minutes
-   long     m_doneDay;
-   int      m_tries;
-   datetime m_lastM15;
-   SCETrail m_tr[];
+   bool            on;
+   ENUM_TIMEFRAMES tf, rescan, exitTf;
+   int             fr, fl, search, maxPend, maxPos;
+   double          expiryH, buyOff, sellOff, sl, tp, trD, trS, trM, svT, svX, beT, beL, w;
+};
 
-   int TIdx(ulong tk) { for(int i = 0; i < ArraySize(m_tr); i++) if(m_tr[i].ticket == tk) return i; return -1; }
-   void TClean()
+class CLiquidityHunter : public CStratBase
+{
+   SLHPreset m_p[LH_N];
+   long      m_mg[LH_N];
+   datetime  m_lastResc[LH_N], m_lastExit[LH_N];
+   double    m_pt, m_tick, m_stops, m_freeze, m_fracMin;
+   int       m_dg;
+   ulong     m_reqId[LH_CACHE];
+   double    m_reqPx[LH_CACHE];
+   int       m_reqNext;
+   ulong     m_fixId[LH_CACHE];
+   int       m_fixNext;
+   int       m_lastPosCnt;
+   datetime  m_lastCapM1, m_lastSkipMsg, m_lastCapMsg;
+
+   double NP(double p) { return NormalizeDouble(MathRound(p / m_tick) * m_tick, m_dg); }
+   int    K(long magic) { long k = magic - InpLH_Magic - 1; return (k >= 0 && k < LH_N) ? (int)k : -1; }
+   string Tag(int k)    { return "LH_S" + IntegerToString(k + 1); }
+   bool   BuysOK()      { return InpLH_Dir != DIR_SHORT_ONLY; }
+   bool   SellsOK()     { return InpLH_Dir != DIR_LONG_ONLY; }
+
+   //--- requested (pending) price of the order that opened a position
+   double RequestedPrice(ulong posId, double fallback)
    {
-      for(int i = ArraySize(m_tr) - 1; i >= 0; i--)
-         if(!PositionSelectByTicket(m_tr[i].ticket))
-         { int n = ArraySize(m_tr); m_tr[i] = m_tr[n - 1]; ArrayResize(m_tr, n - 1); }
+      for(int i = 0; i < LH_CACHE; i++) if(m_reqId[i] == posId) return m_reqPx[i];
+      double px = fallback;
+      if(HistoryOrderSelect(posId))
+      {
+         double p = HistoryOrderGetDouble(posId, ORDER_PRICE_OPEN);
+         if(p > 0.0) px = p;
+      }
+      m_reqId[m_reqNext] = posId; m_reqPx[m_reqNext] = px;
+      m_reqNext = (m_reqNext + 1) % LH_CACHE;
+      return px;
    }
-   // a trade was opened on this CT day (still open, or already closed) - restart safe
-   bool OpenedToday(long ctDay)
+   bool AlreadyFixed(ulong posId)
    {
+      for(int i = 0; i < LH_CACHE; i++) if(m_fixId[i] == posId) return true;
+      return false;
+   }
+   void MarkFixed(ulong posId) { m_fixId[m_fixNext] = posId; m_fixNext = (m_fixNext + 1) % LH_CACHE; }
+
+   void RefreshContext()
+   {
+      m_stops  = (double)SymbolInfoInteger(m_sym, SYMBOL_TRADE_STOPS_LEVEL)  * m_pt;
+      m_freeze = (double)SymbolInfoInteger(m_sym, SYMBOL_TRADE_FREEZE_LEVEL) * m_pt;
+      m_fracMin = InpLH_FracMinPct / 100.0 * SymBid(m_sym);
+      if(m_fracMin < 2.0 * m_stops) m_fracMin = 2.0 * m_stops;
+   }
+
+   int CountPos(int k, ENUM_POSITION_TYPE type)
+   {
+      int n = 0;
       for(int i = PositionsTotal() - 1; i >= 0; i--)
       {
-         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
-         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
-         if(CT_DayId((datetime)PositionGetInteger(POSITION_TIME)) == ctDay) return true;
+         ulong t = PositionGetTicket(i); if(t == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_mg[k]) continue;
+         if((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == type) n++;
       }
-      datetime now = TimeCurrent();
-      if(HistorySelect(now - 2 * 86400, now + 60))
+      return n;
+   }
+   int CountPend(int k, ENUM_ORDER_TYPE type)
+   {
+      int n = 0;
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
       {
-         for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+         ulong t = OrderGetTicket(i); if(t == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_mg[k]) continue;
+         if((ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE) == type) n++;
+      }
+      return n;
+   }
+   void DeletePend(int k, ENUM_ORDER_TYPE type)
+   {
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong t = OrderGetTicket(i); if(t == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_mg[k]) continue;
+         if((ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE) == type) m_trade.OrderDelete(t);
+      }
+   }
+
+   //--- EA-managed expiry of pending orders
+   void VirtualExpiry()
+   {
+      datetime now = TimeCurrent();
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong t = OrderGetTicket(i); if(t == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym) continue;
+         int k = K(OrderGetInteger(ORDER_MAGIC)); if(k < 0) continue;
+         if(m_p[k].expiryH <= 0.0) continue;
+         datetime setup = (datetime)OrderGetInteger(ORDER_TIME_SETUP);
+         if(now >= setup + (long)(m_p[k].expiryH * 3600.0)) m_trade.OrderDelete(t);
+      }
+   }
+
+   //--- open risk of LH positions, in units of LH's whole risk (1.0 = all nine together)
+   double OpenUnits()
+   {
+      double u = 0.0;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong t = PositionGetTicket(i); if(t == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym) continue;
+         int k = K(PositionGetInteger(POSITION_MAGIC)); if(k < 0) continue;
+         bool   buy  = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+         double open = PositionGetDouble(POSITION_PRICE_OPEN), sl = PositionGetDouble(POSITION_SL);
+         if(sl <= 0.0) continue;
+         double ref  = RequestedPrice((ulong)PositionGetInteger(POSITION_IDENTIFIER), open);
+         double r1   = m_p[k].sl / 100.0 * ref;
+         double d    = buy ? (open - sl) : (sl - open);
+         if(d > 0.0 && r1 > 0.0) u += g_lhShare[k] * d / r1;
+      }
+      return u;
+   }
+   double OrderUnits(int k, double entry, double sl)
+   {
+      double r1 = m_p[k].sl / 100.0 * entry;
+      return (r1 > 0.0) ? g_lhShare[k] * MathAbs(entry - sl) / r1 : 0.0;
+   }
+   void CapSweep()
+   {
+      if(InpLH_CapX <= 0.0) return;
+      double open = OpenUnits();
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong t = OrderGetTicket(i); if(t == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym) continue;
+         int k = K(OrderGetInteger(ORDER_MAGIC)); if(k < 0) continue;
+         double u = OrderUnits(k, OrderGetDouble(ORDER_PRICE_OPEN), OrderGetDouble(ORDER_SL));
+         if(open + u > InpLH_CapX + 1e-9 && m_trade.OrderDelete(t))
+            DLog(DEBUG_NORMAL, Tag(k), StringFormat("Pending #%I64u removed: LH open risk would pass the cap (x%.2f).", t, InpLH_CapX));
+      }
+   }
+
+   //--- lots: SAPSAN's risk engine (CalcLots: risk mode, caps) with this strategy's share; min-lot rule first
+   double Lots(int k, bool buy, double entry, double sl)
+   {
+      string tag  = Tag(k);
+      double mult = RiskMult(tag);
+      if(mult <= 0.0) return 0.0;
+      double minV = SymbolInfoDouble(m_sym, SYMBOL_VOLUME_MIN), raw;
+      if(InpRiskMode == RISK_FIXED_LOT) raw = InpFixedLot * mult;
+      else
+      {
+         double money  = ((InpRiskMode == RISK_FIXED_DOLLAR) ? InpFixedDollarRisk
+                                                              : AccountInfoDouble(ACCOUNT_EQUITY) * InpRiskPercent / 100.0) * mult;
+         double perLot = LossAtStop(m_sym, buy, 1.0, entry, sl);
+         if(perLot <= 0.0 || money <= 0.0) return 0.0;
+         raw = money / perLot;
+      }
+      if(raw < minV - 1e-9 && InpLH_MinLot == LHMIN_SKIP)
+      {
+         if(TimeCurrent() - m_lastSkipMsg >= 3600)
          {
-            ulong d = HistoryDealGetTicket(i); if(d == 0) continue;
-            if(HistoryDealGetInteger(d, DEAL_MAGIC) != m_magic || HistoryDealGetString(d, DEAL_SYMBOL) != m_sym) continue;
-            if(HistoryDealGetInteger(d, DEAL_ENTRY) != DEAL_ENTRY_IN) continue;
-            if(CT_DayId((datetime)HistoryDealGetInteger(d, DEAL_TIME)) == ctDay) return true;
+            m_lastSkipMsg = TimeCurrent();
+            DLog(DEBUG_NORMAL, tag, StringFormat("Order skipped: its share needs %.4f lots, under the %.2f minimum "
+                                                 "(InpLH_MinLot = skip).", raw, minV));
+         }
+         return 0.0;
+      }
+      return CalcLots(m_sym, entry, sl, tag);
+   }
+
+   //--- swing engine: duplicate check
+   bool Duplicate(int k, bool isBuy, double entry)
+   {
+      ENUM_ORDER_TYPE ot = isBuy ? ORDER_TYPE_BUY_STOP : ORDER_TYPE_SELL_STOP;
+      for(int i = OrdersTotal() - 1; i >= 0; i--)
+      {
+         ulong t = OrderGetTicket(i); if(t == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_mg[k]) continue;
+         if((ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE) != ot) continue;
+         if(MathAbs(OrderGetDouble(ORDER_PRICE_OPEN) - entry) < InpLH_DupDist) return true;
+      }
+      if(InpLH_BlockSameLvl)
+      {
+         ENUM_POSITION_TYPE pt = isBuy ? POSITION_TYPE_BUY : POSITION_TYPE_SELL;
+         for(int i = PositionsTotal() - 1; i >= 0; i--)
+         {
+            ulong t = PositionGetTicket(i); if(t == 0) continue;
+            if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_mg[k]) continue;
+            if((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) != pt) continue;
+            double req = RequestedPrice((ulong)PositionGetInteger(POSITION_IDENTIFIER), PositionGetDouble(POSITION_PRICE_OPEN));
+            if(MathAbs(req - entry) < InpLH_DupDist) return true;
          }
       }
       return false;
    }
-   // best M15 swing confirmed after the entry (0 = none); M15 bars of the trade's day from the range start
-   double SwingLevel(bool buy, datetime opened, datetime now)
+
+   //--- newest fractal (right/left bars) that is unbroken, far enough from price and not already ordered
+   double FindSwing(int k, bool findHigh)
    {
-      int w = InpCE_SwingWidth;
-      if(w <= 0) return 0.0;
+      int fr = m_p[k].fr, fl = m_p[k].fl;
+      int need = m_p[k].search + fl + 2;
       MqlRates r[];
-      datetime from = (datetime)((long)CT_DayStart(opened) + (long)m_rs * 60);
-      int n = CopyRates(m_sym, PERIOD_M15, from, now, r);
-      if(n <= 0) return 0.0;
-      while(n > 0 && (long)r[n - 1].time + 900 > (long)now) n--;          // drop the bar still forming
-      double best = 0.0;
-      for(int k = w; k <= n - 1 - w; k++)
+      ArraySetAsSeries(r, true);
+      int got = CopyRates(m_sym, m_p[k].tf, 0, need, r);
+      if(got < fr + fl + 2) return 0.0;
+      double ask = SymAsk(m_sym), bid = SymBid(m_sym);
+      double bOff = m_p[k].buyOff / 100.0 * bid, sOff = m_p[k].sellOff / 100.0 * bid;
+      double hiSince = r[0].high, loSince = r[0].low;
+      for(int b = 1; b <= fr; b++) { hiSince = MathMax(hiSince, r[b].high); loSince = MathMin(loSince, r[b].low); }
+      for(int bar = fr + 1; bar < m_p[k].search && bar + fl < got; bar++)
       {
-         if((long)r[k + w].time + 900 <= (long)opened) continue;           // only swings confirmed after the entry
-         bool swing = true;
-         for(int j = 1; j <= w && swing; j++)
+         double p = findHigh ? r[bar].high : r[bar].low;
+         bool ok = true;
+         for(int j = 1; j <= fr && ok; j++)
+            if(findHigh ? (r[bar - j].high > p) : (r[bar - j].low < p)) ok = false;
+         for(int j = 1; j <= fl && ok; j++)
+            if(findHigh ? (r[bar + j].high > p) : (r[bar + j].low < p)) ok = false;
+         if(ok)
          {
-            if(buy) swing = (r[k].low  < r[k - j].low)  && (r[k].low  < r[k + j].low);
-            else    swing = (r[k].high > r[k - j].high) && (r[k].high > r[k + j].high);
+            if(findHigh) ok = (p > ask + m_fracMin) && (p >= hiSince);
+            else         ok = (p < bid - m_fracMin) && (p <= loSince);
          }
-         if(!swing) continue;
-         if(buy) best = (best == 0.0) ? r[k].low  : MathMax(best, r[k].low);
-         else    best = (best == 0.0) ? r[k].high : MathMin(best, r[k].high);
+         if(ok)
+         {
+            double sw    = NP(p);
+            double entry = findHigh ? NP(sw + bOff) : NP(sw - sOff);
+            if(!Duplicate(k, findHigh, entry)) return sw;
+         }
+         hiSince = MathMax(hiSince, r[bar].high);
+         loSince = MathMin(loSince, r[bar].low);
       }
-      return best;
+      return 0.0;
+   }
+
+   //--- place one stop order (or replace the worst one at the pending limit)
+   bool PlaceEntry(int k, bool isBuy)
+   {
+      double swing = FindSwing(k, isBuy);
+      if(swing <= 0.0) return false;
+      long   mg   = m_mg[k];
+      string tag  = Tag(k);
+      ENUM_ORDER_TYPE ot = isBuy ? ORDER_TYPE_BUY_STOP : ORDER_TYPE_SELL_STOP;
+      double bid  = SymBid(m_sym), ask = SymAsk(m_sym);
+      double entry = isBuy ? NP(swing + m_p[k].buyOff / 100.0 * bid) : NP(swing - m_p[k].sellOff / 100.0 * bid);
+      double half = m_tick * 0.5;
+
+      for(int i = OrdersTotal() - 1; i >= 0; i--)                     // a better order already exists
+      {
+         ulong t = OrderGetTicket(i); if(t == 0) continue;
+         if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != mg) continue;
+         if((ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE) != ot) continue;
+         double op = OrderGetDouble(ORDER_PRICE_OPEN);
+         if(isBuy  && op <= entry + half) return false;
+         if(!isBuy && op >= entry - half) return false;
+      }
+      ulong replaceT = 0;
+      if(CountPend(k, ot) >= m_p[k].maxPend)                          // at the limit: replace the worst if better
+      {
+         double worst = isBuy ? -DBL_MAX : DBL_MAX;
+         for(int i = OrdersTotal() - 1; i >= 0; i--)
+         {
+            ulong t = OrderGetTicket(i); if(t == 0) continue;
+            if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != mg) continue;
+            if((ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE) != ot) continue;
+            double op = OrderGetDouble(ORDER_PRICE_OPEN);
+            if(isBuy  && op > worst) { worst = op; replaceT = t; }
+            if(!isBuy && op < worst) { worst = op; replaceT = t; }
+         }
+         if(replaceT == 0) return false;
+         if(isBuy  && entry >= worst - half) return false;
+         if(!isBuy && entry <= worst + half) return false;
+      }
+      double lvl = MathMax(m_stops, m_freeze);
+      if(isBuy  && !(ask < entry - lvl)) return false;
+      if(!isBuy && !(bid > entry + lvl)) return false;
+
+      double slD = m_p[k].sl / 100.0 * entry, tpD = m_p[k].tp / 100.0 * entry;
+      if(slD < 2.0 * m_stops) slD = 2.0 * m_stops;
+      if(tpD < 2.0 * m_stops) tpD = 2.0 * m_stops;
+      double sl = isBuy ? NP(entry - slD) : NP(entry + slD);
+      double tp = isBuy ? NP(entry + tpD) : NP(entry - tpD);
+
+      if(InpLH_CapX > 0.0 && OpenUnits() + OrderUnits(k, entry, sl) > InpLH_CapX + 1e-9)
+      {
+         if(TimeCurrent() - m_lastCapMsg >= 3600)
+         { m_lastCapMsg = TimeCurrent(); DLog(DEBUG_NORMAL, tag, StringFormat("Order skipped: LH open risk would pass the cap (x%.2f).", InpLH_CapX)); }
+         return false;
+      }
+      if(!CanEnter(m_sym, tag)) return false;
+      if(InpLH_MaxSpreadPts > 0 && SymbolInfoInteger(m_sym, SYMBOL_SPREAD) > InpLH_MaxSpreadPts) return false;
+      double lots = Lots(k, isBuy, entry, sl);
+      if(lots <= 0.0) return false;
+      if(!MarginOK(m_sym, isBuy, lots, isBuy ? ask : bid, tag)) return false;
+      long lim = AccountInfoInteger(ACCOUNT_LIMIT_ORDERS);
+      if(lim > 0 && PositionsTotal() + OrdersTotal() >= lim && replaceT == 0) return false;
+
+      if(replaceT != 0 && !m_trade.OrderDelete(replaceT)) return false;   // only now remove the replaced order
+
+      double r = LossAtStop(m_sym, isBuy, lots, entry, sl);
+      string cm = (r > 0.0) ? StringFormat("%s r=%.2f", tag, r) : tag;
+      m_trade.SetExpertMagicNumber((ulong)mg);
+      bool ok = isBuy ? m_trade.BuyStop (lots, entry, m_sym, sl, tp, ORDER_TIME_GTC, 0, cm)
+                      : m_trade.SellStop(lots, entry, m_sym, sl, tp, ORDER_TIME_GTC, 0, cm);
+      m_trade.SetExpertMagicNumber((ulong)m_magic);
+      if(ok && m_trade.ResultOrder() > 0)
+      {
+         DLog(DEBUG_VERBOSE, tag, StringFormat("%s %.2f lots @ %.2f  SL %.2f  TP %.2f  (swing %.2f)",
+                                               isBuy ? "BuyStop" : "SellStop", lots, entry, sl, tp, swing));
+         return true;
+      }
+      PrintFormat("[%s] %s FAILED @%.2f retcode=%u (%s)", tag, isBuy ? "BuyStop" : "SellStop", entry,
+                  m_trade.ResultRetcode(), m_trade.ResultRetcodeDescription());
+      return false;
+   }
+
+   void ProcessEntries(int k)
+   {
+      if(BuysOK())
+      {
+         if(CountPos(k, POSITION_TYPE_BUY) < m_p[k].maxPos) PlaceEntry(k, true);
+         else DeletePend(k, ORDER_TYPE_BUY_STOP);
+      }
+      if(SellsOK())
+      {
+         if(CountPos(k, POSITION_TYPE_SELL) < m_p[k].maxPos) PlaceEntry(k, false);
+         else DeletePend(k, ORDER_TYPE_SELL_STOP);
+      }
+   }
+
+   void TrimPending(int k, bool isBuy)
+   {
+      ENUM_ORDER_TYPE ot = isBuy ? ORDER_TYPE_BUY_STOP : ORDER_TYPE_SELL_STOP;
+      int guard = 0;
+      while(CountPend(k, ot) > m_p[k].maxPend && guard++ < 50)
+      {
+         double worst = isBuy ? -DBL_MAX : DBL_MAX;
+         ulong  worstT = 0;
+         for(int i = OrdersTotal() - 1; i >= 0; i--)
+         {
+            ulong t = OrderGetTicket(i); if(t == 0) continue;
+            if(OrderGetString(ORDER_SYMBOL) != m_sym || OrderGetInteger(ORDER_MAGIC) != m_mg[k]) continue;
+            if((ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE) != ot) continue;
+            double op = OrderGetDouble(ORDER_PRICE_OPEN);
+            if(isBuy  && op > worst) { worst = op; worstT = t; }
+            if(!isBuy && op < worst) { worst = op; worstT = t; }
+         }
+         if(worstT == 0 || !m_trade.OrderDelete(worstT)) break;
+      }
+   }
+
+   bool ModifyPos(ulong ticket, double sl, double tp, string tag)
+   {
+      if(m_trade.PositionModify(ticket, sl, tp)) return true;
+      PrintFormat("[%s] Modify #%I64u FAILED retcode=%u (%s)", tag, ticket, m_trade.ResultRetcode(), m_trade.ResultRetcodeDescription());
+      return false;
+   }
+
+   //--- SL/TP repair, slippage repair, trailing, salvage, break-even (distances in % of the requested entry)
+   void ManagePos(int k, bool isBuy)
+   {
+      double half = m_tick * 0.5;
+      string tag  = Tag(k);
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong ticket = PositionGetTicket(i); if(ticket == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_mg[k]) continue;
+         ENUM_POSITION_TYPE pt = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
+         if(isBuy  && pt != POSITION_TYPE_BUY)  continue;
+         if(!isBuy && pt != POSITION_TYPE_SELL) continue;
+
+         ulong  posId = (ulong)PositionGetInteger(POSITION_IDENTIFIER);
+         double open  = PositionGetDouble(POSITION_PRICE_OPEN);
+         double sl    = PositionGetDouble(POSITION_SL);
+         double tp    = PositionGetDouble(POSITION_TP);
+         double ref   = RequestedPrice(posId, open);
+         double bid   = SymBid(m_sym), ask = SymAsk(m_sym);
+
+         double slD  = m_p[k].sl  / 100.0 * ref, tpD  = m_p[k].tp  / 100.0 * ref;
+         double trD  = m_p[k].trD / 100.0 * ref, trSt = m_p[k].trS / 100.0 * ref, trMx = m_p[k].trM / 100.0 * ref;
+         double svT  = m_p[k].svT / 100.0 * ref, svX  = m_p[k].svX / 100.0 * ref;
+         double beT  = m_p[k].beT / 100.0 * ref, beL  = m_p[k].beL / 100.0 * ref;
+         if(slD < 2.0 * m_stops) slD = 2.0 * m_stops;
+         if(tpD < 2.0 * m_stops) tpD = 2.0 * m_stops;
+         if(trD > 0.0 && trD < MathMax(m_stops, m_freeze)) trD = MathMax(m_stops, m_freeze);
+
+         // 1) missing SL / TP
+         if(sl == 0.0 || tp == 0.0)
+         {
+            if(sl == 0.0) sl = isBuy ? NP(open - slD) : NP(open + slD);
+            if(tp == 0.0) tp = isBuy ? NP(open + tpD) : NP(open - tpD);
+            ModifyPos(ticket, sl, tp, tag);
+         }
+         // 2) one-time slippage repair: keep the intended distances from the real fill
+         if(!AlreadyFixed(posId))
+         {
+            MarkFixed(posId);
+            bool fresh = (TimeCurrent() - (datetime)PositionGetInteger(POSITION_TIME) <= 600);
+            double wantSL = isBuy ? NP(open - slD) : NP(open + slD);
+            double wantTP = isBuy ? NP(open + tpD) : NP(open - tpD);
+            bool slWorse = isBuy ? (sl < wantSL - half) : (sl > wantSL + half);
+            bool tpWorse = isBuy ? (tp < wantTP - half) : (tp > wantTP + half);
+            if(fresh && (slWorse || tpWorse))
+            {
+               double nsl = slWorse ? wantSL : sl, ntp = tpWorse ? wantTP : tp;
+               bool valid = isBuy ? (nsl < bid - m_stops && ntp > bid + m_stops) : (nsl > ask + m_stops && ntp < ask - m_stops);
+               if(valid && ModifyPos(ticket, nsl, ntp, tag)) { sl = nsl; tp = ntp; }
+            }
+         }
+         // 3) price already beyond the stop but the broker has not closed it
+         if(sl > 0.0 && ((isBuy && bid <= sl - m_tick) || (!isBuy && ask >= sl + m_tick)))
+         {
+            m_trade.PositionClose(ticket);
+            continue;
+         }
+         bool slFrozen = (m_freeze > 0.0) && (isBuy ? (bid - sl <= m_freeze) : (sl - ask <= m_freeze));
+         bool tpFrozen = (m_freeze > 0.0) && (isBuy ? (tp - bid <= m_freeze) : (ask - tp <= m_freeze));
+         // 4) trailing (from TrailStart profit, stops once the SL is TrailMax in profit)
+         if(trD > 0.0 && !slFrozen)
+         {
+            if(isBuy && bid > open + trSt && sl < open + trMx)
+            {
+               double nsl = NP(bid - trD);
+               if(nsl > sl + half && nsl < bid - m_stops && ModifyPos(ticket, nsl, tp, tag)) sl = nsl;
+            }
+            else if(!isBuy && ask < open - trSt && sl > open - trMx)
+            {
+               double nsl = NP(ask + trD);
+               if(nsl < sl - half && nsl > ask + m_stops && ModifyPos(ticket, nsl, tp, tag)) sl = nsl;
+            }
+         }
+         // 5) salvage: deep in loss -> pull the TP toward price so a small bounce closes it
+         if(svX > 0.0 && !tpFrozen)
+         {
+            if(isBuy && ask < ref - svT && ask < tp - svX)
+            {
+               double ntp = NP(ask + svX);
+               if(ntp < tp - half && ntp > bid + m_stops && ModifyPos(ticket, sl, ntp, tag)) tp = ntp;
+            }
+            else if(!isBuy && bid > ref + svT && bid > tp + svX)
+            {
+               double ntp = NP(bid - svX);
+               if(ntp > tp + half && ntp < ask - m_stops && ModifyPos(ticket, sl, ntp, tag)) tp = ntp;
+            }
+         }
+         // 6) break-even + lock
+         slFrozen = (m_freeze > 0.0) && (isBuy ? (bid - sl <= m_freeze) : (sl - ask <= m_freeze));
+         if(beT > 0.0 && !slFrozen)
+         {
+            if(isBuy && bid > open + beT && sl < open + beL - half)
+            {
+               double nsl = NP(open + beL);
+               if(nsl < bid - m_stops && ModifyPos(ticket, nsl, tp, tag)) sl = nsl;
+            }
+            else if(!isBuy && ask < open - beT && sl > open - beL + half)
+            {
+               double nsl = NP(open - beL);
+               if(nsl > ask + m_stops && ModifyPos(ticket, nsl, tp, tag)) sl = nsl;
+            }
+         }
+      }
+   }
+
+   int CountAll(bool positions)
+   {
+      int n = 0;
+      if(positions)
+      {
+         for(int i = PositionsTotal() - 1; i >= 0; i--)
+         {
+            ulong t = PositionGetTicket(i); if(t == 0) continue;
+            if(PositionGetString(POSITION_SYMBOL) == m_sym && K(PositionGetInteger(POSITION_MAGIC)) >= 0) n++;
+         }
+      }
+      else
+      {
+         for(int i = OrdersTotal() - 1; i >= 0; i--)
+         {
+            ulong t = OrderGetTicket(i); if(t == 0) continue;
+            if(OrderGetString(ORDER_SYMBOL) == m_sym && K(OrderGetInteger(ORDER_MAGIC)) >= 0) n++;
+         }
+      }
+      return n;
    }
 
 public:
    bool Init()
    {
-      BaseInit(InpCE_Symbol, InpCE_Magic, PERIOD_M1, "CE_v1", "CE50", InpCE_Enable);
-      m_doneDay = -1; m_tries = 0; m_lastM15 = 0; ArrayResize(m_tr, 0);
-      int a, b, x;
-      if(!ParseHHMM(InpCE_RangeStartCT, a) || !ParseHHMM(InpCE_RangeEndCT, b) || !ParseHHMM(InpCE_ExitCT, x))
-      { Print("[CE50] Invalid HH:MM time input (CT)."); return false; }
-      m_rs = a; m_re = b; m_sig = b + InpCE_SignalMin; m_exit = x;
+      BaseInit(InpLH_Symbol, InpLH_Magic, PERIOD_M1, "LH", "LiqHunter", InpLH_Enable);
+      for(int k = 0; k < LH_N; k++) { g_lhShare[k] = 0.0; m_mg[k] = InpLH_Magic + k + 1; m_lastResc[k] = 0; m_lastExit[k] = 0; }
+      ArrayInitialize(m_reqId, 0); ArrayInitialize(m_reqPx, 0.0); ArrayInitialize(m_fixId, 0);
+      m_reqNext = 0; m_fixNext = 0; m_lastPosCnt = -1; m_lastCapM1 = 0; m_lastSkipMsg = 0; m_lastCapMsg = 0;
       if(!m_enabled) return true;
-      if(m_re <= m_rs || m_exit <= m_sig || InpCE_SignalMin < 1 || InpCE_SwingWidth < 0 || InpCE_MinRangeBars < 1 || InpCE_WindowMin < 0)
-      { Print("[CE50] Input out of range (times must run range start < range end < exit)."); return false; }
-      if(!ResolveSymbol(m_sym, "CE50")) return false;
+      if(!ResolveSymbol(m_sym, "LiqHunter")) return false;
+      m_pt   = SymPoint(m_sym);
+      m_tick = SymbolInfoDouble(m_sym, SYMBOL_TRADE_TICK_SIZE);
+      if(m_tick <= 0.0) m_tick = m_pt;
+      m_dg   = SymDigits(m_sym);
+
+      m_p[0].on = InpLH1_On; m_p[0].tf = InpLH1_TF; m_p[0].rescan = InpLH1_Rescan; m_p[0].exitTf = InpLH1_ExitTF;
+      m_p[0].fr = InpLH1_Right; m_p[0].fl = InpLH1_Left; m_p[0].search = InpLH1_Search; m_p[0].maxPend = InpLH1_MaxPend;
+      m_p[0].expiryH = InpLH1_ExpiryH; m_p[0].maxPos = InpLH1_MaxPos; m_p[0].buyOff = InpLH1_BuyOff;
+      m_p[0].sellOff = InpLH1_SellOff; m_p[0].sl = InpLH1_SL; m_p[0].tp = InpLH1_TP; m_p[0].trD = InpLH1_TrailDist;
+      m_p[0].trS = InpLH1_TrailStart; m_p[0].trM = InpLH1_TrailMax; m_p[0].svT = InpLH1_SalvTrig;
+      m_p[0].svX = InpLH1_SalvExit; m_p[0].beT = InpLH1_BETrig; m_p[0].beL = InpLH1_BELock; m_p[0].w = InpLH1_MyWeight;
+      m_p[1].on = InpLH2_On; m_p[1].tf = InpLH2_TF; m_p[1].rescan = InpLH2_Rescan; m_p[1].exitTf = InpLH2_ExitTF;
+      m_p[1].fr = InpLH2_Right; m_p[1].fl = InpLH2_Left; m_p[1].search = InpLH2_Search; m_p[1].maxPend = InpLH2_MaxPend;
+      m_p[1].expiryH = InpLH2_ExpiryH; m_p[1].maxPos = InpLH2_MaxPos; m_p[1].buyOff = InpLH2_BuyOff;
+      m_p[1].sellOff = InpLH2_SellOff; m_p[1].sl = InpLH2_SL; m_p[1].tp = InpLH2_TP; m_p[1].trD = InpLH2_TrailDist;
+      m_p[1].trS = InpLH2_TrailStart; m_p[1].trM = InpLH2_TrailMax; m_p[1].svT = InpLH2_SalvTrig;
+      m_p[1].svX = InpLH2_SalvExit; m_p[1].beT = InpLH2_BETrig; m_p[1].beL = InpLH2_BELock; m_p[1].w = InpLH2_MyWeight;
+      m_p[2].on = InpLH3_On; m_p[2].tf = InpLH3_TF; m_p[2].rescan = InpLH3_Rescan; m_p[2].exitTf = InpLH3_ExitTF;
+      m_p[2].fr = InpLH3_Right; m_p[2].fl = InpLH3_Left; m_p[2].search = InpLH3_Search; m_p[2].maxPend = InpLH3_MaxPend;
+      m_p[2].expiryH = InpLH3_ExpiryH; m_p[2].maxPos = InpLH3_MaxPos; m_p[2].buyOff = InpLH3_BuyOff;
+      m_p[2].sellOff = InpLH3_SellOff; m_p[2].sl = InpLH3_SL; m_p[2].tp = InpLH3_TP; m_p[2].trD = InpLH3_TrailDist;
+      m_p[2].trS = InpLH3_TrailStart; m_p[2].trM = InpLH3_TrailMax; m_p[2].svT = InpLH3_SalvTrig;
+      m_p[2].svX = InpLH3_SalvExit; m_p[2].beT = InpLH3_BETrig; m_p[2].beL = InpLH3_BELock; m_p[2].w = InpLH3_MyWeight;
+      m_p[3].on = InpLH4_On; m_p[3].tf = InpLH4_TF; m_p[3].rescan = InpLH4_Rescan; m_p[3].exitTf = InpLH4_ExitTF;
+      m_p[3].fr = InpLH4_Right; m_p[3].fl = InpLH4_Left; m_p[3].search = InpLH4_Search; m_p[3].maxPend = InpLH4_MaxPend;
+      m_p[3].expiryH = InpLH4_ExpiryH; m_p[3].maxPos = InpLH4_MaxPos; m_p[3].buyOff = InpLH4_BuyOff;
+      m_p[3].sellOff = InpLH4_SellOff; m_p[3].sl = InpLH4_SL; m_p[3].tp = InpLH4_TP; m_p[3].trD = InpLH4_TrailDist;
+      m_p[3].trS = InpLH4_TrailStart; m_p[3].trM = InpLH4_TrailMax; m_p[3].svT = InpLH4_SalvTrig;
+      m_p[3].svX = InpLH4_SalvExit; m_p[3].beT = InpLH4_BETrig; m_p[3].beL = InpLH4_BELock; m_p[3].w = InpLH4_MyWeight;
+      m_p[4].on = InpLH5_On; m_p[4].tf = InpLH5_TF; m_p[4].rescan = InpLH5_Rescan; m_p[4].exitTf = InpLH5_ExitTF;
+      m_p[4].fr = InpLH5_Right; m_p[4].fl = InpLH5_Left; m_p[4].search = InpLH5_Search; m_p[4].maxPend = InpLH5_MaxPend;
+      m_p[4].expiryH = InpLH5_ExpiryH; m_p[4].maxPos = InpLH5_MaxPos; m_p[4].buyOff = InpLH5_BuyOff;
+      m_p[4].sellOff = InpLH5_SellOff; m_p[4].sl = InpLH5_SL; m_p[4].tp = InpLH5_TP; m_p[4].trD = InpLH5_TrailDist;
+      m_p[4].trS = InpLH5_TrailStart; m_p[4].trM = InpLH5_TrailMax; m_p[4].svT = InpLH5_SalvTrig;
+      m_p[4].svX = InpLH5_SalvExit; m_p[4].beT = InpLH5_BETrig; m_p[4].beL = InpLH5_BELock; m_p[4].w = InpLH5_MyWeight;
+      m_p[5].on = InpLH6_On; m_p[5].tf = InpLH6_TF; m_p[5].rescan = InpLH6_Rescan; m_p[5].exitTf = InpLH6_ExitTF;
+      m_p[5].fr = InpLH6_Right; m_p[5].fl = InpLH6_Left; m_p[5].search = InpLH6_Search; m_p[5].maxPend = InpLH6_MaxPend;
+      m_p[5].expiryH = InpLH6_ExpiryH; m_p[5].maxPos = InpLH6_MaxPos; m_p[5].buyOff = InpLH6_BuyOff;
+      m_p[5].sellOff = InpLH6_SellOff; m_p[5].sl = InpLH6_SL; m_p[5].tp = InpLH6_TP; m_p[5].trD = InpLH6_TrailDist;
+      m_p[5].trS = InpLH6_TrailStart; m_p[5].trM = InpLH6_TrailMax; m_p[5].svT = InpLH6_SalvTrig;
+      m_p[5].svX = InpLH6_SalvExit; m_p[5].beT = InpLH6_BETrig; m_p[5].beL = InpLH6_BELock; m_p[5].w = InpLH6_MyWeight;
+      m_p[6].on = InpLH7_On; m_p[6].tf = InpLH7_TF; m_p[6].rescan = InpLH7_Rescan; m_p[6].exitTf = InpLH7_ExitTF;
+      m_p[6].fr = InpLH7_Right; m_p[6].fl = InpLH7_Left; m_p[6].search = InpLH7_Search; m_p[6].maxPend = InpLH7_MaxPend;
+      m_p[6].expiryH = InpLH7_ExpiryH; m_p[6].maxPos = InpLH7_MaxPos; m_p[6].buyOff = InpLH7_BuyOff;
+      m_p[6].sellOff = InpLH7_SellOff; m_p[6].sl = InpLH7_SL; m_p[6].tp = InpLH7_TP; m_p[6].trD = InpLH7_TrailDist;
+      m_p[6].trS = InpLH7_TrailStart; m_p[6].trM = InpLH7_TrailMax; m_p[6].svT = InpLH7_SalvTrig;
+      m_p[6].svX = InpLH7_SalvExit; m_p[6].beT = InpLH7_BETrig; m_p[6].beL = InpLH7_BELock; m_p[6].w = InpLH7_MyWeight;
+      m_p[7].on = InpLH8_On; m_p[7].tf = InpLH8_TF; m_p[7].rescan = InpLH8_Rescan; m_p[7].exitTf = InpLH8_ExitTF;
+      m_p[7].fr = InpLH8_Right; m_p[7].fl = InpLH8_Left; m_p[7].search = InpLH8_Search; m_p[7].maxPend = InpLH8_MaxPend;
+      m_p[7].expiryH = InpLH8_ExpiryH; m_p[7].maxPos = InpLH8_MaxPos; m_p[7].buyOff = InpLH8_BuyOff;
+      m_p[7].sellOff = InpLH8_SellOff; m_p[7].sl = InpLH8_SL; m_p[7].tp = InpLH8_TP; m_p[7].trD = InpLH8_TrailDist;
+      m_p[7].trS = InpLH8_TrailStart; m_p[7].trM = InpLH8_TrailMax; m_p[7].svT = InpLH8_SalvTrig;
+      m_p[7].svX = InpLH8_SalvExit; m_p[7].beT = InpLH8_BETrig; m_p[7].beL = InpLH8_BELock; m_p[7].w = InpLH8_MyWeight;
+      m_p[8].on = InpLH9_On; m_p[8].tf = InpLH9_TF; m_p[8].rescan = InpLH9_Rescan; m_p[8].exitTf = InpLH9_ExitTF;
+      m_p[8].fr = InpLH9_Right; m_p[8].fl = InpLH9_Left; m_p[8].search = InpLH9_Search; m_p[8].maxPend = InpLH9_MaxPend;
+      m_p[8].expiryH = InpLH9_ExpiryH; m_p[8].maxPos = InpLH9_MaxPos; m_p[8].buyOff = InpLH9_BuyOff;
+      m_p[8].sellOff = InpLH9_SellOff; m_p[8].sl = InpLH9_SL; m_p[8].tp = InpLH9_TP; m_p[8].trD = InpLH9_TrailDist;
+      m_p[8].trS = InpLH9_TrailStart; m_p[8].trM = InpLH9_TrailMax; m_p[8].svT = InpLH9_SalvTrig;
+      m_p[8].svX = InpLH9_SalvExit; m_p[8].beT = InpLH9_BETrig; m_p[8].beL = InpLH9_BELock; m_p[8].w = InpLH9_MyWeight;
+      double sumW = 0.0;
+      int    nOn  = 0;
+      for(int k = 0; k < LH_N; k++)
+      {
+         m_p[k].fr = MathMax(1, m_p[k].fr);
+         m_p[k].fl = MathMax(1, m_p[k].fl);
+         m_p[k].search = MathMax(m_p[k].fr + 2, m_p[k].search);
+         if(m_p[k].sl <= 0.0 || m_p[k].tp <= 0.0) { PrintFormat("[LiqHunter] Strategy %d: SL and TP must be above 0.", k + 1); return false; }
+         if(m_p[k].maxPend < 1 || m_p[k].maxPos < 1) { PrintFormat("[LiqHunter] Strategy %d: MaxPend and MaxPos must be at least 1.", k + 1); return false; }
+         if(m_p[k].beT > 0.0 && m_p[k].beL >= m_p[k].beT) m_p[k].beL = m_p[k].beT / 2.0;
+         if(m_p[k].on) { sumW += MathMax(0.0, m_p[k].w); nOn++; }
+      }
+      if(nOn == 0 || sumW <= 0.0) { Print("[LiqHunter] No strategy switched on (or all weights 0)."); return false; }
+      for(int k = 0; k < LH_N; k++) g_lhShare[k] = m_p[k].on ? MathMax(0.0, m_p[k].w) / sumW : 0.0;
+      RefreshContext();
       return true;
    }
-   void Release() { Deinit(); }
 
-   // 16:00 NY time exit + M15 swing trail - runs with the master switch off too
+   // management: runs every pass, also with the master switch off
    void Manage()
    {
       if(!m_enabled) return;
-      if(CountPositions() == 0) { if(ArraySize(m_tr) > 0) ArrayResize(m_tr, 0); return; }
-      TimeExit(m_exit);                                                    // also closes anything from an earlier CT day
-      if(InpCE_SwingWidth <= 0 || CountPositions() == 0) return;
-      TClean();
-      datetime now = TimeCurrent();
-      datetime b0 = iTime(m_sym, PERIOD_M15, 0);
-      bool newM15 = (b0 != 0 && b0 != m_lastM15);
-      if(newM15) m_lastM15 = b0;
-      double pt = SymPoint(m_sym), minD = SymMinStopDist(m_sym);
-      int dg = SymDigits(m_sym);
-      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      RefreshContext();
+      VirtualExpiry();
+      for(int k = 0; k < LH_N; k++)
       {
-         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
-         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
-         bool     buy    = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
-         double   sl     = PositionGetDouble(POSITION_SL);
-         datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
-         int k = TIdx(tk);
-         if(k < 0) { k = ArraySize(m_tr); ArrayResize(m_tr, k + 1); m_tr[k].ticket = tk; m_tr[k].want = SwingLevel(buy, opened, now); }
-         else if(newM15) m_tr[k].want = SwingLevel(buy, opened, now);
-         if(m_tr[k].want <= 0.0) continue;
-         double want = NormalizeDouble(m_tr[k].want, dg);
-         bool better = buy ? (want > sl + pt * 0.5) : (sl <= 0.0 || want < sl - pt * 0.5);
-         if(!better) continue;
-         double bid = SymBid(m_sym), ask = SymAsk(m_sym);
-         if(buy ? (bid <= want) : (ask >= want))                           // price is already through the new stop
+         bool run = false;
+         if(m_p[k].exitTf == PERIOD_CURRENT) run = true;
+         else
          {
-            if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, StringFormat("Swing stop %.2f already crossed: closed #%I64u", want, tk));
-            continue;
+            datetime b = iTime(m_sym, m_p[k].exitTf, 0);
+            if(b != 0 && b != m_lastExit[k]) { m_lastExit[k] = b; run = true; }
          }
-         if(buy ? (want >= bid - minD) : (want <= ask + minD)) continue;   // too close for the broker: retry next pass
-         if(m_trade.PositionModify(tk, want, PositionGetDouble(POSITION_TP)))
-            DLog(DEBUG_VERBOSE, m_name, StringFormat("Trail #%I64u -> %.2f (M15 swing)", tk, want));
-         else PrintFormat("[%s] trail modify FAILED #%I64u retcode=%u", m_name, tk, m_trade.ResultRetcode());
+         if(run) { ManagePos(k, true); ManagePos(k, false); }
+      }
+      int pos = CountAll(true);
+      datetime m1 = iTime(m_sym, PERIOD_M1, 0);
+      if(pos != m_lastPosCnt || m1 != m_lastCapM1) { m_lastPosCnt = pos; m_lastCapM1 = m1; CapSweep(); }
+      if(pos > 0) SetStatus(STAT_ACTIVE, StringFormat("%d open", pos));
+      else if(CountAll(false) > 0) SetStatus(STAT_MONITORING, "orders");
+      else SetStatus(STAT_WAITING);
+   }
+
+   // entries: only with the master switch on
+   void Process()
+   {
+      if(!m_enabled) return;
+      RollDay(CT_DayId(TimeCurrent()));
+      if(g_dailyLocked || g_pfLocked) { SetStatus(STAT_BLOCKED, g_pfLocked ? "prop lock" : "daily lock"); return; }
+      datetime ref = RefTime(TimeCurrent());
+      MqlDateTime d; TimeToStruct(ref, d);
+      if(d.day_of_week < 1 || d.day_of_week > 5) return;
+      int mins = (int)(((long)ref % 86400) / 60);
+      if(InpLH_DaySwitchMin > 0 && (mins < InpLH_DaySwitchMin || mins >= 1440 - InpLH_DaySwitchMin)) return;
+      for(int k = 0; k < LH_N; k++)
+      {
+         if(!m_p[k].on) continue;
+         TrimPending(k, true);
+         TrimPending(k, false);
+         datetime rb = iTime(m_sym, m_p[k].rescan, 0);
+         if(rb == 0 || rb == m_lastResc[k]) continue;
+         m_lastResc[k] = rb;
+         for(int j = 0; j < m_p[k].maxPend; j++) ProcessEntries(k);
       }
    }
 
-   void Process()
+   void OnFill() { m_entriesToday++; }
+
+   virtual double OpenPL()
    {
-      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
-      datetime now = TimeCurrent();
-      MqlDateTime c; TimeToStruct(TZ_ServerToCT(now), c);
-      long day = CT_DayId(now);
-      RollDay(day);
-      if(g_dashOn) SetStatus(CountPositions() > 0 ? STAT_ACTIVE : (m_doneDay == day ? STAT_COOLDOWN : STAT_WAITING));
-      if(c.day_of_week == 0 || c.day_of_week == 6) return;
-      if(day == m_doneDay) return;
-      int tm = CT_Minutes(now);
-      if(tm < m_sig) { m_tries = 0; return; }
-      if(tm > m_sig + InpCE_WindowMin) { m_doneDay = day; return; }
-      long d0 = (long)CT_DayStart(now);
-
-      MqlRates rr[];                                                       // range: M1 bars 7:30-8:29 CT
-      int nr = CopyRates(m_sym, PERIOD_M1, (datetime)(d0 + (long)m_rs * 60), (datetime)(d0 + (long)m_re * 60 - 60), rr);
-      if(nr < InpCE_MinRangeBars)
-      { m_doneDay = day; DLog(DEBUG_NORMAL, m_name, StringFormat("No trade: only %d range bars (holiday / data gap).", MathMax(nr, 0))); return; }
-      double hi = rr[0].high, lo = rr[0].low;
-      for(int i = 1; i < nr; i++) { hi = MathMax(hi, rr[i].high); lo = MathMin(lo, rr[i].low); }
-      double mid = (hi + lo) / 2.0;
-
-      MqlRates rs[];                                                       // signal: M1 bars 8:30-8:32 CT = one 3-min candle
-      datetime sLast = (datetime)(d0 + (long)m_sig * 60 - 60);
-      int ns = CopyRates(m_sym, PERIOD_M1, (datetime)(d0 + (long)m_re * 60), sLast, rs);
-      if(ns < InpCE_SignalMin || rs[ns - 1].time != sLast)
+      double p = 0.0;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
       {
-         if(tm > m_sig) { m_doneDay = day; DLog(DEBUG_NORMAL, m_name, "No trade: signal candle incomplete (data gap)."); }
-         return;                                                           // first tick of 8:33 CT: the bar may not be in yet
+         ulong t = PositionGetTicket(i); if(t == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) == m_sym && K(PositionGetInteger(POSITION_MAGIC)) >= 0)
+            p += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
       }
-      double sc = rs[ns - 1].close;
-      bool up = sc > mid, dn = sc < mid;
-      if((!up && !dn) || (up && InpCE_Dir == DIR_SHORT_ONLY) || (dn && InpCE_Dir == DIR_LONG_ONLY)) { m_doneDay = day; return; }
-      if(OpenedToday(day) || CountPositions() > 0) { m_doneDay = day; return; }
-      double sl = up ? lo : hi;
-      double bid = SymBid(m_sym), ask = SymAsk(m_sym), minD = SymMinStopDist(m_sym);
-      if(bid <= 0.0 || ask <= 0.0) return;
-      if(up ? (sl >= bid - minD) : (sl <= ask + minD))
-      { m_doneDay = day; DLog(DEBUG_NORMAL, m_name, "No trade: price is already beyond the stop side of the range."); return; }
-      if(OpenMarket(up, sl, 0.0, m_name))
+      return p;
+   }
+
+   // startup report: each strategy's share and what one order would risk right now
+   void Report()
+   {
+      if(!m_enabled) { Print("SAPSAN 1.20 | Liquidity Hunter = off"); return; }
+      double eq = AccountInfoDouble(ACCOUNT_EQUITY), bid = SymBid(m_sym);
+      PrintFormat("SAPSAN 1.20 | Liquidity Hunter on %s | x%.2f base risk for all nine | cap x%.2f | min lot rule %s | magic %I64d+1..9",
+                  m_sym, InpLH_RiskMult, InpLH_CapX, InpLH_MinLot == LHMIN_SKIP ? "skip" : "use min lot", InpLH_Magic);
+      for(int k = 0; k < LH_N; k++)
       {
-         m_doneDay = day;
-         DLog(DEBUG_NORMAL, m_name, StringFormat("%s: range %.2f-%.2f mid %.2f, 3-min close %.2f, stop %.2f",
-                                                  up ? "LONG" : "SHORT", lo, hi, mid, sc, sl));
+         if(!m_p[k].on) { PrintFormat("  LH S%d off", k + 1); continue; }
+         double sl = NP(bid - m_p[k].sl / 100.0 * bid);
+         double lots = Lots(k, true, bid, sl);
+         double r = (lots > 0.0) ? LossAtStop(m_sym, true, lots, bid, sl) : 0.0;
+         PrintFormat("  LH S%d %s %d/%d  SL %.2f%%  share %.3f  -> now %.2f lots = %.2f %s (%.3f%% of equity)%s", k + 1,
+                     EnumToString(m_p[k].tf), m_p[k].fr, m_p[k].fl, m_p[k].sl, g_lhShare[k], lots, r,
+                     AccountInfoString(ACCOUNT_CURRENCY), eq > 0.0 ? r / eq * 100.0 : 0.0, lots <= 0.0 ? "  (SKIPPED: below the minimum lot)" : "");
       }
-      else if(++m_tries >= 5) m_doneDay = day;
    }
 };
 
@@ -3334,7 +3757,6 @@ public:
 //====================================================================
 CVaultBreak g_vb;
 CNightOrb   g_no;
-CSmashDay   g_sd;
 CGoldSpring g_gs;
 CIBS        g_ib1, g_ib2;
 CRange6J    g_rj, g_rg;   // [v4.42] USDJPY + gold
@@ -3342,7 +3764,7 @@ CNasMom     g_nm;
 CRangeDE40  g_rb;
 CDonchian   g_dc;
 CATRCandle  g_ac;
-CCE50       g_ce;      // [N7] SAPSAN 1.10
+CLiquidityHunter g_lh;  // [L1] SAPSAN 1.20
 
 //====================================================================
 //  DASHBOARD  (SAPSAN 1.01)  -- drawn on one CCanvas bitmap.
@@ -3574,6 +3996,7 @@ string DbPretty(string n)
    if(n == "VaultBrk")  return "VaultBreak";
    if(n == "6J_Gold")   return "Range6J Gold";
    if(n == "ATRCandle") return "ATR Candle";
+   if(n == "LiqHunter") return "Liquidity Hunter";
    return n;
 }
 
@@ -3686,15 +4109,14 @@ void UpdateDashboard()
 
    // strategy counts
    int on = 0, inTrade = 0, off = 0, entries = 0;
-   CStratBase *all[13];
-   all[0] = GetPointer(g_vb);  all[1] = GetPointer(g_no);  all[2]  = GetPointer(g_sd); all[3]  = GetPointer(g_gs);
+   CStratBase *all[12];
+   all[0] = GetPointer(g_vb);  all[1] = GetPointer(g_no);  all[2]  = GetPointer(g_lh); all[3]  = GetPointer(g_gs);
    all[4] = GetPointer(g_ib1); all[5] = GetPointer(g_ib2); all[6]  = GetPointer(g_rj); all[7]  = GetPointer(g_nm);
    all[8] = GetPointer(g_rb);  all[9] = GetPointer(g_dc);  all[10] = GetPointer(g_ac); all[11] = GetPointer(g_rg);
-   all[12] = GetPointer(g_ce);
    string spreadHigh = "";
-   for(int i = 0; i < 13; i++)
+   for(int i = 0; i < 12; i++)
    {
-      if(all[i].IsEnabled()) { on++; if(InpUseSpreadFilter) DbAddSpread(all[i].Sym(), spreadHigh); }
+      if(all[i].IsEnabled()) { on++; if(InpUseSpreadFilter && i != 2) DbAddSpread(all[i].Sym(), spreadHigh); }   // LH: no spread filter
       else off++;
       if(all[i].Status() == STAT_ACTIVE) inTrade++;
       entries += all[i].EntriesToday();
@@ -3727,7 +4149,7 @@ void UpdateDashboard()
    }
 
    //------------------------------------------------ expanded panel
-   int H = 852;                                   // [N7] +1 row (CE50) in the Nasdaq card
+   int H = 822;                                   // [L1] 1.20: Nasdaq card 4 rows (CE50 removed), LH in the Gold card
    if(!DashEnsure(W, H)) return;
    g_cv.Erase(0);
    DbCard(0, 0, W, H, 14, DB_BG, DB_BORD);
@@ -3788,8 +4210,8 @@ void UpdateDashboard()
    DbText(x0 + 2, y, "STRATEGIES", DB_MUT, "Segoe UI", 11, FW_SEMIBOLD, TA_LEFT | TA_TOP);
    DbText(x0 + cw - 2, y, StringFormat("%d on  |  %d in trade  |  %d off", on, inTrade, off), DB_MUT, "Consolas", 11, 0, TA_RIGHT | TA_TOP);
    y = 320;
-   y += DbGroup(x0, cw, y, "Gold", g_rg.Sym(), g_rg, g_dc, g_ac, g_gs, g_sd, 5) + 8;
-   y += DbGroup(x0, cw, y, "Nasdaq", g_vb.Sym(), g_vb, g_no, g_ib2, g_nm, g_ce, 5) + 8;
+   y += DbGroup(x0, cw, y, "Gold", g_rg.Sym(), g_rg, g_dc, g_ac, g_gs, g_lh, 5) + 8;
+   y += DbGroup(x0, cw, y, "Nasdaq", g_vb.Sym(), g_vb, g_no, g_ib2, g_nm, g_nm, 4) + 8;
    y += DbGroup(x0, cw, y, "Other markets", g_rj.Sym() + " | " + g_ib1.Sym() + " | " + g_rb.Sym(), g_rj, g_ib1, g_rb, g_rb, g_rb, 3);
 
    // footer
@@ -3834,13 +4256,12 @@ void ProcessAll()
    datetime now = TimeCurrent();
    datetime bVB = InpVB_Enable ? iTime(g_sym, InpVB_Timeframe, 0) : 0;
    datetime bNO = InpNO_Enable ? iTime(g_sym, InpNO_Timeframe, 0) : 0;
-   datetime bSD = InpSD_Enable ? iTime(InpSD_Symbol, InpSD_Timeframe, 0) : 0;
    datetime bGS = InpGS_Enable ? iTime(InpGS_Symbol, InpGS_Timeframe, 0) : 0;
 
-   bool newBarAny = (bVB != g_stampVB) || (bNO != g_stampNO) || (bSD != g_stampSD) || (bGS != g_stampGS);
+   bool newBarAny = (bVB != g_stampVB) || (bNO != g_stampNO) || (bGS != g_stampGS);
    if(!newBarAny && now == g_lastPassSecond) return;
 
-   g_stampVB = bVB; g_stampNO = bNO; g_stampSD = bSD; g_stampGS = bGS;
+   g_stampVB = bVB; g_stampNO = bNO; g_stampGS = bGS;
    g_lastPassSecond = now;
 
    g_busy = true;
@@ -3855,20 +4276,19 @@ void ProcessAll()
    if(PositionsTotal() > 0) { g_vb.ManageExits(); g_no.ManageExits(); }
    g_nm.Manage();                                  // [N3] NasMom trailing stop (runs with the master switch off too)
    g_dc.Manage();                                  // [N5] Donchian trailing stop
-   g_ce.Manage();                                  // [N7] CE50 16:00 NY exit + swing trail (runs with the master switch off too)
+   g_lh.Manage();                                  // [L1] Liquidity Hunter expiry, SL/TP care, trailing, salvage, BE, cap (runs with the master switch off too)
 
    if(InpEnableEA)
    {
       g_vb.Process();
       g_no.Process();
-      g_sd.Process();
       g_gs.Process();
       g_ib1.Process();
       g_ib2.Process();
       g_nm.Process();
       g_dc.Process();
       g_ac.Process();
-      g_ce.Process();
+      g_lh.Process();
    }
    g_rb.Process();          // runs with the master switch off too, so its 18:00 close always happens
    g_rj.Process();          // runs with the master switch off too, so its 12:00 CT close always happens
@@ -3899,7 +4319,6 @@ int OnInit()
 
    if(!g_vb.Init()) { Print("FATAL: VaultBreak init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_no.Init()) { Print("FATAL: NightORB init failed.");   return INIT_PARAMETERS_INCORRECT; }
-   if(!g_sd.Init()) { Print("FATAL: SmashDay init failed.");   return INIT_PARAMETERS_INCORRECT; }
    if(!g_gs.Init()) { Print("FATAL: GoldSpring init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_ib1.Init(InpIB_Symbol1, "IBS " + InpIB_Symbol1)) { Print("FATAL: IBS (symbol 1) init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_ib2.Init(InpIB_Symbol2, "IBS " + InpIB_Symbol2)) { Print("FATAL: IBS (symbol 2) init failed."); return INIT_PARAMETERS_INCORRECT; }
@@ -3917,11 +4336,15 @@ int OnInit()
    if(!g_rb.Init()) { Print("FATAL: RangeDE40 init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_dc.Init()) { Print("FATAL: Donchian init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_ac.Init()) { Print("FATAL: ATRCandle init failed."); return INIT_PARAMETERS_INCORRECT; }
-   if(!g_ce.Init()) { Print("FATAL: CE50 init failed."); return INIT_PARAMETERS_INCORRECT; }
-   if(InpCE_Magic == InpVB_Magic || InpCE_Magic == InpNO_Magic || InpCE_Magic == InpSD_Magic || InpCE_Magic == InpGS_Magic ||
-      InpCE_Magic == InpIB_Magic || InpCE_Magic == InpRJ_Magic || InpCE_Magic == InpRG_Magic || InpCE_Magic == InpNM_Magic ||
-      InpCE_Magic == InpRB_Magic || InpCE_Magic == InpDC_Magic || InpCE_Magic == InpAC_Magic)
-   { Print("FATAL: CE50 magic number is used by another strategy."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_lh.Init()) { Print("FATAL: Liquidity Hunter init failed."); return INIT_PARAMETERS_INCORRECT; }
+   {
+      long others[10] = {0};
+      others[0] = InpVB_Magic; others[1] = InpNO_Magic; others[2] = InpGS_Magic; others[3] = InpIB_Magic; others[4] = InpRJ_Magic;
+      others[5] = InpRG_Magic; others[6] = InpNM_Magic; others[7] = InpRB_Magic; others[8] = InpDC_Magic; others[9] = InpAC_Magic;
+      for(int i = 0; i < 10; i++)
+         if(others[i] > InpLH_Magic && others[i] <= InpLH_Magic + 9)
+         { Print("FATAL: a Liquidity Hunter magic number (InpLH_Magic + 1..9) is used by another strategy."); return INIT_PARAMETERS_INCORRECT; }
+   }
 
    // [W1] Friday hard close
    if(InpFC_Enable)
@@ -3934,7 +4357,6 @@ int OnInit()
       { Print("FATAL: InpFC_ManualClose is not valid HH:MM."); return INIT_PARAMETERS_INCORRECT; }
 
       if(InpFC_Index && (InpVB_Enable || InpNO_Enable)) g_fcCloseIdx = FC_ResolveClose(g_sym, g_fcSrcIdx);
-      if(InpFC_Gold && InpSD_Enable) g_fcCloseSD = FC_ResolveClose(InpSD_Symbol, g_fcSrcSD);
       if(InpFC_Gold && InpGS_Enable) g_fcCloseGS = FC_ResolveClose(InpGS_Symbol, g_fcSrcGS);
 
       if(InpFC_Index && (InpVB_Enable || InpNO_Enable))
@@ -3942,12 +4364,6 @@ int OnInit()
          if(g_fcCloseIdx <= 0) { PrintFormat("FATAL: no Friday close time for %s. Set InpFC_ManualClose.", g_sym); return INIT_PARAMETERS_INCORRECT; }
          PrintFormat("[FridayClose] %s: market closes Fri %s server (%s) -> flat at %s",
                      g_sym, FC_SecsText(g_fcCloseIdx), g_fcSrcIdx, FC_SecsText(g_fcCloseIdx - InpFC_MinutesBefore * 60));
-      }
-      if(InpFC_Gold && InpSD_Enable)
-      {
-         if(g_fcCloseSD <= 0) { PrintFormat("FATAL: no Friday close time for %s. Set InpFC_ManualClose.", InpSD_Symbol); return INIT_PARAMETERS_INCORRECT; }
-         PrintFormat("[FridayClose] %s (SmashDay): market closes Fri %s server (%s) -> flat at %s",
-                     InpSD_Symbol, FC_SecsText(g_fcCloseSD), g_fcSrcSD, FC_SecsText(g_fcCloseSD - InpFC_MinutesBefore * 60));
       }
       if(InpFC_Gold && InpGS_Enable)
       {
@@ -3967,27 +4383,25 @@ int OnInit()
    }
 
    if((ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_NETTING)
-      Print("WARNING: NETTING account. SmashDay and GoldSpring share a symbol, so their positions will merge into "
-            "one net position and each will see a distorted view of its own exposure. Use a HEDGING account, or "
-            "run only one of them.");
+      Print("WARNING: NETTING account. The gold strategies (Range6J Gold, Donchian, ATRCandle, GoldSpring, Liquidity "
+            "Hunter) share a symbol, so their positions will merge into one net position and each will see a distorted "
+            "view of its own exposure. Use a HEDGING account.");
 
    // Tester sanity warning: strategies on a non-chart symbol are driven by
    // the wrong tick stream.
    if((bool)MQLInfoInteger(MQL_TESTER))
    {
       bool indexOn = InpVB_Enable || InpNO_Enable;
-      bool goldOn  = InpSD_Enable || InpGS_Enable;
-      bool goldIsChart = (InpSD_Symbol == g_sym || InpGS_Symbol == g_sym);
+      bool goldOn  = InpGS_Enable || InpLH_Enable;
+      bool goldIsChart = (InpGS_Symbol == g_sym || InpLH_Symbol == g_sym);
       if(indexOn && goldOn && !goldIsChart)
          Print("*** TESTER NOTE *** Strategies on other symbols than the chart are checked on the chart symbol's "
                "ticks. Their own stops/targets are still filled on their own prices. Use a chart symbol that trades "
                "almost 24h (USTEC) so nothing waits long for a tick.");
    }
 
-   PrintFormat("SAPSAN 1.10 | CE50=%s (%s, dir %d, range %s-%s CT, exit %s CT, swing width %d, x%.2f risk)",
-               InpCE_Enable ? "on" : "off", InpCE_Symbol, (int)InpCE_Dir, InpCE_RangeStartCT, InpCE_RangeEndCT, InpCE_ExitCT,
-               InpCE_SwingWidth, InpCE_RiskMult);
-   PrintFormat("SAPSAN 1.10 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
+   g_lh.Report();
+   PrintFormat("SAPSAN 1.20 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
                InpRJ_Enable ? "on" : "off", InpRJ_Symbol, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_RiskMult,
                InpRG_Enable ? "on" : "off", InpRG_Symbol, InpRG_RangeStart, InpRG_RangeEnd, InpRG_RiskMult,
                InpRJ_CloseMin, InpRJ_FriCloseMin, InpRJ_MaxLateMin);
@@ -3996,14 +4410,14 @@ int OnInit()
                InpAC_Enable ? "on" : "off", InpAC_Symbol, InpAC_RiskMult, InpAC_MaxOpen);
    PrintFormat("v4.30 | NasMom=%s (%s, dir %d, trail mode %d, start %.2fR, x%.2f risk)", InpNM_Enable ? "on" : "off", InpNM_Symbol,
                (int)InpNM_Dir, (int)InpNM_TrailMode, InpNM_TrailStartR, InpNM_RiskMult);
-   PrintFormat("v4.20 extra | IBS=%s (%s, %s) | Range6J=%s (%s) | risk caps: per trade %.2f%%, open %.2f%% | multipliers VB %.2f NO %.2f SD %.2f GS %.2f IBS %.2f 6J %.2f",
+   PrintFormat("v4.20 extra | IBS=%s (%s, %s) | Range6J=%s (%s) | risk caps: per trade %.2f%%, open %.2f%% | multipliers VB %.2f NO %.2f GS %.2f IBS %.2f 6J %.2f",
                InpIB_Enable ? "on" : "off", InpIB_Symbol1, InpIB_Symbol2, InpRJ_Enable ? "on" : "off", InpRJ_Symbol,
-               InpMaxRiskTradePct, InpMaxOpenRiskPct, InpVB_RiskMult, InpNO_RiskMult, InpSD_RiskMult, InpGS_RiskMult,
+               InpMaxRiskTradePct, InpMaxOpenRiskPct, InpVB_RiskMult, InpNO_RiskMult, InpGS_RiskMult,
                InpIB_RiskMult, InpRJ_RiskMult);
-   PrintFormat("Gold+NAS100 v4.40 | index on %s: VB=%s NO=%s | gold: SD=%s(%s) GS=%s(%s) | session ATR from %s | dash %s",
+   PrintFormat("SAPSAN 1.20 | index on %s: VB=%s NO=%s | gold: GS=%s(%s) LH=%s(%s) | session ATR from %s | dash %s",
                g_sym, InpVB_Enable ? "on" : "off", InpNO_Enable ? "on" : "off",
-               InpSD_Symbol, InpSD_Enable ? "on" : "off",
                InpGS_Symbol, InpGS_Enable ? "on" : "off",
+               InpLH_Symbol, InpLH_Enable ? "on" : "off",
                EnumToString(g_sessTF), g_dashOn ? "on" : "off (tester)");
    PrintFormat("Risk: %s | anchor %s CT | ATR session %s-%s CT (Wilder %d, SMA %d) | GoldSpring ref %d bar(s), expiry %d, max pending %d",
                InpRiskMode == RISK_FIXED_LOT ? StringFormat("%.2f lots", InpFixedLot)
@@ -4029,9 +4443,9 @@ int OnInit()
 void OnDeinit(const int reason)
 {
    EventKillTimer();
-   g_vb.Deinit(); g_no.Deinit(); g_sd.Deinit(); g_gs.Deinit();
+   g_vb.Deinit(); g_no.Deinit(); g_gs.Deinit(); g_lh.Deinit();
    g_ib1.Release(); g_ib2.Release(); g_rj.Deinit(); g_rg.Deinit(); g_nm.Release();
-   g_rb.Deinit(); g_dc.Deinit(); g_ac.Deinit(); g_ce.Release();
+   g_rb.Deinit(); g_dc.Deinit(); g_ac.Deinit();
    DashDestroy();
    ObjectsDeleteAll(0, "DB_");
 }
@@ -4041,12 +4455,13 @@ void OnTick()  { ProcessAll(); }
 // [N2] Range6J OCO: as soon as one side fills, delete the other side
 void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &request, const MqlTradeResult &result)
 {
-   if((!InpRJ_Enable && !InpRG_Enable && !InpRB_Enable) || trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
+   if((!InpRJ_Enable && !InpRG_Enable && !InpRB_Enable && !InpLH_Enable) || trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
    if(!HistoryDealSelect(trans.deal)) return;
    if(HistoryDealGetInteger(trans.deal, DEAL_ENTRY) != DEAL_ENTRY_IN) return;
    long mg = HistoryDealGetInteger(trans.deal, DEAL_MAGIC);
    bool isBuy = (HistoryDealGetInteger(trans.deal, DEAL_TYPE) == DEAL_TYPE_BUY);
-   if(mg == InpRJ_Magic) g_rj.OnFill(isBuy);
+   if(mg > InpLH_Magic && mg <= InpLH_Magic + 9) g_lh.OnFill();       // [L1] counts LH fills for the dashboard
+   else if(mg == InpRJ_Magic) g_rj.OnFill(isBuy);
    else if(mg == InpRG_Magic) g_rg.OnFill(isBuy);
    else if(mg == InpRB_Magic) g_rb.OnFill(isBuy);
 }
