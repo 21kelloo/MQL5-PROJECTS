@@ -23,6 +23,7 @@ InpNM_RiskMult=0.5
 InpRB_RiskMult=1.0
 InpDC_RiskMult=1.0
 InpAC_RiskMult=0.5
+InpCE_RiskMult=0.5
 ; ========== FILTERS / PROTECTION ==========
 InpUseSpreadFilter=false
 InpMaxSpreadPts=40
@@ -171,6 +172,18 @@ InpNM_LockR=0.0
 InpNM_WindowMin=10
 InpNM_OnePosition=false
 InpNM_Magic=770041
+; [SAPSAN 1.10] CE50 - off on this live prop account until its demo-forward test is done
+InpCE_Enable=false
+InpCE_Symbol=US100.cash
+InpCE_Dir=0
+InpCE_RangeStartCT=07:30
+InpCE_RangeEndCT=08:30
+InpCE_SignalMin=3
+InpCE_ExitCT=15:00
+InpCE_SwingWidth=1
+InpCE_MinRangeBars=50
+InpCE_WindowMin=3
+InpCE_Magic=770081
 ; ========== 8. RANGE DE40 (server-time range breakout) =========
 ; SAPSAN 1.02: these times are read on the Vantage clock (NY+7) on every broker, keep 08:00/11:00/18:00.
 InpRB_Enable=true

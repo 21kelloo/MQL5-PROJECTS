@@ -22,6 +22,9 @@
 //|   9. Donchian   - 175 x H1 channel breakout on M1 closes, XAUUSD  |
 //|  10. ATRCandle  - H1 candle > 2.5 x ATR(200) breakout, XAUUSD     |
 //|                                                                    |
+//| NEW in SAPSAN 1.10:                                                |
+//|  11. CE50       - Nasdaq 8:30-9:30 NY range 50% model (M1/M15)    |
+//|                                                                    |
 //| The M1 VWAP-pullback strategy has been REMOVED.                    |
 //|                                                                    |
 //| All index strategy times are US CENTRAL. The EA converts the       |
@@ -39,6 +42,17 @@
 //  pair disabled. Run all four together only in LIVE or on DEMO, where
 //  every symbol gets its own real tick feed. The EA prints a warning
 //  when it detects a tester run with both pairs enabled.
+//
+//  CHANGELOG SAPSAN 1.02 -> 1.10
+//  - [N7] Strategy 11: CE50 (Nasdaq "CE 50% model"), same rules as the tested
+//    standalone CE50_NQ v1.00. Range = 8:30-9:30 NY (7:30-8:30 CT) high/low, midpoint
+//    50%. First 3-minute candle after 9:30 NY closes above the midpoint -> buy, below
+//    -> sell (long + short), market at 9:33 NY. Stop = other side of the range, trailed
+//    to M15 swings confirmed after entry. Out at 16:00 NY (15:00 CT). One trade a day.
+//    Own inputs (group 11), magic 770081, risk multiplier InpCE_RiskMult (0.5 default).
+//    Off by default: with CE50 switched off, 1.10 trades exactly like 1.02.
+//  - CE50 is exempt from the global spread filter and the Friday close (it is flat by
+//    16:00 NY every day), and appears in the dashboard's Nasdaq card.
 //
 //  CHANGELOG SAPSAN 1.0 -> 1.02
 //  - [F1.01] RangeDE40 restart bug: on an EA restart (re-attach, settings change,
@@ -188,7 +202,7 @@
 //  All v3.00 performance work is retained -- see the [P#] tags.
 //
 #property copyright "Built for Elyse"
-#property version   "1.02"
+#property version   "1.10"
 #property description "SAPSAN - gold, NAS100, USDJPY and DAX multi-strategy portfolio (formerly nas & gold v4.42)"
 #property strict
 
@@ -242,6 +256,7 @@ input double    InpNM_RiskMult     = 1.0;             // [R1] Risk multiplier: N
 input double    InpRB_RiskMult     = 1.0;             // [R1] Risk multiplier: RangeDE40
 input double    InpDC_RiskMult     = 1.0;             // [R1] Risk multiplier: Donchian
 input double    InpAC_RiskMult     = 1.0;             // [R1] Risk multiplier: ATRCandle (0.5 recommended)
+input double    InpCE_RiskMult     = 0.5;             // [R1] Risk multiplier: CE50 (0.5 recommended)
 
 input group "========== FILTERS / PROTECTION =========="
 input bool   InpUseSpreadFilter      = true;
@@ -431,6 +446,19 @@ input double          InpAC_SLPct       = 0.5;        // Stop, % from the candle
 input double          InpAC_TPPct       = 3.5;        // Target, % from the candle close
 input int             InpAC_MaxOpen     = 3;          // Max ATRCandle trades open at once (0 = no cap)
 input long            InpAC_Magic       = 770071;
+
+input group "========== 11. CE50 (Nasdaq 8:30-9:30 NY range, 50% model) =========="
+input bool     InpCE_Enable       = false;         // [N7] CE50 on
+input string   InpCE_Symbol       = "USTEC";       // Symbol
+input EDirMode InpCE_Dir          = DIR_BOTH;      // Directions (tested long + short)
+input string   InpCE_RangeStartCT = "07:30";       // Range start (CT) = 8:30 New York
+input string   InpCE_RangeEndCT   = "08:30";       // Range end (CT) = 9:30 New York = signal candle start
+input int      InpCE_SignalMin    = 3;             // Signal candle length (minutes)
+input string   InpCE_ExitCT       = "15:00";       // Time exit (CT) = 16:00 New York
+input int      InpCE_SwingWidth   = 1;             // M15 swing width for the trail (bars each side; 0 = no trail)
+input int      InpCE_MinRangeBars = 50;            // Skip the day if the range has fewer M1 bars
+input int      InpCE_WindowMin    = 3;             // Minutes after 8:33 CT to keep trying the entry
+input long     InpCE_Magic        = 770081;
 
 input group "========== FRIDAY HARD CLOSE (optional) =========="
 input bool      InpFC_Enable        = false;             // Close everything before the weekend (OFF = v4.00 behaviour)
@@ -680,7 +708,7 @@ bool IsOurMagic(long m)
 {
    return (m == InpVB_Magic || m == InpNO_Magic || m == InpSD_Magic || m == InpGS_Magic ||
            m == InpIB_Magic || m == InpRJ_Magic || m == InpRG_Magic || m == InpNM_Magic ||
-           m == InpRB_Magic || m == InpDC_Magic || m == InpAC_Magic);
+           m == InpRB_Magic || m == InpDC_Magic || m == InpAC_Magic || m == InpCE_Magic);
 }
 
 int TotalOpenPositions()
@@ -722,6 +750,7 @@ double RiskMult(string tag)
    if(tag == "RangeDE40")  return InpRB_RiskMult;
    if(tag == "Donchian")   return InpDC_RiskMult;
    if(tag == "ATRCandle")  return InpAC_RiskMult;
+   if(tag == "CE50")       return InpCE_RiskMult;
    return 1.0;
 }
 
@@ -856,7 +885,7 @@ bool SpreadOK(string sym, string tag)
 {
    if(!InpUseSpreadFilter) return true;
    if(StringFind(tag, "IBS") == 0 || tag == "Range6J" || tag == "6J_Gold" || tag == "NasMom" ||
-      tag == "RangeDE40" || tag == "Donchian" || tag == "ATRCandle") return true;   // tested without the global spread filter
+      tag == "RangeDE40" || tag == "Donchian" || tag == "ATRCandle" || tag == "CE50") return true;   // tested without the global spread filter
    long sp = SymbolInfoInteger(sym, SYMBOL_SPREAD);
    if(sp > InpMaxSpreadPts)
    {
@@ -952,6 +981,7 @@ bool FC_BlocksEntry(string sym, string tag)
    if(!InpFC_Enable || !InpFC_BlockEntries) return false;
    bool isGold  = (tag == "SmashDay" || tag == "GoldSpring" || tag == "Donchian" || tag == "ATRCandle");
    if(tag == "RangeDE40") return false;                     // closes at 18:00 by itself
+   if(tag == "CE50") return false;                          // [N7] flat by 16:00 NY by itself
    bool isIndex = (tag == "VaultBrk" || tag == "NightORB");
    if(tag == "NasMom") return (InpFC_NasMom && FC_InWindow(sym));
    if(!isGold && !isIndex) { isGold = (sym == InpSD_Symbol || sym == InpGS_Symbol); isIndex = (sym == g_sym); }
@@ -3116,6 +3146,190 @@ public:
 };
 
 //====================================================================
+//  11. CE50  (Nasdaq "CE 50% model", M1/M15, long + short)  [N7]
+//  Range = M1 bars 8:30-9:29 New York (7:30-8:29 CT), midpoint 50%.
+//  First 3-minute candle after 9:30 NY (M1 bars 9:30-9:32) closes
+//  above the midpoint -> BUY, below -> SELL, at 9:33 NY. Stop = other
+//  side of the range (1R). Stop trailed to each M15 swing confirmed
+//  after entry (swing width InpCE_SwingWidth bars each side), only in
+//  the trade's favour. Out at 16:00 NY (15:00 CT). One trade a day.
+//  Same rules as the tested standalone CE50_NQ v1.00 (research/nq_ce50).
+//====================================================================
+struct SCETrail { ulong ticket; double want; };
+
+class CCE50 : public CStratBase
+{
+   int      m_rs, m_re, m_sig, m_exit;     // CT minutes
+   long     m_doneDay;
+   int      m_tries;
+   datetime m_lastM15;
+   SCETrail m_tr[];
+
+   int TIdx(ulong tk) { for(int i = 0; i < ArraySize(m_tr); i++) if(m_tr[i].ticket == tk) return i; return -1; }
+   void TClean()
+   {
+      for(int i = ArraySize(m_tr) - 1; i >= 0; i--)
+         if(!PositionSelectByTicket(m_tr[i].ticket))
+         { int n = ArraySize(m_tr); m_tr[i] = m_tr[n - 1]; ArrayResize(m_tr, n - 1); }
+   }
+   // a trade was opened on this CT day (still open, or already closed) - restart safe
+   bool OpenedToday(long ctDay)
+   {
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         if(CT_DayId((datetime)PositionGetInteger(POSITION_TIME)) == ctDay) return true;
+      }
+      datetime now = TimeCurrent();
+      if(HistorySelect(now - 2 * 86400, now + 60))
+      {
+         for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+         {
+            ulong d = HistoryDealGetTicket(i); if(d == 0) continue;
+            if(HistoryDealGetInteger(d, DEAL_MAGIC) != m_magic || HistoryDealGetString(d, DEAL_SYMBOL) != m_sym) continue;
+            if(HistoryDealGetInteger(d, DEAL_ENTRY) != DEAL_ENTRY_IN) continue;
+            if(CT_DayId((datetime)HistoryDealGetInteger(d, DEAL_TIME)) == ctDay) return true;
+         }
+      }
+      return false;
+   }
+   // best M15 swing confirmed after the entry (0 = none); M15 bars of the trade's day from the range start
+   double SwingLevel(bool buy, datetime opened, datetime now)
+   {
+      int w = InpCE_SwingWidth;
+      if(w <= 0) return 0.0;
+      MqlRates r[];
+      datetime from = (datetime)((long)CT_DayStart(opened) + (long)m_rs * 60);
+      int n = CopyRates(m_sym, PERIOD_M15, from, now, r);
+      if(n <= 0) return 0.0;
+      while(n > 0 && (long)r[n - 1].time + 900 > (long)now) n--;          // drop the bar still forming
+      double best = 0.0;
+      for(int k = w; k <= n - 1 - w; k++)
+      {
+         if((long)r[k + w].time + 900 <= (long)opened) continue;           // only swings confirmed after the entry
+         bool swing = true;
+         for(int j = 1; j <= w && swing; j++)
+         {
+            if(buy) swing = (r[k].low  < r[k - j].low)  && (r[k].low  < r[k + j].low);
+            else    swing = (r[k].high > r[k - j].high) && (r[k].high > r[k + j].high);
+         }
+         if(!swing) continue;
+         if(buy) best = (best == 0.0) ? r[k].low  : MathMax(best, r[k].low);
+         else    best = (best == 0.0) ? r[k].high : MathMin(best, r[k].high);
+      }
+      return best;
+   }
+
+public:
+   bool Init()
+   {
+      BaseInit(InpCE_Symbol, InpCE_Magic, PERIOD_M1, "CE_v1", "CE50", InpCE_Enable);
+      m_doneDay = -1; m_tries = 0; m_lastM15 = 0; ArrayResize(m_tr, 0);
+      int a, b, x;
+      if(!ParseHHMM(InpCE_RangeStartCT, a) || !ParseHHMM(InpCE_RangeEndCT, b) || !ParseHHMM(InpCE_ExitCT, x))
+      { Print("[CE50] Invalid HH:MM time input (CT)."); return false; }
+      m_rs = a; m_re = b; m_sig = b + InpCE_SignalMin; m_exit = x;
+      if(!m_enabled) return true;
+      if(m_re <= m_rs || m_exit <= m_sig || InpCE_SignalMin < 1 || InpCE_SwingWidth < 0 || InpCE_MinRangeBars < 1 || InpCE_WindowMin < 0)
+      { Print("[CE50] Input out of range (times must run range start < range end < exit)."); return false; }
+      if(!ResolveSymbol(m_sym, "CE50")) return false;
+      return true;
+   }
+   void Release() { Deinit(); }
+
+   // 16:00 NY time exit + M15 swing trail - runs with the master switch off too
+   void Manage()
+   {
+      if(!m_enabled) return;
+      if(CountPositions() == 0) { if(ArraySize(m_tr) > 0) ArrayResize(m_tr, 0); return; }
+      TimeExit(m_exit);                                                    // also closes anything from an earlier CT day
+      if(InpCE_SwingWidth <= 0 || CountPositions() == 0) return;
+      TClean();
+      datetime now = TimeCurrent();
+      datetime b0 = iTime(m_sym, PERIOD_M15, 0);
+      bool newM15 = (b0 != 0 && b0 != m_lastM15);
+      if(newM15) m_lastM15 = b0;
+      double pt = SymPoint(m_sym), minD = SymMinStopDist(m_sym);
+      int dg = SymDigits(m_sym);
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i); if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != m_sym || PositionGetInteger(POSITION_MAGIC) != m_magic) continue;
+         bool     buy    = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+         double   sl     = PositionGetDouble(POSITION_SL);
+         datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
+         int k = TIdx(tk);
+         if(k < 0) { k = ArraySize(m_tr); ArrayResize(m_tr, k + 1); m_tr[k].ticket = tk; m_tr[k].want = SwingLevel(buy, opened, now); }
+         else if(newM15) m_tr[k].want = SwingLevel(buy, opened, now);
+         if(m_tr[k].want <= 0.0) continue;
+         double want = NormalizeDouble(m_tr[k].want, dg);
+         bool better = buy ? (want > sl + pt * 0.5) : (sl <= 0.0 || want < sl - pt * 0.5);
+         if(!better) continue;
+         double bid = SymBid(m_sym), ask = SymAsk(m_sym);
+         if(buy ? (bid <= want) : (ask >= want))                           // price is already through the new stop
+         {
+            if(m_trade.PositionClose(tk)) DLog(DEBUG_NORMAL, m_name, StringFormat("Swing stop %.2f already crossed: closed #%I64u", want, tk));
+            continue;
+         }
+         if(buy ? (want >= bid - minD) : (want <= ask + minD)) continue;   // too close for the broker: retry next pass
+         if(m_trade.PositionModify(tk, want, PositionGetDouble(POSITION_TP)))
+            DLog(DEBUG_VERBOSE, m_name, StringFormat("Trail #%I64u -> %.2f (M15 swing)", tk, want));
+         else PrintFormat("[%s] trail modify FAILED #%I64u retcode=%u", m_name, tk, m_trade.ResultRetcode());
+      }
+   }
+
+   void Process()
+   {
+      if(!m_enabled) { if(g_dashOn) SetStatus(STAT_DISABLED); return; }
+      datetime now = TimeCurrent();
+      MqlDateTime c; TimeToStruct(TZ_ServerToCT(now), c);
+      long day = CT_DayId(now);
+      RollDay(day);
+      if(g_dashOn) SetStatus(CountPositions() > 0 ? STAT_ACTIVE : (m_doneDay == day ? STAT_COOLDOWN : STAT_WAITING));
+      if(c.day_of_week == 0 || c.day_of_week == 6) return;
+      if(day == m_doneDay) return;
+      int tm = CT_Minutes(now);
+      if(tm < m_sig) { m_tries = 0; return; }
+      if(tm > m_sig + InpCE_WindowMin) { m_doneDay = day; return; }
+      long d0 = (long)CT_DayStart(now);
+
+      MqlRates rr[];                                                       // range: M1 bars 7:30-8:29 CT
+      int nr = CopyRates(m_sym, PERIOD_M1, (datetime)(d0 + (long)m_rs * 60), (datetime)(d0 + (long)m_re * 60 - 60), rr);
+      if(nr < InpCE_MinRangeBars)
+      { m_doneDay = day; DLog(DEBUG_NORMAL, m_name, StringFormat("No trade: only %d range bars (holiday / data gap).", MathMax(nr, 0))); return; }
+      double hi = rr[0].high, lo = rr[0].low;
+      for(int i = 1; i < nr; i++) { hi = MathMax(hi, rr[i].high); lo = MathMin(lo, rr[i].low); }
+      double mid = (hi + lo) / 2.0;
+
+      MqlRates rs[];                                                       // signal: M1 bars 8:30-8:32 CT = one 3-min candle
+      datetime sLast = (datetime)(d0 + (long)m_sig * 60 - 60);
+      int ns = CopyRates(m_sym, PERIOD_M1, (datetime)(d0 + (long)m_re * 60), sLast, rs);
+      if(ns < InpCE_SignalMin || rs[ns - 1].time != sLast)
+      {
+         if(tm > m_sig) { m_doneDay = day; DLog(DEBUG_NORMAL, m_name, "No trade: signal candle incomplete (data gap)."); }
+         return;                                                           // first tick of 8:33 CT: the bar may not be in yet
+      }
+      double sc = rs[ns - 1].close;
+      bool up = sc > mid, dn = sc < mid;
+      if((!up && !dn) || (up && InpCE_Dir == DIR_SHORT_ONLY) || (dn && InpCE_Dir == DIR_LONG_ONLY)) { m_doneDay = day; return; }
+      if(OpenedToday(day) || CountPositions() > 0) { m_doneDay = day; return; }
+      double sl = up ? lo : hi;
+      double bid = SymBid(m_sym), ask = SymAsk(m_sym), minD = SymMinStopDist(m_sym);
+      if(bid <= 0.0 || ask <= 0.0) return;
+      if(up ? (sl >= bid - minD) : (sl <= ask + minD))
+      { m_doneDay = day; DLog(DEBUG_NORMAL, m_name, "No trade: price is already beyond the stop side of the range."); return; }
+      if(OpenMarket(up, sl, 0.0, m_name))
+      {
+         m_doneDay = day;
+         DLog(DEBUG_NORMAL, m_name, StringFormat("%s: range %.2f-%.2f mid %.2f, 3-min close %.2f, stop %.2f",
+                                                  up ? "LONG" : "SHORT", lo, hi, mid, sc, sl));
+      }
+      else if(++m_tries >= 5) m_doneDay = day;
+   }
+};
+
+//====================================================================
 //  INSTANCES
 //====================================================================
 CVaultBreak g_vb;
@@ -3128,6 +3342,7 @@ CNasMom     g_nm;
 CRangeDE40  g_rb;
 CDonchian   g_dc;
 CATRCandle  g_ac;
+CCE50       g_ce;      // [N7] SAPSAN 1.10
 
 //====================================================================
 //  DASHBOARD  (SAPSAN 1.01)  -- drawn on one CCanvas bitmap.
@@ -3471,12 +3686,13 @@ void UpdateDashboard()
 
    // strategy counts
    int on = 0, inTrade = 0, off = 0, entries = 0;
-   CStratBase *all[12];
+   CStratBase *all[13];
    all[0] = GetPointer(g_vb);  all[1] = GetPointer(g_no);  all[2]  = GetPointer(g_sd); all[3]  = GetPointer(g_gs);
    all[4] = GetPointer(g_ib1); all[5] = GetPointer(g_ib2); all[6]  = GetPointer(g_rj); all[7]  = GetPointer(g_nm);
    all[8] = GetPointer(g_rb);  all[9] = GetPointer(g_dc);  all[10] = GetPointer(g_ac); all[11] = GetPointer(g_rg);
+   all[12] = GetPointer(g_ce);
    string spreadHigh = "";
-   for(int i = 0; i < 12; i++)
+   for(int i = 0; i < 13; i++)
    {
       if(all[i].IsEnabled()) { on++; if(InpUseSpreadFilter) DbAddSpread(all[i].Sym(), spreadHigh); }
       else off++;
@@ -3511,7 +3727,7 @@ void UpdateDashboard()
    }
 
    //------------------------------------------------ expanded panel
-   int H = 822;
+   int H = 852;                                   // [N7] +1 row (CE50) in the Nasdaq card
    if(!DashEnsure(W, H)) return;
    g_cv.Erase(0);
    DbCard(0, 0, W, H, 14, DB_BG, DB_BORD);
@@ -3573,7 +3789,7 @@ void UpdateDashboard()
    DbText(x0 + cw - 2, y, StringFormat("%d on  |  %d in trade  |  %d off", on, inTrade, off), DB_MUT, "Consolas", 11, 0, TA_RIGHT | TA_TOP);
    y = 320;
    y += DbGroup(x0, cw, y, "Gold", g_rg.Sym(), g_rg, g_dc, g_ac, g_gs, g_sd, 5) + 8;
-   y += DbGroup(x0, cw, y, "Nasdaq", g_vb.Sym(), g_vb, g_no, g_ib2, g_nm, g_nm, 4) + 8;
+   y += DbGroup(x0, cw, y, "Nasdaq", g_vb.Sym(), g_vb, g_no, g_ib2, g_nm, g_ce, 5) + 8;
    y += DbGroup(x0, cw, y, "Other markets", g_rj.Sym() + " | " + g_ib1.Sym() + " | " + g_rb.Sym(), g_rj, g_ib1, g_rb, g_rb, g_rb, 3);
 
    // footer
@@ -3639,6 +3855,7 @@ void ProcessAll()
    if(PositionsTotal() > 0) { g_vb.ManageExits(); g_no.ManageExits(); }
    g_nm.Manage();                                  // [N3] NasMom trailing stop (runs with the master switch off too)
    g_dc.Manage();                                  // [N5] Donchian trailing stop
+   g_ce.Manage();                                  // [N7] CE50 16:00 NY exit + swing trail (runs with the master switch off too)
 
    if(InpEnableEA)
    {
@@ -3651,6 +3868,7 @@ void ProcessAll()
       g_nm.Process();
       g_dc.Process();
       g_ac.Process();
+      g_ce.Process();
    }
    g_rb.Process();          // runs with the master switch off too, so its 18:00 close always happens
    g_rj.Process();          // runs with the master switch off too, so its 12:00 CT close always happens
@@ -3699,6 +3917,11 @@ int OnInit()
    if(!g_rb.Init()) { Print("FATAL: RangeDE40 init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_dc.Init()) { Print("FATAL: Donchian init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_ac.Init()) { Print("FATAL: ATRCandle init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_ce.Init()) { Print("FATAL: CE50 init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(InpCE_Magic == InpVB_Magic || InpCE_Magic == InpNO_Magic || InpCE_Magic == InpSD_Magic || InpCE_Magic == InpGS_Magic ||
+      InpCE_Magic == InpIB_Magic || InpCE_Magic == InpRJ_Magic || InpCE_Magic == InpRG_Magic || InpCE_Magic == InpNM_Magic ||
+      InpCE_Magic == InpRB_Magic || InpCE_Magic == InpDC_Magic || InpCE_Magic == InpAC_Magic)
+   { Print("FATAL: CE50 magic number is used by another strategy."); return INIT_PARAMETERS_INCORRECT; }
 
    // [W1] Friday hard close
    if(InpFC_Enable)
@@ -3761,7 +3984,10 @@ int OnInit()
                "almost 24h (USTEC) so nothing waits long for a tick.");
    }
 
-   PrintFormat("SAPSAN 1.02 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
+   PrintFormat("SAPSAN 1.10 | CE50=%s (%s, dir %d, range %s-%s CT, exit %s CT, swing width %d, x%.2f risk)",
+               InpCE_Enable ? "on" : "off", InpCE_Symbol, (int)InpCE_Dir, InpCE_RangeStartCT, InpCE_RangeEndCT, InpCE_ExitCT,
+               InpCE_SwingWidth, InpCE_RiskMult);
+   PrintFormat("SAPSAN 1.10 | Range6J USDJPY=%s (%s, %d-%d, x%.2f) | Range6J GOLD=%s (%s, %d-%d, x%.2f) | close %d, Friday %d, max late %d min",
                InpRJ_Enable ? "on" : "off", InpRJ_Symbol, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_RiskMult,
                InpRG_Enable ? "on" : "off", InpRG_Symbol, InpRG_RangeStart, InpRG_RangeEnd, InpRG_RiskMult,
                InpRJ_CloseMin, InpRJ_FriCloseMin, InpRJ_MaxLateMin);
@@ -3805,7 +4031,7 @@ void OnDeinit(const int reason)
    EventKillTimer();
    g_vb.Deinit(); g_no.Deinit(); g_sd.Deinit(); g_gs.Deinit();
    g_ib1.Release(); g_ib2.Release(); g_rj.Deinit(); g_rg.Deinit(); g_nm.Release();
-   g_rb.Deinit(); g_dc.Deinit(); g_ac.Deinit();
+   g_rb.Deinit(); g_dc.Deinit(); g_ac.Deinit(); g_ce.Release();
    DashDestroy();
    ObjectsDeleteAll(0, "DB_");
 }
