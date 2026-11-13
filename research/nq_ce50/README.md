@@ -24,7 +24,7 @@ trailed to 15-minute swings; exit at 16:00 ET. 1 R = the distance from entry to 
 
 ## Why 2013–2020 fails: the cost relative to the range
 - **The range was small then.** The median risk (range edge to entry) was about 6–10 index points in 2013–2017 and 18 in 2018–2019, against 40–90 points since 2021.
-- **The CFD spread ate the edge.** Dukascopy's US100 spread was 1–3 points, about 0.1–0.2 R per trade then and about 0.03–0.05 R now.
+- **The CFD spread ate the edge.** Dukascopy's US100 spread was 1–3 points, about 0.1–0.2 R per trade then and about 0.02–0.04 R now (around 1.4 points at 09:33).
 
 Check added **after** seeing the results (MAIN variant, re-run on mid prices):
 
