@@ -47,3 +47,17 @@ Check added **after** seeing the results (MAIN variant, re-run on mid prices):
 - The source is a reel. "Each 15-minute swing" was coded as a fractal swing; a different swing definition could change the trailing exits.
 - These are CFD prices, not NQ futures. Futures fills, fees and stop slippage would differ.
 - One trade per weekday. Weekdays with data include some US holidays, when the CFD traded.
+
+## Standalone EA
+`EAs_2026/CE50_NQ.mq5` (v1.00) trades these rules on USTEC/NAS100. It reads M1 and M15 bars itself, so any chart
+timeframe works. It uses the same clock, risk, panel and drawing code as `NasMomentum_5m.mq5`.
+
+**Differences from this test:**
+- The range, signal candle and swings use the chart's BID bars, where this test used mid prices. That shifts the
+  midpoint by half the spread, which is a fraction of a point.
+- On early-close days the trade stays open until the next session's first tick, where this test closed at the last bar.
+
+**How to check it:**
+1. Backtest on Vantage USTEC with "Every tick based on real ticks", 2021–2026.
+2. The test above gives roughly a 34 % win rate, PF about 1.18 and about +26 R a year. The Journal prints `RESULT CE 50% model` with the EA's own R statistics.
+3. Then run it forward on demo (see the conditions in the main conversation: 1–2 months, about 30–40 trades).
