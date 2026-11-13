@@ -1,0 +1,5 @@
+series,per_yr,maxDD,ret_DD,sharpe,worst_day
+SAPSAN alone,38.9,21.2,1.84,1.76,-3.5
+Liquidity Hunter 2X (your risk),7.7,6.1,1.26,1.75,-1.86
+"Liquidity Hunter, influencer risk",18.1,24.8,0.73,1.14,-4.96
+SAPSAN + Liquidity Hunter 2X,46.6,19.4,2.4,2.0,-3.5
