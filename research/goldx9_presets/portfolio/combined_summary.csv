@@ -1,4 +1,4 @@
-period,series,total_R,R_yr,maxDD_R,ret_over_DD,sharpe_daily,worst_day,worst_month,pos_months
+period,series,total,per_yr,maxDD,ret_over_DD,sharpe_daily,worst_day,worst_month,pos_months
 2013-10..2026-10,SAPSAN,1017.9,77.8,42.4,1.84,1.76,-7.0,-24.4,68%
 2013-10..2026-10,Liquidity Hunter,100.2,7.7,6.1,1.26,1.75,-1.9,-2.5,67%
 2013-10..2026-10,Combined,1118.1,85.5,38.0,2.25,1.89,-7.0,-24.4,70%
