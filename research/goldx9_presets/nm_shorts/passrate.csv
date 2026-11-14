@@ -1,0 +1,5 @@
+plan,challenge_risk,pass_pct,median_days,funded_025_12m_survive
+"SAPSAN 1.20, NM long only (now)",0.5,78.3,61,100.0
+"SAPSAN 1.20, NM long only (now)",0.75,62.5,34,100.0
+"SAPSAN 1.20, NM long + short",0.5,80.0,60,100.0
+"SAPSAN 1.20, NM long + short",0.75,61.7,33,100.0

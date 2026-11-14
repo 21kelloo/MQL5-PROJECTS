@@ -1,0 +1,47 @@
+          period                            plan  R_yr  maxDD_R  ret_DD  sharpe  worst_day_R  worst_month_R pos_months  days_le_m5R
+2013-10..2026-10 SAPSAN 1.20, NM long only (now)  97.0     39.1    2.48    2.05         -7.2          -24.4        74%           32
+2013-10..2026-10    SAPSAN 1.20, NM long + short  98.8     40.8    2.42    2.06         -7.7          -26.1        72%           36
+   2013-10..2019 SAPSAN 1.20, NM long only (now)  45.7     39.1    1.17    1.00         -7.2          -24.4        65%            8
+   2013-10..2019    SAPSAN 1.20, NM long + short  46.9     40.8    1.15    1.01         -7.7          -26.1        64%           12
+   2020..2026-10 SAPSAN 1.20, NM long only (now) 144.0     29.4    4.90    2.95         -7.0          -18.2        82%           24
+   2020..2026-10    SAPSAN 1.20, NM long + short 146.4     33.3    4.40    2.98         -7.5          -15.7        79%           24
+
+                                  2013  2014  2015  2016  2017  2018  2019   2020   2021   2022   2023   2024   2025   2026
+SAPSAN 1.20, NM long only (now) -12.5  80.0  54.0  37.0  83.3  23.5  20.0  138.3  118.5  158.5  123.7  159.8  177.8  106.4
+SAPSAN 1.20, NM long + short    -12.9  74.6  54.6  38.9  79.9  38.7  19.1  150.3  113.2  160.2  119.4  155.3  187.2  114.2
+
+correlation (daily): NM shorts vs SAPSAN -0.02, vs LH -0.01
+
+                            plan  challenge_risk  pass_pct  median_days  funded_025_12m_survive
+SAPSAN 1.20, NM long only (now)            0.50      78.3           61                   100.0
+SAPSAN 1.20, NM long only (now)            0.75      62.5           34                   100.0
+   SAPSAN 1.20, NM long + short            0.50      80.0           60                   100.0
+   SAPSAN 1.20, NM long + short            0.75      61.7           33                   100.0
+
+2026:
+                            plan  payouts  refunds  fees     net  funded_alive  in_challenge  breached
+SAPSAN 1.20, NM long only (now)   9394.0    855.0 950.0  9299.0             9             0         1
+   SAPSAN 1.20, NM long + short  10224.0    855.0 950.0 10129.0             9             1         0
+
+net by year:
+ plan  SAPSAN 1.20, NM long + short  SAPSAN 1.20, NM long only (now)
+year                                                               
+2014                        1205.0                           1397.0
+2015                        1272.0                           1981.0
+2016                          90.0                            671.0
+2017                        5242.0                           5611.0
+2018                        -521.0                           -950.0
+2019                         476.0                             94.0
+2020                        7800.0                           7236.0
+2021                         529.0                            561.0
+2022                        9800.0                           9938.0
+2023                        1931.0                           2472.0
+2024                        4475.0                           6707.0
+2025                       10552.0                          10170.0
+2026                       10129.0                           9299.0
+
+total 2014-2026:
+                                      net  breached  breached_funded
+plan                                                               
+SAPSAN 1.20, NM long + short     52980.0        41                1
+SAPSAN 1.20, NM long only (now)  55187.0        38                0

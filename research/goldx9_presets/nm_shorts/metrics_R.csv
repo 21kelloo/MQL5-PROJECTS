@@ -1,0 +1,7 @@
+period,plan,R_yr,maxDD_R,ret_DD,sharpe,worst_day_R,worst_month_R,pos_months,days_le_m5R
+2013-10..2026-10,"SAPSAN 1.20, NM long only (now)",97.0,39.1,2.48,2.05,-7.2,-24.4,74%,32
+2013-10..2026-10,"SAPSAN 1.20, NM long + short",98.8,40.8,2.42,2.06,-7.7,-26.1,72%,36
+2013-10..2019,"SAPSAN 1.20, NM long only (now)",45.7,39.1,1.17,1.0,-7.2,-24.4,65%,8
+2013-10..2019,"SAPSAN 1.20, NM long + short",46.9,40.8,1.15,1.01,-7.7,-26.1,64%,12
+2020..2026-10,"SAPSAN 1.20, NM long only (now)",144.0,29.4,4.9,2.95,-7.0,-18.2,82%,24
+2020..2026-10,"SAPSAN 1.20, NM long + short",146.4,33.3,4.4,2.98,-7.5,-15.7,79%,24
