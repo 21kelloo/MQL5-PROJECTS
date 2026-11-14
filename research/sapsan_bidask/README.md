@@ -132,3 +132,19 @@ FTMO breach rates count closed trades only, from weekly start dates.
 - **Data caveat:** from 2015-05 to 2018-03, Dukascopy's US100, US500 and GER40 CFDs have no bars between about
   21:00 and 06:00 UTC. The overnight session is missing. Index strategies that use overnight or early-morning hours
   (NO, NM, VB, RB) are not reliable for those 35 months. Gold and USDJPY data are complete.
+
+## Correction 2026-11-15: market entries and OCO (Range6J USDJPY / Gold, RangeDE40)
+When price is already beyond a side at order time, the EA enters at market and its OCO (OnTradeTransaction + the
+safety net in Process) deletes the opposite stop order. The backtest only cancelled the opposite order when a *pending*
+order filled, so after a market entry was stopped out it could take a second, reverse trade the same day.
+Fixed in `gold4.run_range6j` and `others.run_rangede40`. Re-run on the same data, the only change is that these trades
+disappear (no other trade changes):
+
+| Strategy | Extra trades removed (Oct 2013 .. Oct 2026) | Their R |
+|---|---|---|
+| RJ | 11 | +19.5 |
+| RG | 81 | −3.5 |
+| RB | 6 | −1.0 |
+
+`results_2013/trades_m1l_*.csv` now hold the corrected trades. Results written before this date overstate RJ by about
+1.5 R/yr. They also overstate the SAPSAN portfolio by about 1.4 R/yr (RG has weight 0.5).

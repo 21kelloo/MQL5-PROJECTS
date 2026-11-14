@@ -258,6 +258,8 @@ def run_range6j(path, rs=100, re_=400, close_min=1140, fri_close=1135, rng_src=N
                     elif not up: e.stop_order(1, hi, hi - size, 0, T[i], oco=d)
                     if dn and not up: e.market(-1, o, lo + size, 0, T[i])
                     elif not dn: e.stop_order(-1, lo, lo + size, 0, T[i], oco=d)
+                    if len(e.pos) and (up != dn):             # [fix 2026-11-15] the EA's OCO also fires on a MARKET fill:
+                        e.pend = [x for x in e.pend if x['oco'] != d]   # no opposite stop order survives a market entry
         if c >= o: e.tick(l, T[i], False); e.tick(h, T[i], False)
         else: e.tick(h, T[i], False); e.tick(l, T[i], False)
         e.tick(c, T[i], False)

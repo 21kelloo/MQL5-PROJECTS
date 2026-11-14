@@ -251,5 +251,7 @@ def run_rangede40(path, sp_frac, r_start=480, r_end=660, close_m=1080, step=5):
                             else: e.stop_order(1, hi, lo, 0, T[i], oco=d)
                             if dn: e.market(-1, o, hi, 0, T[i])
                             elif not up: e.stop_order(-1, lo, hi, 0, T[i], oco=d)
+                            if (up or dn) and len(e.pos):         # [fix 2026-11-15] the EA's OCO also fires on a MARKET fill
+                                e.pend = [x for x in e.pend if x['oco'] != d]
         walk_rest(e, o, h, l, c, T[i])
     return e.result()
