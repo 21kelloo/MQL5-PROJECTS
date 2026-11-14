@@ -12,7 +12,7 @@ H1 = {'AUDUSD': ('AUDUSD', '2003-08'), 'NZDUSD': ('NZDUSD', '2003-08'), 'GBPJPY'
       'GER40': ('DEUIDXEUR', '2013-09'), 'US500': ('USA500IDXUSD', '2011-09'), 'USDJPY': ('USDJPY', '2003-08'),
       'EURUSD': ('EURUSD', '2003-08'), 'GBPUSD': ('GBPUSD', '2003-08')}
 M1 = os.environ.get('M1_SYMS', 'XAUUSD,US100,USDJPY,GER40,US500').split(',')   # SAPSAN markets by default
-M1_START, END_DAY, END_MONTH = '2020-01-01', '2026-10-31', '2026-10'
+M1_START = os.environ.get('M1_FROM', '2020-01-01'); END_DAY = os.environ.get('END_DAY', '2026-10-31'); END_MONTH = END_DAY[:7]
 
 def jobs():
     q = []

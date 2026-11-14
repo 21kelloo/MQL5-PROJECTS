@@ -9,7 +9,7 @@ H1 = {'AUDUSD': ('AUDUSD', 1e5, '2003-08'), 'NZDUSD': ('NZDUSD', 1e5, '2003-08')
       'GER40': ('DEUIDXEUR', 1e3, '2013-09'), 'US500': ('USA500IDXUSD', 1e3, '2011-09'), 'USDJPY': ('USDJPY', 1e3, '2003-08'),
       'EURUSD': ('EURUSD', 1e5, '2003-08'), 'GBPUSD': ('GBPUSD', 1e5, '2003-08')}
 import os as _os
-M1_START, END_DAY, END_MONTH = _os.environ.get('M1_FROM', '2020-01-01'), '2026-10-31', '2026-10'
+M1_START = _os.environ.get('M1_FROM', '2020-01-01'); END_DAY = _os.environ.get('END_DAY', '2026-10-31'); END_MONTH = END_DAY[:7]
 
 
 def dec(fn, t0, fac):
