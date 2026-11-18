@@ -28,3 +28,6 @@ Best: range 09:00-09:30, exit 60m: 2013-19 PF 0.89 (-28.5 %), 2020-26 PF 1.05 (+
 
 # Longs / shorts split (post-hoc, asked by the user after seeing results)
 `by_direction.py`, `results/by_direction.csv`. 18 variants x 2 sides: none passes. Best single cell PF 1.09 (v2 30m range, 60m exit, longs 2020-26) with PF 0.91 in 2013-19.
+
+# v4: GER40 last-X-candle breakout -> NAS100 09:29 NY (SPEC_v4.md)
+`results/v4_summary.csv`. 6 versions x all/long/short: none passes. All trades PF 0.73-0.95; longs best at PF 1.04 (2020-26) but below always-long.
