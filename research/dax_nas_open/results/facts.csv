@@ -1,0 +1,5 @@
+window,period,days,same_sign_same_time,next_window_same_sign,next_window_up_share
+09:00-09:30 Frankfurt,2013-10..2019,1550,79.5,47.0,49.6
+09:00-09:30 Frankfurt,2020..2026-10,1750,75.4,46.0,52.8
+09:00-10:00 Frankfurt,2013-10..2019,1548,77.5,51.4,52.2
+09:00-10:00 Frankfurt,2020..2026-10,1751,74.5,51.3,49.5
