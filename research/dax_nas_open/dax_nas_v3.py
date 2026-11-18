@@ -23,7 +23,7 @@ for d in pd.bdate_range('2013-10-01', '2026-10-30'):
     for k, (h, m) in (('e', (9, 29)), ('x15', (9, 44)), ('x30', (9, 59))):
         t = utc(d, h, m, 'America/New_York'); r[k + 'b'] = px(t, 'open'); r[k + 'a'] = px(t, 'open_ask')
     rows.append(r)
-D = pd.DataFrame(rows).set_index('day').dropna()
+D = pd.DataFrame(rows).set_index('day').dropna(); D.to_csv(f'{out}/v3_daily.csv')
 per = np.where(D.index < '2020-01-01', '2013-10..2019', '2020..2026-10')
 ret = lambda s, x: pd.Series(s * (np.where(s > 0, D[x + 'b'], D[x + 'a']) - np.where(s > 0, D.ea, D.eb)) / np.where(s > 0, D.ea, D.eb) * 100, index=D.index)
 def st(r):
