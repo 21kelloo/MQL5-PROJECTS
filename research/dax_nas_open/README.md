@@ -17,3 +17,8 @@ Dukascopy M1 BID+ASK, GER40 + US100, Oct 2013 .. Oct 2026, 3,327 days, real Fran
 See `results/trades_summary.csv`. Every variant has PF 0.43-0.97 and a negative average. Variant A trades NAS in its
 pre-market (03:30-05:00 New York), where the spread alone (~0.03 % per trade) costs more than any move it catches;
 always-long loses the same amount. Variant B (NY 09:30 entry) is close to zero gross and still negative.
+
+# v2: the user's idea as clarified (SPEC_v2.md): GER40 opening-range break -> NAS100 at 09:25 New York
+`results/v2_summary.csv`. All 6 variants fail. PF 0.79-1.05, NAS follows the GER40 break direction 49-52 % of the time.
+Days with no break by 09:25 NY are rare (0.2-4 %), so the "skip" filter almost never applies.
+Best: range 09:00-09:30, exit 60m: 2013-19 PF 0.89 (-28.5 %), 2020-26 PF 1.05 (+20.4 %, t 0.80, mostly 2022 + 2025).
