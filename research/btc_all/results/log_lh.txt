@@ -25,3 +25,4 @@ MyWeight           1.0         1.0  ...         1.0         0.5
 
 [22 rows x 9 columns]
 bars 3422711 2020-01-01 23:02:00 2026-10-31 23:59:00
+MINE+CAP trades 15469 fills dropped (no slot) 0

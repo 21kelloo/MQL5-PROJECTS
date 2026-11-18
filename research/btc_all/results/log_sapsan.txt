@@ -1,2 +1,12 @@
 bars 3422891 2020-01-01 23:02:00 2026-11-01 02:59:00
 NAS median 2020-26 15298.7 -> VB tp 0.2615 %, sl 0.4902 %
+R6   {'n': 2353, 'win': np.float64(35.8), 'netR': np.float64(-318.7), 'R_yr': np.float64(-46.7), 'PF': np.float64(0.73), 'avgR': np.float64(-0.135), 'maxDD': np.float64(318.8), 'ret_dd': np.float64(-1.0)}
+SD   {'n': 1319, 'win': np.float64(29.6), 'netR': np.float64(-197.4), 'R_yr': np.float64(-29.0), 'PF': np.float64(0.76), 'avgR': np.float64(-0.15), 'maxDD': np.float64(206.3), 'ret_dd': np.float64(-0.96)}
+GS   {'n': 843, 'win': np.float64(49.5), 'netR': np.float64(-11.5), 'R_yr': np.float64(-1.7), 'PF': np.float64(0.97), 'avgR': np.float64(-0.014), 'maxDD': np.float64(48.7), 'ret_dd': np.float64(-0.24)}
+DC   {'n': 317, 'win': np.float64(34.4), 'netR': np.float64(-78.2), 'R_yr': np.float64(-11.5), 'PF': np.float64(0.62), 'avgR': np.float64(-0.247), 'maxDD': np.float64(80.9), 'ret_dd': np.float64(-0.97)}
+NO   {'n': 1029, 'win': np.float64(32.8), 'netR': np.float64(-168.3), 'R_yr': np.float64(-25.0), 'PF': np.float64(0.66), 'avgR': np.float64(-0.164), 'maxDD': np.float64(180.7), 'ret_dd': np.float64(-0.93)}
+IB   {'n': 101, 'win': np.float64(56.4), 'netR': np.float64(-4.6), 'R_yr': np.float64(-0.8), 'PF': np.float64(0.77), 'avgR': np.float64(-0.046), 'maxDD': np.float64(9.2), 'ret_dd': np.float64(-0.5)}
+RB   {'n': 1755, 'win': np.float64(33.2), 'netR': np.float64(-285.8), 'R_yr': np.float64(-41.9), 'PF': np.float64(0.71), 'avgR': np.float64(-0.163), 'maxDD': np.float64(309.5), 'ret_dd': np.float64(-0.92)}
+VB   {'n': 2068, 'win': np.float64(39.5), 'netR': np.float64(-773.1), 'R_yr': np.float64(-114.8), 'PF': np.float64(0.36), 'avgR': np.float64(-0.374), 'maxDD': np.float64(773.5), 'ret_dd': np.float64(-1.0)}
+AC   {'n': 1468, 'win': np.float64(11.3), 'netR': np.float64(-522.7), 'R_yr': np.float64(-77.0), 'PF': np.float64(0.62), 'avgR': np.float64(-0.356), 'maxDD': np.float64(522.9), 'ret_dd': np.float64(-1.0)}
+NM   {'n': 903, 'win': np.float64(19.8), 'netR': np.float64(-294.2), 'R_yr': np.float64(-43.2), 'PF': np.float64(0.59), 'avgR': np.float64(-0.326), 'maxDD': np.float64(306.9), 'ret_dd': np.float64(-0.96)}
