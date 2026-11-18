@@ -22,3 +22,6 @@ always-long loses the same amount. Variant B (NY 09:30 entry) is close to zero g
 `results/v2_summary.csv`. All 6 variants fail. PF 0.79-1.05, NAS follows the GER40 break direction 49-52 % of the time.
 Days with no break by 09:25 NY are rare (0.2-4 %), so the "skip" filter almost never applies.
 Best: range 09:00-09:30, exit 60m: 2013-19 PF 0.89 (-28.5 %), 2020-26 PF 1.05 (+20.4 %, t 0.80, mostly 2022 + 2025).
+
+# v3: GER40 first 15/30-min candle colour -> NAS100 09:29 NY (SPEC_v3.md)
+`results/v3_summary.csv`. All 4 fail, in every period: PF 0.75-0.94, win 45-48 %.
