@@ -16,3 +16,10 @@ venv/
 *.log
 .DS_Store
 Thumbs.db
+
+# no large data in the repo (user request 2026-11-19)
+__pycache__/
+*.pkl
+*.parquet
+*.bi5
+data_cache/
