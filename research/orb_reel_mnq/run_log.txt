@@ -1,0 +1,2 @@
+tv {'days': 1946, 'skipped_vol': 343, 'no_signal': 1, 'r_le0': 0} trades 1599
+mag {'days': 1946, 'skipped_vol': 343, 'no_signal': 1, 'r_le0': 0} trades 1599
