@@ -34,7 +34,7 @@ m = pd.merge_asof(pd.DataFrame({'t': o.index, 'iid': iid}), q.reset_index().rena
                   [['tq', 'instrument_id', 'spr', 'bid_px_00', 'ask_px_00']], left_on='t', right_on='tq', by=None, allow_exact_matches=False)
 ok = m.instrument_id.values == iid
 # SPEC amendment 4: quote valid only if bid and ask are within 0.5 % of the bar's traded open
-bq = m.bid_px_00.values; aq = m.ask_px_00.values; op = o.open.values
+bq = m.bid_px_00.values; aq = m.ask_px_00.values; op = o.open.values / fac   # raw (unadjusted) traded open
 ok = ok & (np.abs(bq / op - 1) <= 0.005) & (np.abs(aq / op - 1) <= 0.005)
 spr = np.where(ok, m.spr.values, np.nan)
 spr = pd.Series(spr).ffill().fillna(TICK).clip(lower=TICK).values * fac
