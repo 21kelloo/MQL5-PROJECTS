@@ -45,3 +45,8 @@ The user says the intended strategy uses the stop loss at the middle of the rang
 costs and pass rule stay as above. 3 RR x 12 TF = 36 versions are tested, so a single pass is weaker evidence than
 before. Midpoint = (high + low) / 2, used unrounded as Pine computes it (may sit half a tick off the grid).
 The first run (Opposite Side, RR 1.0) stays reported in README.md.
+
+## Amendment 2 (2026-11-19, user's instruction after amendment-1 results): longs only
+Same as amendment 1 (midpoint SL, RR 0.5/1.0/1.5, all TFs) but only the buy stop is armed (the sell stop and its
+exit are never placed). Not an input of the Pine file. NQ rose strongly over the test period, so longs-only
+partly earns market drift; this is reported next to the both-sides results, not as a separate discovery.

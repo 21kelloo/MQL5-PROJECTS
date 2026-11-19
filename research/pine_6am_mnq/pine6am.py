@@ -6,6 +6,7 @@ NY = 'America/New_York'
 TFS = [1, 2, 3, 5, 10, 15, 30, 45, 60, 120, 180, 240]
 RANGE_H, RANGE_M, MAXT = 6, 0, 1
 RR = float(os.environ.get('RR', '1.0'))                     # Pine input 'Risk / Reward'
+DIRS = os.environ.get('DIRS', 'BOTH')                       # BOTH, or LONG = only the buy stop is armed (not in the Pine file)
 SLMODE = os.environ.get('SLMODE', 'Opposite Side')         # Pine input 'Stop Loss': 'Opposite Side' or 'Midpoint'
 
 
@@ -117,6 +118,7 @@ def run(m, tf, magnify):
             eL, eS, mid = H[i], L[i], (H[i] + L[i]) / 2.0
             slL = eS if SLMODE == 'Opposite Side' else mid; rkL = eL - slL
             slS = eL if SLMODE == 'Opposite Side' else mid; rkS = slS - eS
+            if DIRS == 'LONG': rkS = 0.0
             if (rkL > 0 or rkS > 0) and s.pos != 0: s.n_mod += 1; s.moved += 1   # strategy.exit re-armed: same id moves open SL/TP
             if rkL > 0: s.ent['L'] = eL; s.ex['L'] = (slL, eL + rkL * RR)
             if rkS > 0: s.ent['S'] = eS; s.ex['S'] = (slS, eS - rkS * RR)
