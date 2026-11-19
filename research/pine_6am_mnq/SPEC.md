@@ -35,6 +35,6 @@ Logic as Pine executes it (script runs at each bar close, orders work from the n
 - Raw (TradingView default: no commission, no slippage), and costed: USD 2.00 per round trip + 1 tick (0.25 = USD 0.50)
   adverse slippage on every stop fill (entries and stop-losses). MNQ = USD 2 per point.
 - Per timeframe: trades, win %, PF, net USD, max drawdown USD, net per year.
-- Pass (costed, and required in BOTH the TradingView-default and the 1-minute-path versions): PF >= 1.10 and net > 0 in both 2019-05..2022-12 and
-  2023-01..2026-11. 12 timeframes are tested, so one passing timeframe surrounded by failing neighbours is treated as
+- Pass (costed, and required in BOTH the TradingView-default and the 1-minute-path versions): PF >= 1.10 over the whole period, and net > 0 in
+  each of 2019-05..2022-12 and 2023-01..2026-11 (same form as the LH tests; clarified before any result). 12 timeframes are tested, so one passing timeframe surrounded by failing neighbours is treated as
   likely luck.
