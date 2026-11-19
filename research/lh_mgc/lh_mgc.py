@@ -30,7 +30,7 @@ def presets(mq5):
 def load(code):
     """Same loader as the SAPSAN long-history runs: Dukascopy UTC -> server time (New York + 7 h), bad bars dropped."""
     sys.path.insert(0, code); import ba_sims as B
-    B.DUKA = '/home/claude/fxresearch/mgc/'; d = B.load('MGC', 'M1')
+    B.DUKA = os.environ.get('LHDIR', '/home/claude/fxresearch/mgc/'); d = B.load(os.environ.get('LHSYM', 'MGC'), 'M1')
     a, b = os.environ.get('FROM', '2020-01-01'), os.environ.get('TO', '2026-11-01')
     return d[(d.index >= a) & (d.index < b)]
 
