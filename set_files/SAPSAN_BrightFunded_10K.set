@@ -20,6 +20,7 @@ InpGS_RiskMult=1.0
 InpIB_RiskMult=1.5
 InpNM_RiskMult=0.5
 InpRB_RiskMult=1.0
+InpRN_RiskMult=1.0
 InpDC_RiskMult=1.0
 InpAC_RiskMult=0.5
 ; ========== FILTERS / PROTECTION ==========
@@ -163,6 +164,17 @@ InpRB_CloseTime=18:00
 InpRB_OffsetPts=0
 InpRB_MarketIfBeyond=true
 InpRB_Magic=770051
+InpRN_Enable=false
+InpRN_Symbol=NAS100
+InpRN_RangeStart=08:00
+InpRN_RangeEnd=11:00
+InpRN_CloseTime=18:00
+InpRN_SLMid=false
+InpRN_TP_RR=0.0
+InpRN_Dir=0
+InpRN_OffsetPts=0
+InpRN_MarketIfBeyond=true
+InpRN_Magic=770052
 ; ========== 9. DONCHIAN (XAUUSD channel breakout) ==========
 InpDC_Enable=true
 InpDC_Symbol=XAU/USD

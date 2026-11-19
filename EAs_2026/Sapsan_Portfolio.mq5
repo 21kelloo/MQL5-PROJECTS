@@ -7,7 +7,7 @@
 //|   2. NightORB   - overnight-bias opening range     (M15, L+S)     |
 //|                                                                    |
 //| GOLD strategies (their own symbol input, default XAUUSD):          |
-//|   3. (SmashDay removed in SAPSAN 1.20)                             |
+//|   3. RangeNAS   - server-time range breakout, NAS100 (SAPSAN 1.30) |
 //|   4. GoldSpring - Turtle Soup false-breakout       (H4)           |
 //|                                                                    |
 //| NEW in v4.20 (their own symbol inputs):                            |
@@ -43,6 +43,14 @@
 //  pair disabled. Run all four together only in LIVE or on DEMO, where
 //  every symbol gets its own real tick feed. The EA prints a warning
 //  when it detects a tester run with both pairs enabled.
+//
+//  CHANGELOG SAPSAN 1.20 -> 1.30
+//  - [N8] Strategy 3 (empty since 1.20): RangeNAS, the RangeDE40 rules on NAS100 with its own symbol,
+//    range start / range end / close time (reference NY+7 clock, like RangeDE40), magic 770052,
+//    risk multiplier InpRN_RiskMult. Extra inputs: stop at the opposite side or the range middle,
+//    optional target in R, directions. Off by default. Defaults = the tested RB-on-NAS100 times
+//    (08:00-11:00, close 18:00; research/rb_on_nas: 2020-26 PF 1.11, 2013-19 PF 0.78).
+//    RangeDE40 and RangeNAS now share one class; RangeDE40 trades exactly as before.
 //
 //  CHANGELOG SAPSAN 1.10 -> 1.20
 //  - REMOVED SmashDay (strategy 3) and CE50 (strategy 11): code, inputs, dashboard rows.
@@ -214,8 +222,8 @@
 //  All v3.00 performance work is retained -- see the [P#] tags.
 //
 #property copyright "Built for Elyse"
-#property version   "1.20"
-#property description "SAPSAN 1.20 - gold, NAS100, USDJPY and DAX multi-strategy portfolio + Liquidity Hunter"
+#property version   "1.30"
+#property description "SAPSAN 1.30 - gold, NAS100, USDJPY and DAX multi-strategy portfolio + Liquidity Hunter"
 #property strict
 
 #include <Trade\Trade.mqh>
@@ -267,6 +275,7 @@ input double    InpGS_RiskMult     = 1.0;             // [R1] Risk multiplier: G
 input double    InpIB_RiskMult     = 1.0;             // [R1] Risk multiplier: IBS
 input double    InpNM_RiskMult     = 1.0;             // [R1] Risk multiplier: NasMom (0.5 recommended to start)
 input double    InpRB_RiskMult     = 1.0;             // [R1] Risk multiplier: RangeDE40
+input double    InpRN_RiskMult     = 1.0;             // [R1] Risk multiplier: RangeNAS (strategy 3)
 input double    InpDC_RiskMult     = 1.0;             // [R1] Risk multiplier: Donchian
 input double    InpAC_RiskMult     = 1.0;             // [R1] Risk multiplier: ATRCandle (0.5 recommended)
 
@@ -327,6 +336,19 @@ input bool            InpNO_AllowLong  = true;
 input bool            InpNO_AllowShort = true;
 input int             InpNO_MaxTrades  = 1;         // Max trades per day
 input long            InpNO_Magic      = 770013;
+
+input group "========== 3. RANGE NAS (server-time range breakout, NAS100) =========="
+input bool     InpRN_Enable      = false;          // [N8] RangeNAS on
+input string   InpRN_Symbol      = "NAS100";       // Symbol (USTEC / US100 / NAS100 tried automatically)
+input string   InpRN_RangeStart  = "08:00";        // Range start (server time, NY+7 clock)
+input string   InpRN_RangeEnd    = "11:00";        // Range end = order time (server time)
+input string   InpRN_CloseTime   = "18:00";        // Close everything (server time)
+input bool     InpRN_SLMid       = false;          // Stop at the range middle (false = opposite side)
+input double   InpRN_TP_RR       = 0.0;            // Take profit, x stop distance (0 = none, hold to close time)
+input EDirMode InpRN_Dir         = DIR_BOTH;       // Directions
+input int      InpRN_OffsetPts   = 0;              // Entry offset beyond the range (points)
+input bool     InpRN_MarketIfBeyond = true;        // Enter at market if price is already beyond a side
+input long     InpRN_Magic       = 770052;
 
 input group "========== 4. GOLDSPRING (gold symbol, Turtle Soup) =========="
 input bool            InpGS_Enable            = true;
@@ -920,7 +942,7 @@ bool IsOurMagic(long m)
 {
    return (m == InpVB_Magic || m == InpNO_Magic || m == InpGS_Magic ||
            m == InpIB_Magic || m == InpRJ_Magic || m == InpRG_Magic || m == InpNM_Magic ||
-           m == InpRB_Magic || m == InpDC_Magic || m == InpAC_Magic ||
+           m == InpRB_Magic || m == InpRN_Magic || m == InpDC_Magic || m == InpAC_Magic ||
            (m > InpLH_Magic && m <= InpLH_Magic + 9));
 }
 
@@ -960,6 +982,7 @@ double RiskMult(string tag)
    if(tag == "6J_Gold")    return InpRG_RiskMult;
    if(tag == "NasMom")     return InpNM_RiskMult;
    if(tag == "RangeDE40")  return InpRB_RiskMult;
+   if(tag == "RangeNAS")   return InpRN_RiskMult;
    if(tag == "Donchian")   return InpDC_RiskMult;
    if(tag == "ATRCandle")  return InpAC_RiskMult;
    if(tag == "LiqHunter")  return InpLH_RiskMult;
@@ -985,7 +1008,7 @@ double LossAtStop(string sym, bool buy, double lots, double entry, double sl)
 }
 
 // [R3] risk of all open positions + resting stop orders of this EA (Liquidity Hunter's resting orders excluded: own cap).
-// Range6J (USDJPY + gold) and RangeDE40 OCO pairs can never both fill, so only the larger side counts.
+// Range6J (USDJPY + gold), RangeDE40 and RangeNAS OCO pairs can never both fill, so only the larger side counts.
 double OpenRiskMoney(bool skipRJPending = false)
 {
    double sum = 0.0;
@@ -997,7 +1020,7 @@ double OpenRiskMoney(bool skipRJPending = false)
       sum += LossAtStop(PositionGetString(POSITION_SYMBOL), buy, PositionGetDouble(POSITION_VOLUME),
                         PositionGetDouble(POSITION_PRICE_OPEN), PositionGetDouble(POSITION_SL));
    }
-   double rjBuy = 0.0, rjSell = 0.0, rbBuy = 0.0, rbSell = 0.0, rgBuy = 0.0, rgSell = 0.0;
+   double rjBuy = 0.0, rjSell = 0.0, rbBuy = 0.0, rbSell = 0.0, rgBuy = 0.0, rgSell = 0.0, rnBuy = 0.0, rnSell = 0.0;
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
       ulong t = OrderGetTicket(i); if(t == 0) continue;
@@ -1011,9 +1034,10 @@ double OpenRiskMoney(bool skipRJPending = false)
       if(mg == InpRJ_Magic) { if(skipRJPending) continue; if(buy) rjBuy += r; else rjSell += r; }
       else if(mg == InpRB_Magic) { if(skipRJPending) continue; if(buy) rbBuy += r; else rbSell += r; }
       else if(mg == InpRG_Magic) { if(skipRJPending) continue; if(buy) rgBuy += r; else rgSell += r; }
+      else if(mg == InpRN_Magic) { if(skipRJPending) continue; if(buy) rnBuy += r; else rnSell += r; }
       else sum += r;
    }
-   return sum + MathMax(rjBuy, rjSell) + MathMax(rbBuy, rbSell) + MathMax(rgBuy, rgSell);
+   return sum + MathMax(rjBuy, rjSell) + MathMax(rbBuy, rbSell) + MathMax(rgBuy, rgSell) + MathMax(rnBuy, rnSell);
 }
 
 double CalcLots(string sym, double entry, double sl, string tag)
@@ -1076,7 +1100,7 @@ double CalcLots(string sym, double entry, double sl, string tag)
       }
       if(InpMaxOpenRiskPct > 0.0 && eq > 0.0)
       {
-         double open = OpenRiskMoney(tag == "Range6J" || tag == "6J_Gold" || tag == "RangeDE40");   // the other OCO order is never both filled
+         double open = OpenRiskMoney(tag == "Range6J" || tag == "6J_Gold" || tag == "RangeDE40" || tag == "RangeNAS");   // the other OCO order is never both filled
          if(open + r > eq * InpMaxOpenRiskPct / 100.0 + 1e-6)
          {
             DLog(DEBUG_NORMAL, tag, StringFormat("Entry SKIPPED: open risk %.2f%% + this trade %.2f%% > cap %.2f%%.",
@@ -1103,7 +1127,7 @@ bool SpreadOK(string sym, string tag)
 {
    if(!InpUseSpreadFilter) return true;
    if(StringFind(tag, "IBS") == 0 || tag == "Range6J" || tag == "6J_Gold" || tag == "NasMom" ||
-      tag == "RangeDE40" || tag == "Donchian" || tag == "ATRCandle" || StringFind(tag, "LH_") == 0) return true;   // tested without the global spread filter
+      tag == "RangeDE40" || tag == "RangeNAS" || tag == "Donchian" || tag == "ATRCandle" || StringFind(tag, "LH_") == 0) return true;   // tested without the global spread filter
    long sp = SymbolInfoInteger(sym, SYMBOL_SPREAD);
    if(sp > InpMaxSpreadPts)
    {
@@ -1198,6 +1222,7 @@ bool FC_BlocksEntry(string sym, string tag)
    if(!InpFC_Enable || !InpFC_BlockEntries) return false;
    bool isGold  = (tag == "GoldSpring" || tag == "Donchian" || tag == "ATRCandle");
    if(tag == "RangeDE40") return false;                     // closes at 18:00 by itself
+   if(tag == "RangeNAS")  return false;                     // [N8] closes at its own close time
    if(StringFind(tag, "LH_") == 0) return false;            // [L1] Liquidity Hunter: tested holding over weekends
    bool isIndex = (tag == "VaultBrk" || tag == "NightORB");
    if(tag == "NasMom") return (InpFC_NasMom && FC_InWindow(sym));
@@ -2796,12 +2821,18 @@ public:
 
 //====================================================================
 //  8. RANGE DE40  (server-time range breakout, flat by 18:00)  [N4]
+//  3. RANGE NAS   (same class, own symbol / times / magic)      [N8] SAPSAN 1.30
 //====================================================================
 class CRangeDE40 : public CStratBase
 {
    int    m_start, m_end, m_close;
    long   m_day;
    bool   m_placed, m_closed;
+   // [N8] per-instance settings (RangeDE40 keeps its old fixed behaviour: offset/market inputs, opposite-side SL, no TP, both sides)
+   int    m_offPts;
+   bool   m_mktBeyond, m_slMid;
+   double m_tpRR;
+   EDirMode m_dir;
 
    void CloseAll(string why)
    {
@@ -2814,12 +2845,12 @@ class CRangeDE40 : public CStratBase
          else PrintFormat("[%s] close (%s) FAILED #%I64u retcode=%u", m_name, why, tk, m_trade.ResultRetcode());
       }
    }
-   bool PlaceStop(bool buy, double entry, double sl)
+   bool PlaceStop(bool buy, double entry, double sl, double tp)
    {
       double lots = CalcLots(m_sym, entry, sl, m_name);
       if(lots <= 0.0 || !CanEnter(m_sym, m_name) || !MarginOK(m_sym, buy, lots, entry, m_name)) return false;
-      bool ok = buy ? m_trade.BuyStop(lots, entry, m_sym, sl, 0.0, ORDER_TIME_GTC, 0, RComment(lots, entry, sl))
-                    : m_trade.SellStop(lots, entry, m_sym, sl, 0.0, ORDER_TIME_GTC, 0, RComment(lots, entry, sl));
+      bool ok = buy ? m_trade.BuyStop(lots, entry, m_sym, sl, tp, ORDER_TIME_GTC, 0, RComment(lots, entry, sl))
+                    : m_trade.SellStop(lots, entry, m_sym, sl, tp, ORDER_TIME_GTC, 0, RComment(lots, entry, sl));
       if(!ok) LogFail(m_name);
       return ok;
    }
@@ -2880,38 +2911,55 @@ class CRangeDE40 : public CStratBase
       for(int i = 1; i < n; i++) { hi = MathMax(hi, r[i].high); lo = MathMin(lo, r[i].low); }
       if(hi - lo <= 0.0) return;
       int dg = SymDigits(m_sym);
-      double pt = SymPoint(m_sym), off = InpRB_OffsetPts * pt, minD = SymMinStopDist(m_sym);
+      double pt = SymPoint(m_sym), off = m_offPts * pt, minD = SymMinStopDist(m_sym);
+      double mid = (hi + lo) / 2.0;
       double buyE = NormalizeDouble(hi + off, dg), sellE = NormalizeDouble(lo - off, dg);
-      double buySL = NormalizeDouble(lo - off, dg), sellSL = NormalizeDouble(hi + off, dg);   // stop = opposite side
+      double buySL = NormalizeDouble(m_slMid ? mid : lo - off, dg), sellSL = NormalizeDouble(m_slMid ? mid : hi + off, dg);   // stop = opposite side (or [N8] midpoint)
+      double buyTP = (m_tpRR > 0.0) ? NormalizeDouble(buyE + (buyE - buySL) * m_tpRR, dg) : 0.0;     // [N8] optional target in R
+      double sellTP = (m_tpRR > 0.0) ? NormalizeDouble(sellE - (sellSL - sellE) * m_tpRR, dg) : 0.0;
+      bool wantL = (m_dir != DIR_SHORT_ONLY), wantS = (m_dir != DIR_LONG_ONLY);
       double ask = SymAsk(m_sym), bid = SymBid(m_sym);
       if(ask <= 0.0 || bid <= 0.0) return;
       bool up = (ask >= buyE), dn = (bid <= sellE);
       DLog(DEBUG_NORMAL, m_name, StringFormat("Range %.1f - %.1f (%.0f pts)", lo, hi, (hi - lo) / pt));
       if(up && dn) return;
-      if(up)  { if(InpRB_MarketIfBeyond) OpenMarket(true, buySL, 0.0, m_name); }
-      else if(buyE > ask + minD) PlaceStop(true, buyE, buySL);
-      if(dn)  { if(InpRB_MarketIfBeyond) OpenMarket(false, sellSL, 0.0, m_name); }
-      else if(!up && sellE < bid - minD) PlaceStop(false, sellE, sellSL);
+      if(wantL)
+      {
+         if(up)  { if(m_mktBeyond) OpenMarket(true, buySL, (m_tpRR > 0.0) ? NormalizeDouble(ask + (ask - buySL) * m_tpRR, dg) : 0.0, m_name); }
+         else if(buyE > ask + minD) PlaceStop(true, buyE, buySL, buyTP);
+      }
+      if(wantS)
+      {
+         if(dn)  { if(m_mktBeyond) OpenMarket(false, sellSL, (m_tpRR > 0.0) ? NormalizeDouble(bid - (sellSL - bid) * m_tpRR, dg) : 0.0, m_name); }
+         else if(!(up && wantL) && sellE < bid - minD) PlaceStop(false, sellE, sellSL, sellTP);
+      }
    }
 
 public:
-   bool Init()
+   // [N8] one class, two instances: RangeDE40 (strategy 8) and RangeNAS (strategy 3)
+   bool Init(string want, string altCsv, long magic, string comment, string name, bool enabled,
+             string rs, string re, string rc, int offPts, bool mktBeyond, bool slMid, double tpRR, EDirMode dir)
    {
-      string sym = InpRB_Symbol;
-      if(InpRB_Enable && !SymbolSelect(sym, true))
+      string sym = want;
+      if(enabled && !SymbolSelect(sym, true))
       {
-         string alt[] = {"DE40", "GER40", "DAX40", "GER30", "DE30", "DAX", "GERMANY40"};
+         string alt[]; int na = StringSplit(altCsv, ',', alt);
          sym = "";
-         for(int i = 0; i < ArraySize(alt); i++) if(SymbolSelect(alt[i], true)) { sym = alt[i]; break; }
-         if(sym == "") { PrintFormat("[RangeDE40] SYMBOL ERROR: '%s' and its usual aliases not found.", InpRB_Symbol); return false; }
+         for(int i = 0; i < na; i++)
+         {
+            string a = alt[i]; StringTrimLeft(a); StringTrimRight(a);
+            if(a != "" && SymbolSelect(a, true)) { sym = a; break; }
+         }
+         if(sym == "") { PrintFormat("[%s] SYMBOL ERROR: '%s' and its usual aliases not found.", name, want); return false; }
       }
-      BaseInit(sym, InpRB_Magic, PERIOD_M5, "RB_v4", "RangeDE40", InpRB_Enable);
+      BaseInit(sym, magic, PERIOD_M5, comment, name, enabled);
       m_day = -1; m_placed = false; m_closed = false;
-      if(!ParseHHMM(InpRB_RangeStart, m_start) || !ParseHHMM(InpRB_RangeEnd, m_end) || !ParseHHMM(InpRB_CloseTime, m_close))
-      { Print("[RangeDE40] Invalid HH:MM time."); return false; }
+      m_offPts = MathMax(0, offPts); m_mktBeyond = mktBeyond; m_slMid = slMid; m_tpRR = MathMax(0.0, tpRR); m_dir = dir;
+      if(!ParseHHMM(rs, m_start) || !ParseHHMM(re, m_end) || !ParseHHMM(rc, m_close))
+      { PrintFormat("[%s] Invalid HH:MM time.", name); return false; }
       if(!m_enabled) return true;
-      if(!(m_start < m_end && m_end < m_close)) { Print("[RangeDE40] Times must be in order: start < end < close."); return false; }
-      if(!ResolveSymbol(m_sym, "RangeDE40")) return false;
+      if(!(m_start < m_end && m_end < m_close)) { PrintFormat("[%s] Times must be in order: start < end < close.", name); return false; }
+      if(!ResolveSymbol(m_sym, name)) return false;
       return true;
    }
    void OnFill(bool isBuy)
@@ -2958,7 +3006,7 @@ public:
       }
       MqlDateTime c; TimeToStruct(ref, c);
       if(c.day_of_week == 0 || c.day_of_week == 6) return;
-      if(!m_closed && tm >= m_close) { m_closed = true; CloseAll("18:00 close"); return; }
+      if(!m_closed && tm >= m_close) { m_closed = true; CloseAll(StringFormat("%02d:%02d close", m_close / 60, m_close % 60)); return; }
       if(!m_placed && !m_closed && tm >= m_end)
       {
          m_placed = true;
@@ -3762,6 +3810,7 @@ CIBS        g_ib1, g_ib2;
 CRange6J    g_rj, g_rg;   // [v4.42] USDJPY + gold
 CNasMom     g_nm;
 CRangeDE40  g_rb;
+CRangeDE40  g_rn;     // [N8] strategy 3 RangeNAS
 CDonchian   g_dc;
 CATRCandle  g_ac;
 CLiquidityHunter g_lh;  // [L1] SAPSAN 1.20
@@ -4109,12 +4158,13 @@ void UpdateDashboard()
 
    // strategy counts
    int on = 0, inTrade = 0, off = 0, entries = 0;
-   CStratBase *all[12];
+   CStratBase *all[13];
    all[0] = GetPointer(g_vb);  all[1] = GetPointer(g_no);  all[2]  = GetPointer(g_lh); all[3]  = GetPointer(g_gs);
    all[4] = GetPointer(g_ib1); all[5] = GetPointer(g_ib2); all[6]  = GetPointer(g_rj); all[7]  = GetPointer(g_nm);
    all[8] = GetPointer(g_rb);  all[9] = GetPointer(g_dc);  all[10] = GetPointer(g_ac); all[11] = GetPointer(g_rg);
+   all[12] = GetPointer(g_rn);
    string spreadHigh = "";
-   for(int i = 0; i < 12; i++)
+   for(int i = 0; i < 13; i++)
    {
       if(all[i].IsEnabled()) { on++; if(InpUseSpreadFilter && i != 2) DbAddSpread(all[i].Sym(), spreadHigh); }   // LH: no spread filter
       else off++;
@@ -4149,7 +4199,7 @@ void UpdateDashboard()
    }
 
    //------------------------------------------------ expanded panel
-   int H = 822;                                   // [L1] 1.20: Nasdaq card 4 rows (CE50 removed), LH in the Gold card
+   int H = 852;                                   // [N8] 1.30: Nasdaq card 5 rows (+ RangeNAS), LH in the Gold card
    if(!DashEnsure(W, H)) return;
    g_cv.Erase(0);
    DbCard(0, 0, W, H, 14, DB_BG, DB_BORD);
@@ -4211,7 +4261,7 @@ void UpdateDashboard()
    DbText(x0 + cw - 2, y, StringFormat("%d on  |  %d in trade  |  %d off", on, inTrade, off), DB_MUT, "Consolas", 11, 0, TA_RIGHT | TA_TOP);
    y = 320;
    y += DbGroup(x0, cw, y, "Gold", g_rg.Sym(), g_rg, g_dc, g_ac, g_gs, g_lh, 5) + 8;
-   y += DbGroup(x0, cw, y, "Nasdaq", g_vb.Sym(), g_vb, g_no, g_ib2, g_nm, g_nm, 4) + 8;
+   y += DbGroup(x0, cw, y, "Nasdaq", g_vb.Sym(), g_vb, g_no, g_ib2, g_nm, g_rn, 5) + 8;   // [N8] + RangeNAS
    y += DbGroup(x0, cw, y, "Other markets", g_rj.Sym() + " | " + g_ib1.Sym() + " | " + g_rb.Sym(), g_rj, g_ib1, g_rb, g_rb, g_rb, 3);
 
    // footer
@@ -4291,6 +4341,7 @@ void ProcessAll()
       g_lh.Process();
    }
    g_rb.Process();          // runs with the master switch off too, so its 18:00 close always happens
+   g_rn.Process();          // [N8] same for RangeNAS
    g_rj.Process();          // runs with the master switch off too, so its 12:00 CT close always happens
    g_rg.Process();          // [v4.42] gold 6J, same
 
@@ -4333,15 +4384,21 @@ int OnInit()
    if(InpRJ_Magic == InpRG_Magic)
    { Print("FATAL: Range6J USDJPY and GOLD need different magic numbers."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_nm.Init()) { Print("FATAL: NasMom init failed."); return INIT_PARAMETERS_INCORRECT; }
-   if(!g_rb.Init()) { Print("FATAL: RangeDE40 init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_rb.Init(InpRB_Symbol, "DE40,GER40,DAX40,GER30,DE30,DAX,GERMANY40", InpRB_Magic, "RB_v4", "RangeDE40", InpRB_Enable,
+                 InpRB_RangeStart, InpRB_RangeEnd, InpRB_CloseTime, InpRB_OffsetPts, InpRB_MarketIfBeyond, false, 0.0, DIR_BOTH))
+   { Print("FATAL: RangeDE40 init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(!g_rn.Init(InpRN_Symbol, "NAS100,USTEC,US100,NAS100.x,USTEC.x,US100.cash,NAS100.cash,USTECH", InpRN_Magic, "RN_v1", "RangeNAS", InpRN_Enable,
+                 InpRN_RangeStart, InpRN_RangeEnd, InpRN_CloseTime, InpRN_OffsetPts, InpRN_MarketIfBeyond, InpRN_SLMid, InpRN_TP_RR, InpRN_Dir))
+   { Print("FATAL: RangeNAS init failed."); return INIT_PARAMETERS_INCORRECT; }
+   if(InpRN_Magic == InpRB_Magic) { Print("FATAL: RangeNAS and RangeDE40 need different magic numbers."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_dc.Init()) { Print("FATAL: Donchian init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_ac.Init()) { Print("FATAL: ATRCandle init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(!g_lh.Init()) { Print("FATAL: Liquidity Hunter init failed."); return INIT_PARAMETERS_INCORRECT; }
    {
-      long others[10] = {0};
+      long others[11] = {0};
       others[0] = InpVB_Magic; others[1] = InpNO_Magic; others[2] = InpGS_Magic; others[3] = InpIB_Magic; others[4] = InpRJ_Magic;
-      others[5] = InpRG_Magic; others[6] = InpNM_Magic; others[7] = InpRB_Magic; others[8] = InpDC_Magic; others[9] = InpAC_Magic;
-      for(int i = 0; i < 10; i++)
+      others[5] = InpRG_Magic; others[6] = InpNM_Magic; others[7] = InpRB_Magic; others[8] = InpDC_Magic; others[9] = InpAC_Magic; others[10] = InpRN_Magic;
+      for(int i = 0; i < 11; i++)
          if(others[i] > InpLH_Magic && others[i] <= InpLH_Magic + 9)
          { Print("FATAL: a Liquidity Hunter magic number (InpLH_Magic + 1..9) is used by another strategy."); return INIT_PARAMETERS_INCORRECT; }
    }
@@ -4405,6 +4462,9 @@ int OnInit()
                InpRJ_Enable ? "on" : "off", InpRJ_Symbol, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_RiskMult,
                InpRG_Enable ? "on" : "off", InpRG_Symbol, InpRG_RangeStart, InpRG_RangeEnd, InpRG_RiskMult,
                InpRJ_CloseMin, InpRJ_FriCloseMin, InpRJ_MaxLateMin);
+   PrintFormat("SAPSAN 1.30 | RangeNAS=%s (%s, %s-%s, close %s, SL %s, TP %.2fR, dir %d, x%.2f)",
+               InpRN_Enable ? "on" : "off", g_rn.Sym(), InpRN_RangeStart, InpRN_RangeEnd, InpRN_CloseTime,
+               InpRN_SLMid ? "middle" : "opposite side", InpRN_TP_RR, (int)InpRN_Dir, InpRN_RiskMult);
    PrintFormat("v4.40 | RangeDE40=%s (%s, x%.2f) | Donchian=%s (%s, x%.2f) | ATRCandle=%s (%s, x%.2f, max %d open)",
                InpRB_Enable ? "on" : "off", InpRB_Symbol, InpRB_RiskMult, InpDC_Enable ? "on" : "off", InpDC_Symbol, InpDC_RiskMult,
                InpAC_Enable ? "on" : "off", InpAC_Symbol, InpAC_RiskMult, InpAC_MaxOpen);
@@ -4445,7 +4505,7 @@ void OnDeinit(const int reason)
    EventKillTimer();
    g_vb.Deinit(); g_no.Deinit(); g_gs.Deinit(); g_lh.Deinit();
    g_ib1.Release(); g_ib2.Release(); g_rj.Deinit(); g_rg.Deinit(); g_nm.Release();
-   g_rb.Deinit(); g_dc.Deinit(); g_ac.Deinit();
+   g_rb.Deinit(); g_rn.Deinit(); g_dc.Deinit(); g_ac.Deinit();
    DashDestroy();
    ObjectsDeleteAll(0, "DB_");
 }
@@ -4455,7 +4515,7 @@ void OnTick()  { ProcessAll(); }
 // [N2] Range6J OCO: as soon as one side fills, delete the other side
 void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &request, const MqlTradeResult &result)
 {
-   if((!InpRJ_Enable && !InpRG_Enable && !InpRB_Enable && !InpLH_Enable) || trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
+   if((!InpRJ_Enable && !InpRG_Enable && !InpRB_Enable && !InpRN_Enable && !InpLH_Enable) || trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
    if(!HistoryDealSelect(trans.deal)) return;
    if(HistoryDealGetInteger(trans.deal, DEAL_ENTRY) != DEAL_ENTRY_IN) return;
    long mg = HistoryDealGetInteger(trans.deal, DEAL_MAGIC);
@@ -4464,6 +4524,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
    else if(mg == InpRJ_Magic) g_rj.OnFill(isBuy);
    else if(mg == InpRG_Magic) g_rg.OnFill(isBuy);
    else if(mg == InpRB_Magic) g_rb.OnFill(isBuy);
+   else if(mg == InpRN_Magic) g_rn.OnFill(isBuy);
 }
 void OnTimer()
 {

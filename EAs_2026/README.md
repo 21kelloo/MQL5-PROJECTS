@@ -18,3 +18,4 @@ Current versions are in this folder; `sets/` holds tester/optimisation `.set` fi
 All EAs hide the chart grid in OnInit and support fixed cash / fixed lot / % risk.
 
 - `RangeBreakout_Duo.mq5` (2026-11-19): standalone DE40 range breakout for two symbols (default GER40 + USTEC), each with its own range start / range end / close time in server time, SL opposite side or midpoint, optional TP in R, own magic and risk multiplier. Slot 2 default times are untested placeholders. Not compiled here (no MetaEditor in this workspace).
+- `Sapsan_Portfolio.mq5` 1.30 (2026-11-19): strategy 3 = RangeNAS (RangeDE40 rules on NAS100, own times/magic 770052, optional midpoint SL / TP in R / directions), off by default. Not compiled here.
