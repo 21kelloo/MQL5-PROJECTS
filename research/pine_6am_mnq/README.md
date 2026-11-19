@@ -29,3 +29,26 @@ TradingView-default path shown; 1-minute-path results are in summary.txt (same p
   re-arm (`strategy.exit` with the same id) moved the open trade's SL/TP to the new day's range: those trades made
   +18,306 USD, the other 1,297 trades +16,912 USD. A port that does not copy this Pine behaviour is a different strategy.
 - Bar alignment assumed: CME bars start 18:00 New York (TradingView standard for CME); 4H bars 18/22/02/06/10/14.
+
+## Amendment 1: stop loss at the range midpoint, RR 0.5 / 1.0 / 1.5 (user's instruction)
+Costed PF (USD 2 RT + 1 tick per stop fill). "TV" = TradingView's default bar path, "1m" = real 1-minute path inside
+each bar (like the bar magnifier). Full numbers: summary_mid_rr*.txt, midpoint_overview.csv.
+
+| TF | TV 0.5 | TV 1.0 | TV 1.5 | 1m 0.5 | 1m 1.0 | 1m 1.5 |
+|---|---|---|---|---|---|---|
+| 1m | 0.33 | 0.53 | 0.58 | 0.33 | 0.53 | 0.58 |
+| 5m | 0.55 | 0.71 | 0.73 | 0.48 | 0.64 | 0.66 |
+| 15m | 0.69 | 0.75 | 0.81 | 0.62 | 0.70 | 0.76 |
+| 30m | 0.91 | 0.93 | 0.97 | 0.79 | 0.83 | 0.89 |
+| 45m | 1.01 | 1.07 | 1.06 | 0.86 | 0.95 | 0.96 |
+| 1H | 1.13 | 1.14 | 1.19 | 0.95 | 0.97 | 1.05 |
+| 2H | 1.74 | 1.54 | 1.53 | 0.95 | 0.97 | 1.01 |
+| 3H | 1.84 | 1.44 | 1.44 | 1.02 | 0.92 | 0.95 |
+| 4H | 1.39 | 1.40 | 1.40 | 1.01 | 1.09 | 1.12 |
+(2m, 3m, 10m in the files; same picture.)
+
+- With the midpoint stop, TradingView's default bar path badly overstates higher timeframes (2H RR 0.5: PF 1.74 vs
+  0.95 on the real path). The stop is close to the entry, so entry, stop and target often sit inside the same big bar
+  and TradingView's open-high-low-close guess decides the outcome. That is a TradingView backtest artefact.
+- Only 4H RR 1.5 passes (both paths): 1m path 1,914 trades, win 44.1 %, PF 1.12, +18,821 USD, 2019-22 +11,091,
+  2023-26 +7,730, max DD 6,118. One pass out of 36 versions, next to 3H (0.95) and 4H RR 1.0 (1.09): weak evidence.
