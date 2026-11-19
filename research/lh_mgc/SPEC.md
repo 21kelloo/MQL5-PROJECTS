@@ -42,3 +42,12 @@ Question: does LH, unchanged, make money on CME Micro Gold futures (MGC) 2020-20
    diagnostic in diag/ (stops averaged -1.77 R on MGC vs -1.01 R on gold). Fix: a quote is valid only if both bid and
    ask are within 0.5 % of the minute's traded open; otherwise the last valid spread is used. Nothing else changes.
    The first run's files are kept as results/run1_invalid_*.
+
+## 2013-2019 check (written 2026-11-19, after the 2020-26 pass, before any 2013-19 data)
+- MGC 2013-19 is too thin (2013-15: about 300 traded minutes a day vs about 1,350 now), so the check uses GC.v.0
+  (full-size gold futures, same price, 0.10 tick), user-approved. Databento GLBX.MDP3 ohlcv-1m + bbo-1m,
+  2013-01-01 .. 2019-12-31, built with the same builder rules (same-minute roll ratio from GC.v.1, quote check 0.5 %).
+- Same engine and constants as MGC run 2. Cost = MGC cost per oz: USD 2.00 per 10 oz = 0.20 (applied after the run
+  with real prices, as before); sensitivity USD 1 / 3.
+- Stats on trades closed 2013-07-01 .. 2019-12-31 (first half-year warm-up).
+- Pass: PF >= 1.10 and net R > 0. Also reported: R by year.
