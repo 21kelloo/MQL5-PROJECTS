@@ -29,18 +29,18 @@ def path_ohlc(o, h, l, c):
 
 class Sim:
     def __init__(s):
-        s.pos = 0; s.ep = s.et = None; s.ekind = None
+        s.pos = 0; s.ep = s.et = None; s.ekind = None; s.moved = 0
         s.ent = {'L': None, 'S': None}                 # pending stop entries
         s.ex = {'L': None, 'S': None}                  # (sl, tp) exits attached to entry id
         s.trades = []; s.n_pyr = s.n_mod = s.n_rev = 0; s.t = None
 
     def close(s, p, why):
-        s.trades.append((s.et, s.t, s.pos, s.ep, p, why)); s.ex['L' if s.pos > 0 else 'S'] = None; s.pos = 0
+        s.trades.append((s.et, s.t, s.pos, s.ep, p, why, s.moved)); s.ex['L' if s.pos > 0 else 'S'] = None; s.pos = 0
 
     def fill_entry(s, side, p):
         if s.pos != 0:                                   # opposite position -> reverse
             s.n_rev += 1; s.close(p, 'reverse')
-        s.pos = 1 if side == 'L' else -1; s.ep = p; s.et = s.t; s.ent[side] = None
+        s.pos = 1 if side == 'L' else -1; s.ep = p; s.et = s.t; s.ent[side] = None; s.moved = 0
         s.ent['S' if side == 'L' else 'L'] = None        # OCA cancel (max trades/day = 1)
 
     def orders(s):
@@ -114,7 +114,7 @@ def run(m, tf, magnify):
         if rbar and can:
             eL, sL = H[i], L[i]; rk = eL - sL
             if rk > 0:
-                if s.pos != 0: s.n_mod += 1             # strategy.exit re-armed with same id moves open SL/TP
+                if s.pos != 0: s.n_mod += 1; s.moved += 1            # strategy.exit re-armed with same id moves open SL/TP
                 s.ent['L'] = eL; s.ex['L'] = (sL, eL + rk * RR)
                 s.ent['S'] = sL; s.ex['S'] = (eL, sL - rk * RR)
                 n_arm += 1
@@ -125,7 +125,7 @@ def run(m, tf, magnify):
         if newday: s.ent['L'] = s.ent['S'] = None
         prevpos = s.pos
     if s.pos != 0: s.t = t[-1]; s.close(C[-1], 'end')
-    x = pd.DataFrame(s.trades, columns=['open', 'close', 'dir', 'entry', 'exit', 'why'])
+    x = pd.DataFrame(s.trades, columns=['open', 'close', 'dir', 'entry', 'exit', 'why', 'exit_moved'])
     return x, dict(tf=tf, magnify=magnify, bars=len(b), armed=n_arm, reversals=s.n_rev, exit_moved=s.n_mod, pyr_skips=s.n_pyr)
 
 
