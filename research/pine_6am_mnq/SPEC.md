@@ -38,3 +38,10 @@ Logic as Pine executes it (script runs at each bar close, orders work from the n
 - Pass (costed, and required in BOTH the TradingView-default and the 1-minute-path versions): PF >= 1.10 over the whole period, and net > 0 in
   each of 2019-05..2022-12 and 2023-01..2026-11 (same form as the LH tests; clarified before any result). 12 timeframes are tested, so one passing timeframe surrounded by failing neighbours is treated as
   likely luck.
+
+## Amendment 1 (2026-11-19, user's instruction after the first results, not my choice)
+The user says the intended strategy uses the stop loss at the middle of the range (Pine input "Stop Loss" =
+"Midpoint"), and asked for take profit RR 0.5, 1.0 and 1.5. Only those two inputs change; everything else, the data,
+costs and pass rule stay as above. 3 RR x 12 TF = 36 versions are tested, so a single pass is weaker evidence than
+before. Midpoint = (high + low) / 2, used unrounded as Pine computes it (may sit half a tick off the grid).
+The first run (Opposite Side, RR 1.0) stays reported in README.md.

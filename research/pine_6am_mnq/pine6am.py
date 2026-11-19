@@ -4,7 +4,9 @@ import sys, os, numpy as np, pandas as pd
 
 NY = 'America/New_York'
 TFS = [1, 2, 3, 5, 10, 15, 30, 45, 60, 120, 180, 240]
-RANGE_H, RANGE_M, RR, MAXT = 6, 0, 1.0, 1
+RANGE_H, RANGE_M, MAXT = 6, 0, 1
+RR = float(os.environ.get('RR', '1.0'))                     # Pine input 'Risk / Reward'
+SLMODE = os.environ.get('SLMODE', 'Opposite Side')         # Pine input 'Stop Loss': 'Opposite Side' or 'Midpoint'
 
 
 def resample(m, tf):
@@ -112,12 +114,13 @@ def run(m, tf, magnify):
         can = trades_today < MAXT
         rbar = past[i] and not (past[i - 1] if i > 0 else False)
         if rbar and can:
-            eL, sL = H[i], L[i]; rk = eL - sL
-            if rk > 0:
-                if s.pos != 0: s.n_mod += 1; s.moved += 1            # strategy.exit re-armed with same id moves open SL/TP
-                s.ent['L'] = eL; s.ex['L'] = (sL, eL + rk * RR)
-                s.ent['S'] = sL; s.ex['S'] = (eL, sL - rk * RR)
-                n_arm += 1
+            eL, eS, mid = H[i], L[i], (H[i] + L[i]) / 2.0
+            slL = eS if SLMODE == 'Opposite Side' else mid; rkL = eL - slL
+            slS = eL if SLMODE == 'Opposite Side' else mid; rkS = slS - eS
+            if (rkL > 0 or rkS > 0) and s.pos != 0: s.n_mod += 1; s.moved += 1   # strategy.exit re-armed: same id moves open SL/TP
+            if rkL > 0: s.ent['L'] = eL; s.ex['L'] = (slL, eL + rkL * RR)
+            if rkS > 0: s.ent['S'] = eS; s.ex['S'] = (slS, eS - rkS * RR)
+            if rkL > 0 or rkS > 0: n_arm += 1
         started = (s.pos > 0 and prevpos <= 0) or (s.pos < 0 and prevpos >= 0)
         if started:
             trades_today += 1
