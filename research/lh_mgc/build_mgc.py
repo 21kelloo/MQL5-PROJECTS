@@ -31,8 +31,11 @@ q = q[['instrument_id', 'bid_px_00', 'ask_px_00']].dropna()
 q = q[(q.bid_px_00 > 0) & (q.ask_px_00 > q.bid_px_00)].sort_index()
 q['spr'] = q.ask_px_00 - q.bid_px_00
 m = pd.merge_asof(pd.DataFrame({'t': o.index, 'iid': iid}), q.reset_index().rename(columns={q.index.name or 'index': 'tq'})
-                  [['tq', 'instrument_id', 'spr']], left_on='t', right_on='tq', by=None, allow_exact_matches=False)
+                  [['tq', 'instrument_id', 'spr', 'bid_px_00', 'ask_px_00']], left_on='t', right_on='tq', by=None, allow_exact_matches=False)
 ok = m.instrument_id.values == iid
+# SPEC amendment 4: quote valid only if bid and ask are within 0.5 % of the bar's traded open
+bq = m.bid_px_00.values; aq = m.ask_px_00.values; op = o.open.values
+ok = ok & (np.abs(bq / op - 1) <= 0.005) & (np.abs(aq / op - 1) <= 0.005)
 spr = np.where(ok, m.spr.values, np.nan)
 spr = pd.Series(spr).ffill().fillna(TICK).clip(lower=TICK).values * fac
 print('spread median (ticks)', round(np.median(spr / fac) / TICK, 2), 'p90', round(np.percentile(spr / fac, 90) / TICK, 2),

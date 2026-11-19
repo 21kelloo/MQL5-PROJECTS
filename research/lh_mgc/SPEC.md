@@ -36,3 +36,9 @@ Question: does LH, unchanged, make money on CME Micro Gold futures (MGC) 2020-20
 - PF >= 1.10 and net R > 0 over 2020-2026-10, and net R > 0 in both 2020-2022 and 2023-2026-10.
 - Pass -> buy 2013-2019 and check the same rule there. Fail -> stop.
 - Compared with LH on Dukascopy gold 2020-2026 (same engine) for reference only.
+4. FOUND AFTER THE FIRST RESULT (disclosed): the first run (PF 0.55, FAIL) is invalid. bbo-1m contains broken quote
+   snapshots (spreads up to 241,990 ticks; 10,313 bars > 50 ticks) that the builder accepted, so BID/ASK bars were
+   thousands of dollars off at some minutes (e.g. the July 2026 roll), giving fake -10 to -18 R stop-outs. Found by the
+   diagnostic in diag/ (stops averaged -1.77 R on MGC vs -1.01 R on gold). Fix: a quote is valid only if both bid and
+   ask are within 0.5 % of the minute's traded open; otherwise the last valid spread is used. Nothing else changes.
+   The first run's files are kept as results/run1_invalid_*.
