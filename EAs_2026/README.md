@@ -16,3 +16,5 @@ Current versions are in this folder; `sets/` holds tester/optimisation `.set` fi
 | `AsianMR_4Pairs`, `TrendD1_Basket`, `SpecialORB_Fade`, `LondonBreakout_FX`, `WPR_ATH_Combo`, `VWAP_RSI`, `DailyVWAP` | Tested and judged no edge – kept for the record. |
 
 All EAs hide the chart grid in OnInit and support fixed cash / fixed lot / % risk.
+
+- `RangeBreakout_Duo.mq5` (2026-11-19): standalone DE40 range breakout for two symbols (default GER40 + USTEC), each with its own range start / range end / close time in server time, SL opposite side or midpoint, optional TP in R, own magic and risk multiplier. Slot 2 default times are untested placeholders. Not compiled here (no MetaEditor in this workspace).
