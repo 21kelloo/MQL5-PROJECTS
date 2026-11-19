@@ -3,10 +3,10 @@
 Data: Databento GLBX.MDP3 MGC.v.0 ohlcv-1m + bbo-1m (bought, USD 14.58 total incl. re-fetch and roll windows).
 34 rolls, ratio back-adjusted at same-minute prices (1 fallback). Median spread 2 ticks.
 
-Result: **FAIL**. 13,460 trades, win 82 %, PF 0.55, net -115.9 R at USD 2 RT (-111 R at USD 1, -120 R at USD 3).
-Negative every year 2020-2026 and in all 9 presets. Before commission PF 0.58 (-106.7 R).
+Run 1 (PF 0.55, FAIL) is INVALID: broken bbo quotes (SPEC amendment 4, found by diag/). Files: results/run1_invalid_*.
 
-Reference (same engine, Dukascopy gold CFD 2020-26, spread + 0.07 comm + swap): PF 1.37, +44 R, every year positive.
-The gap is too large to be costs. Not yet explained; possible causes: thin-print wicks in futures trade bars making
-fake swings/fills, and bid/ask bars built as trade bar +- half spread (pessimistic on bar extremes). Not investigated.
-2013-2019 not bought (rule: only after a pass).
+Run 2 (fixed bars) result: **PASS at USD 2 RT** (narrow). 13,172 trades, win 84.6 %, PF 1.13, net +16.2 R,
+2020-22 +4.3 R, 2023-26 +11.8 R, max DD 6.5 R, every year and all 9 presets positive.
+USD 1: PF 1.16 +20.6 R. USD 3: PF 1.09 +11.8 R (would fail). Before commission PF 1.20, +25.0 R.
+Reference, same engine on Dukascopy gold CFD 2020-26: PF 1.37, +44 R. MGC is clearly weaker and cost-sensitive.
+Next per SPEC: 2013-2019 check.
