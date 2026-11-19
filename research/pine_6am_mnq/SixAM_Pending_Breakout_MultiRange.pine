@@ -1,0 +1,440 @@
+//@version=6
+strategy("6AM+ Pending Breakout — Multi-Range (up to 3 sessions)",
+overlay=true,
+pyramiding=0,
+process_orders_on_close=false,
+calc_on_order_fills=false,
+calc_on_every_tick=false,
+default_qty_type=strategy.fixed,
+default_qty_value=1,
+margin_long=5,
+margin_short=5,
+max_boxes_count=500,
+max_lines_count=500,
+max_labels_count=500)
+
+// margin_long / margin_short must stay constant literals (Pine limitation).
+// Edit these two numbers to match your actual futures/CFD initial margin %
+// if trades get rejected for insufficient margin.
+
+// ═══════════════════════════════════════════════════════════════
+// GROUPS
+// ═══════════════════════════════════════════════════════════════
+gStrat  = "1. Strategy"
+gRisk   = "2. Contract Sizing (Futures)"
+gTime   = "3. Time Detection (shared by all ranges)"
+gRange1 = "4. Range 1"
+gRange2 = "5. Range 2 (Optional)"
+gRange3 = "6. Range 3 (Optional)"
+gOrder  = "7. Order Lifetime"
+gVis    = "8. Visuals"
+gDebug  = "9. Debug"
+
+// ═══════════════════════════════════════════════════════════════
+// STRATEGY SETTINGS (shared by every enabled range)
+// ═══════════════════════════════════════════════════════════════
+rr             = input.float(1.0, "Risk / Reward", minval=0.1, step=0.1, group=gStrat)
+slMode         = input.string("Opposite Side", "Stop Loss", options=["Opposite Side", "Midpoint"], group=gStrat)
+maxTradesPerDay = input.int(1, "Maximum Trades Per Day (counted across ALL enabled ranges)", minval=1, maxval=10,
+tooltip="1 = only the very first breakout to fill (from any enabled range) is taken that day; everything else is cancelled.\n>1 = multiple ranges/sides can each fill independently, up to this many total trades that day.",
+group=gStrat)
+
+// ═══════════════════════════════════════════════════════════════
+// CONTRACT SIZING — shared by every range
+// ═══════════════════════════════════════════════════════════════
+sizingMode = input.string("Fixed Contracts", "Sizing Mode",
+options=["Fixed Contracts", "Fixed Cash Risk ($)"],
+tooltip="Fixed Contracts: same contract count every trade, regardless of stop distance — implied $ risk varies day to day.\nFixed Cash Risk ($): contract count is recalculated each trade so the $ risk if stopped out stays close to a fixed dollar amount — contract count varies day to day.",
+group=gRisk)
+
+contractsPerTrade = input.int(1, "Contracts Per Trade (used if Sizing Mode = Fixed Contracts)", minval=1, group=gRisk)
+
+fixedCashRisk = input.float(1000.0, "Fixed Cash Risk $ per Trade (used if Sizing Mode = Fixed Cash Risk)",
+minval=1, step=10, group=gRisk)
+
+tickSize  = input.float(0.25, "Tick Size (min price increment)",
+tooltip="MNQ = 0.25, MGC = 0.10, MES = 0.25, MYM = 1.0, DAX futures = 1.0.",
+minval=0.0000001, step=0.01, group=gRisk)
+
+tickValue = input.float(0.50, "Tick Value (dollars per tick, per 1 contract)",
+tooltip="MNQ = $0.50/tick, MGC = $1.00/tick, MES = $1.25/tick, MYM = $0.50/tick.",
+minval=0.0000001, step=0.01, group=gRisk)
+
+minContracts = input.int(1, "Minimum Contracts per Trade (Fixed Cash Risk mode)", minval=1, group=gRisk)
+maxContracts = input.int(50, "Maximum Contracts per Trade (safety cap, Fixed Cash Risk mode)", minval=1, group=gRisk)
+
+f_contractsForRisk(entryPrice, slPrice) =>
+distance        = math.abs(entryPrice - slPrice)
+ticksToStop     = tickSize > 0 ? distance / tickSize : 0.0
+riskPerContract = ticksToStop * tickValue
+rawContracts    = riskPerContract > 0 ? math.floor(fixedCashRisk / riskPerContract) : 0.0
+rawContracts < minContracts ? 0.0 : math.min(rawContracts, maxContracts)
+
+f_qtyForTrade(entryPrice, slPrice) =>
+sizingMode == "Fixed Contracts" ? contractsPerTrade : f_contractsForRisk(entryPrice, slPrice)
+
+// ═══════════════════════════════════════════════════════════════
+// TIME DETECTION — shared reference clock for all three ranges
+// ═══════════════════════════════════════════════════════════════
+detectionMode = input.string("Named Timezone", "Detection Mode",
+options=["Named Timezone", "Fixed UTC Offset"],
+tooltip="Named Timezone: DST-aware, uses a timezone name (e.g. America/New_York).\nFixed UTC Offset: reads bar time against a constant UTC offset with NO daylight-saving adjustment — matches broker/MT5 server-time conventions.",
+group=gTime)
+
+timezoneInput = input.string("America/New_York", "Named Timezone (if selected above)",
+options=["America/New_York", "Europe/London", "UTC", "Exchange"], group=gTime)
+
+utcOffsetHours = input.float(0.0, "Fixed UTC Offset in Hours (if selected above)", step=0.25,
+tooltip="Example: enter -3 for UTC-3, or 2 for UTC+2. Constant offset — never shifts for daylight saving.",
+group=gTime)
+
+useFixedOffset = detectionMode == "Fixed UTC Offset"
+offsetMs = math.round(utcOffsetHours * 60) * 60000
+refTime  = useFixedOffset ? time + offsetMs : time
+refTz    = useFixedOffset ? "UTC" : (timezoneInput == "Exchange" ? syminfo.timezone : timezoneInput)
+
+curYear   = year(refTime, refTz)
+curMonth  = month(refTime, refTz)
+curDay    = dayofmonth(refTime, refTz)
+
+dayID  = curYear * 10000 + curMonth * 100 + curDay
+newDay = na(dayID[1]) or dayID != dayID[1]
+
+f_wallClockToUtc(h, m) =>
+useFixedOffset
+? timestamp("UTC", curYear, curMonth, curDay, h, m) - offsetMs
+: timestamp(refTz, curYear, curMonth, curDay, h, m)
+
+// ═══════════════════════════════════════════════════════════════
+// RANGE 1 SETTINGS (the original 6AM range — can now be toggled too)
+// ═══════════════════════════════════════════════════════════════
+enableRange1  = input.bool(true, "Enable Range 1", group=gRange1)
+range1Hour    = input.int(6, "Range 1 Hour", minval=0, maxval=23, group=gRange1)
+range1Minute  = input.int(0, "Range 1 Minute", minval=0, maxval=59, group=gRange1)
+range1Color   = input.color(color.yellow, "Range 1 Candle Color", group=gRange1)
+
+// ═══════════════════════════════════════════════════════════════
+// RANGE 2 SETTINGS (optional)
+// ═══════════════════════════════════════════════════════════════
+enableRange2  = input.bool(false, "Enable Range 2", group=gRange2)
+range2Hour    = input.int(9, "Range 2 Hour", minval=0, maxval=23, group=gRange2)
+range2Minute  = input.int(0, "Range 2 Minute", minval=0, maxval=59, group=gRange2)
+range2Color   = input.color(color.orange, "Range 2 Candle Color", group=gRange2)
+
+// ═══════════════════════════════════════════════════════════════
+// RANGE 3 SETTINGS (optional)
+// ═══════════════════════════════════════════════════════════════
+enableRange3  = input.bool(false, "Enable Range 3", group=gRange3)
+range3Hour    = input.int(14, "Range 3 Hour", minval=0, maxval=23, group=gRange3)
+range3Minute  = input.int(0, "Range 3 Minute", minval=0, maxval=59, group=gRange3)
+range3Color   = input.color(color.purple, "Range 3 Candle Color", group=gRange3)
+
+// ═══════════════════════════════════════════════════════════════
+// ORDER LIFETIME — shared by all ranges
+// ═══════════════════════════════════════════════════════════════
+useCustomExpiry = input.bool(false, "Use Custom Expiry Time (instead of End of Day only)", group=gOrder)
+expiryHour      = input.int(23, "Expiry Hour", minval=0, maxval=23, group=gOrder)
+expiryMinute    = input.int(55, "Expiry Minute", minval=0, maxval=59, group=gOrder)
+
+expiryTimestamp = f_wallClockToUtc(expiryHour, expiryMinute)
+crossedExpiry   = useCustomExpiry and time >= expiryTimestamp and time[1] < expiryTimestamp
+
+// ═══════════════════════════════════════════════════════════════
+// VISUALS
+// ═══════════════════════════════════════════════════════════════
+showRangeCandles = input.bool(true, "Highlight Range Candles", group=gVis)
+showLevels       = input.bool(true, "Show High / Low / Mid Levels for Each Range", group=gVis)
+showPendingLines = input.bool(true, "Show Active Pending Order Lines", group=gVis)
+
+// ═══════════════════════════════════════════════════════════════
+// DEBUG
+// ═══════════════════════════════════════════════════════════════
+showDebug           = input.bool(false, "Show Debug Table / Labels", group=gDebug)
+showTimeframeNotice = input.bool(true, "Show 1-Minute Chart Notice (informational only)", group=gDebug)
+
+isOneMinuteChart = timeframe.period == "1"
+if showTimeframeNotice and barstate.islast and not isOneMinuteChart
+label.new(bar_index, high,
+"ℹ For exact clock-minute precision, use the 1-minute chart.\nCurrent: " + timeframe.period,
+style=label.style_label_down, color=color.new(color.orange, 20), textcolor=color.white, size=size.small)
+
+// ═══════════════════════════════════════════════════════════════
+// DAILY TRADE COUNT (shared cap across all ranges)
+// ═══════════════════════════════════════════════════════════════
+var int tradesToday = 0
+if newDay
+tradesToday := 0
+
+canTradeToday = tradesToday < maxTradesPerDay
+
+// ═══════════════════════════════════════════════════════════════
+// RANGE CANDLE DETECTION (boundary-crossing, identical mechanism per range)
+// ═══════════════════════════════════════════════════════════════
+range1Timestamp = f_wallClockToUtc(range1Hour, range1Minute)
+range2Timestamp = f_wallClockToUtc(range2Hour, range2Minute)
+range3Timestamp = f_wallClockToUtc(range3Hour, range3Minute)
+
+pastR1 = time >= range1Timestamp
+pastR2 = time >= range2Timestamp
+pastR3 = time >= range3Timestamp
+
+range1CandleBar = pastR1 and not pastR1[1]
+range2CandleBar = pastR2 and not pastR2[1]
+range3CandleBar = pastR3 and not pastR3[1]
+
+// ═══════════════════════════════════════════════════════════════
+// PER-RANGE STATE
+// ═══════════════════════════════════════════════════════════════
+var float r1High = na
+var float r1Low  = na
+var float r1Mid  = na
+var float r1EntryLong  = na
+var float r1SLLong     = na
+var float r1EntryShort = na
+var float r1SLShort    = na
+var bool  r1Active = false
+
+var float r2High = na
+var float r2Low  = na
+var float r2Mid  = na
+var float r2EntryLong  = na
+var float r2SLLong     = na
+var float r2EntryShort = na
+var float r2SLShort    = na
+var bool  r2Active = false
+
+var float r3High = na
+var float r3Low  = na
+var float r3Mid  = na
+var float r3EntryLong  = na
+var float r3SLLong     = na
+var float r3EntryShort = na
+var float r3SLShort    = na
+var bool  r3Active = false
+
+ocaName1 = maxTradesPerDay == 1 ? "R1_OCA" : ""
+ocaName2 = maxTradesPerDay == 1 ? "R2_OCA" : ""
+ocaName3 = maxTradesPerDay == 1 ? "R3_OCA" : ""
+
+f_debugArm(riskDist, qty) =>
+riskDist > 0 and qty > 0 ? qty * (riskDist / tickSize) * tickValue : 0.0
+
+// ── RANGE 1 ──
+if range1CandleBar
+r1High := high
+r1Low  := low
+r1Mid  := (high + low) / 2.0
+
+if enableRange1 and canTradeToday  
+    entryL = r1High  
+    slL    = slMode == "Opposite Side" ? r1Low : r1Mid  
+    riskL  = entryL - slL  
+    tpL    = entryL + riskL * rr  
+    qtyL   = f_qtyForTrade(entryL, slL)  
+
+    entryS = r1Low  
+    slS    = slMode == "Opposite Side" ? r1High : r1Mid  
+    riskS  = slS - entryS  
+    tpS    = entryS - riskS * rr  
+    qtyS   = f_qtyForTrade(entryS, slS)  
+
+    if riskL > 0 and qtyL > 0  
+        strategy.entry("R1 LONG", strategy.long, qty=qtyL, stop=entryL, oca_name=ocaName1, oca_type=strategy.oca.cancel)  
+        strategy.exit("R1 LONG EXIT", from_entry="R1 LONG", stop=slL, limit=tpL)  
+        r1EntryLong := entryL  
+        r1SLLong    := slL  
+
+    if riskS > 0 and qtyS > 0  
+        strategy.entry("R1 SHORT", strategy.short, qty=qtyS, stop=entryS, oca_name=ocaName1, oca_type=strategy.oca.cancel)  
+        strategy.exit("R1 SHORT EXIT", from_entry="R1 SHORT", stop=slS, limit=tpS)  
+        r1EntryShort := entryS  
+        r1SLShort    := slS  
+
+    r1Active := true  
+
+    if showDebug  
+        label.new(bar_index, high,  
+             "RANGE 1 ARMED\nLONG qty=" + str.tostring(qtyL) + " risk$=" + str.tostring(f_debugArm(riskL, qtyL), "#.##") +  
+             "\nSHORT qty=" + str.tostring(qtyS) + " risk$=" + str.tostring(f_debugArm(riskS, qtyS), "#.##"),  
+             style=label.style_label_down, textcolor=color.white, color=color.new(color.blue, 20), size=size.small)
+
+// ── RANGE 2 ──
+if range2CandleBar
+r2High := high
+r2Low  := low
+r2Mid  := (high + low) / 2.0
+
+if enableRange2 and canTradeToday  
+    entryL = r2High  
+    slL    = slMode == "Opposite Side" ? r2Low : r2Mid  
+    riskL  = entryL - slL  
+    tpL    = entryL + riskL * rr  
+    qtyL   = f_qtyForTrade(entryL, slL)  
+
+    entryS = r2Low  
+    slS    = slMode == "Opposite Side" ? r2High : r2Mid  
+    riskS  = slS - entryS  
+    tpS    = entryS - riskS * rr  
+    qtyS   = f_qtyForTrade(entryS, slS)  
+
+    if riskL > 0 and qtyL > 0  
+        strategy.entry("R2 LONG", strategy.long, qty=qtyL, stop=entryL, oca_name=ocaName2, oca_type=strategy.oca.cancel)  
+        strategy.exit("R2 LONG EXIT", from_entry="R2 LONG", stop=slL, limit=tpL)  
+        r2EntryLong := entryL  
+        r2SLLong    := slL  
+
+    if riskS > 0 and qtyS > 0  
+        strategy.entry("R2 SHORT", strategy.short, qty=qtyS, stop=entryS, oca_name=ocaName2, oca_type=strategy.oca.cancel)  
+        strategy.exit("R2 SHORT EXIT", from_entry="R2 SHORT", stop=slS, limit=tpS)  
+        r2EntryShort := entryS  
+        r2SLShort    := slS  
+
+    r2Active := true  
+
+    if showDebug  
+        label.new(bar_index, high,  
+             "RANGE 2 ARMED\nLONG qty=" + str.tostring(qtyL) + " risk$=" + str.tostring(f_debugArm(riskL, qtyL), "#.##") +  
+             "\nSHORT qty=" + str.tostring(qtyS) + " risk$=" + str.tostring(f_debugArm(riskS, qtyS), "#.##"),  
+             style=label.style_label_down, textcolor=color.white, color=color.new(color.orange, 20), size=size.small)
+
+// ── RANGE 3 ──
+if range3CandleBar
+r3High := high
+r3Low  := low
+r3Mid  := (high + low) / 2.0
+
+if enableRange3 and canTradeToday  
+    entryL = r3High  
+    slL    = slMode == "Opposite Side" ? r3Low : r3Mid  
+    riskL  = entryL - slL  
+    tpL    = entryL + riskL * rr  
+    qtyL   = f_qtyForTrade(entryL, slL)  
+
+    entryS = r3Low  
+    slS    = slMode == "Opposite Side" ? r3High : r3Mid  
+    riskS  = slS - entryS  
+    tpS    = entryS - riskS * rr  
+    qtyS   = f_qtyForTrade(entryS, slS)  
+
+    if riskL > 0 and qtyL > 0  
+        strategy.entry("R3 LONG", strategy.long, qty=qtyL, stop=entryL, oca_name=ocaName3, oca_type=strategy.oca.cancel)  
+        strategy.exit("R3 LONG EXIT", from_entry="R3 LONG", stop=slL, limit=tpL)  
+        r3EntryLong := entryL  
+        r3SLLong    := slL  
+
+    if riskS > 0 and qtyS > 0  
+        strategy.entry("R3 SHORT", strategy.short, qty=qtyS, stop=entryS, oca_name=ocaName3, oca_type=strategy.oca.cancel)  
+        strategy.exit("R3 SHORT EXIT", from_entry="R3 SHORT", stop=slS, limit=tpS)  
+        r3EntryShort := entryS  
+        r3SLShort    := slS  
+
+    r3Active := true  
+
+    if showDebug  
+        label.new(bar_index, high,  
+             "RANGE 3 ARMED\nLONG qty=" + str.tostring(qtyL) + " risk$=" + str.tostring(f_debugArm(riskL, qtyL), "#.##") +  
+             "\nSHORT qty=" + str.tostring(qtyS) + " risk$=" + str.tostring(f_debugArm(riskS, qtyS), "#.##"),  
+             style=label.style_label_down, textcolor=color.white, color=color.new(color.purple, 20), size=size.small)
+
+// ═══════════════════════════════════════════════════════════════
+// DETECT FILLS — shared trade-count + cross-range cleanup
+// ═══════════════════════════════════════════════════════════════
+longStarted  = strategy.position_size > 0 and strategy.position_size[1] <= 0
+shortStarted = strategy.position_size < 0 and strategy.position_size[1] >= 0
+
+if longStarted or shortStarted
+tradesToday += 1
+if tradesToday >= maxTradesPerDay
+// Cap reached: cancel every remaining pending order across all ranges.
+// Note: if two ranges' orders trigger within the SAME bar (a fast sweep
+// candle), this cleanup runs on the next bar — a rare edge case shared
+// with any bar-close-only backtest engine.
+strategy.cancel("R1 LONG")
+strategy.cancel("R1 SHORT")
+strategy.cancel("R2 LONG")
+strategy.cancel("R2 SHORT")
+strategy.cancel("R3 LONG")
+strategy.cancel("R3 SHORT")
+r1Active := false
+r2Active := false
+r3Active := false
+
+// ═══════════════════════════════════════════════════════════════
+// CANCEL STALE PENDING ORDERS — end of day, plus optional custom expiry
+// ═══════════════════════════════════════════════════════════════
+if newDay or crossedExpiry
+strategy.cancel("R1 LONG")
+strategy.cancel("R1 SHORT")
+strategy.cancel("R2 LONG")
+strategy.cancel("R2 SHORT")
+strategy.cancel("R3 LONG")
+strategy.cancel("R3 SHORT")
+r1Active := false
+r2Active := false
+r3Active := false
+
+if newDay
+r1EntryLong := na
+r1SLLong    := na
+r1EntryShort := na
+r1SLShort    := na
+r2EntryLong := na
+r2SLLong    := na
+r2EntryShort := na
+r2SLShort    := na
+r3EntryLong := na
+r3SLLong    := na
+r3EntryShort := na
+r3SLShort    := na
+
+// ═══════════════════════════════════════════════════════════════
+// VISUALS
+// ═══════════════════════════════════════════════════════════════
+rangeBarColor = showRangeCandles ? (range1CandleBar ? range1Color : range2CandleBar ? range2Color : range3CandleBar ? range3Color : na) : na
+barcolor(rangeBarColor)
+
+plot(showLevels and enableRange1 ? r1High : na, title="Range 1 High", color=color.new(color.green, 15), style=plot.style_linebr)
+plot(showLevels and enableRange1 ? r1Low  : na, title="Range 1 Low",  color=color.new(color.red, 15),   style=plot.style_linebr)
+plot(showLevels and enableRange1 ? r1Mid  : na, title="Range 1 Mid",  color=color.new(color.gray, 30),  style=plot.style_linebr)
+
+plot(showLevels and enableRange2 ? r2High : na, title="Range 2 High", color=color.new(color.lime, 15), style=plot.style_linebr)
+plot(showLevels and enableRange2 ? r2Low  : na, title="Range 2 Low",  color=color.new(color.maroon, 15), style=plot.style_linebr)
+plot(showLevels and enableRange2 ? r2Mid  : na, title="Range 2 Mid",  color=color.new(color.gray, 50), style=plot.style_linebr)
+
+plot(showLevels and enableRange3 ? r3High : na, title="Range 3 High", color=color.new(color.teal, 15), style=plot.style_linebr)
+plot(showLevels and enableRange3 ? r3Low  : na, title="Range 3 Low",  color=color.new(color.fuchsia, 15), style=plot.style_linebr)
+plot(showLevels and enableRange3 ? r3Mid  : na, title="Range 3 Mid",  color=color.new(color.gray, 60), style=plot.style_linebr)
+
+plot(showPendingLines and r1Active ? r1EntryLong  : na, title="R1 Buy Stop",  color=color.new(color.lime, 0), style=plot.style_circles, linewidth=2)
+plot(showPendingLines and r1Active ? r1EntryShort : na, title="R1 Sell Stop", color=color.new(color.red, 0),  style=plot.style_circles, linewidth=2)
+plot(showPendingLines and r2Active ? r2EntryLong  : na, title="R2 Buy Stop",  color=color.new(color.lime, 30), style=plot.style_circles, linewidth=2)
+plot(showPendingLines and r2Active ? r2EntryShort : na, title="R2 Sell Stop", color=color.new(color.red, 30),  style=plot.style_circles, linewidth=2)
+plot(showPendingLines and r3Active ? r3EntryLong  : na, title="R3 Buy Stop",  color=color.new(color.lime, 60), style=plot.style_circles, linewidth=2)
+plot(showPendingLines and r3Active ? r3EntryShort : na, title="R3 Sell Stop", color=color.new(color.red, 60),  style=plot.style_circles, linewidth=2)
+
+// ═══════════════════════════════════════════════════════════════
+// DEBUG TABLE
+// ═══════════════════════════════════════════════════════════════
+var table dbg = table.new(position.top_right, 2, 10, border_width=1)
+
+if showDebug and barstate.islast
+table.cell(dbg, 0, 0, "MULTI-RANGE BREAKOUT — DEBUG", text_color=color.white, bgcolor=color.new(color.black, 0))
+table.cell(dbg, 1, 0, "", bgcolor=color.new(color.black, 0))
+table.cell(dbg, 0, 1, "Sizing Mode")
+table.cell(dbg, 1, 1, sizingMode)
+table.cell(dbg, 0, 2, "Max Trades / Day")
+table.cell(dbg, 1, 2, str.tostring(maxTradesPerDay) + "  (today: " + str.tostring(tradesToday) + ")")
+table.cell(dbg, 0, 3, "Range 1 (" + str.tostring(range1Hour, "00") + ":" + str.tostring(range1Minute, "00") + ")")
+table.cell(dbg, 1, 3, enableRange1 ? "ON  H/L=" + str.tostring(r1High) + "/" + str.tostring(r1Low) : "OFF")
+table.cell(dbg, 0, 4, "Range 2 (" + str.tostring(range2Hour, "00") + ":" + str.tostring(range2Minute, "00") + ")")
+table.cell(dbg, 1, 4, enableRange2 ? "ON  H/L=" + str.tostring(r2High) + "/" + str.tostring(r2Low) : "OFF")
+table.cell(dbg, 0, 5, "Range 3 (" + str.tostring(range3Hour, "00") + ":" + str.tostring(range3Minute, "00") + ")")
+table.cell(dbg, 1, 5, enableRange3 ? "ON  H/L=" + str.tostring(r3High) + "/" + str.tostring(r3Low) : "OFF")
+table.cell(dbg, 0, 6, "R1/R2/R3 Active")
+table.cell(dbg, 1, 6, str.tostring(r1Active) + " / " + str.tostring(r2Active) + " / " + str.tostring(r3Active))
+table.cell(dbg, 0, 7, "Position Size")
+table.cell(dbg, 1, 7, str.tostring(strategy.position_size))
+table.cell(dbg, 0, 8, "Equity")
+table.cell(dbg, 1, 8, str.tostring(strategy.equity, "#.##"))
+table.cell(dbg, 0, 9, "")
+table.cell(dbg, 1, 9, "")
