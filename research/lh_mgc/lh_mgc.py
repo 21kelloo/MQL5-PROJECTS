@@ -6,7 +6,7 @@ from numba import njit
 _G = pd.read_pickle('/home/claude/fxresearch/duka/XAUUSD_M1L_bidask.pkl').close.loc['2020':'2026-10'].median()
 _C = pd.read_pickle('/home/claude/fxresearch/mgc/MGC_M1_bidask.pkl').close.loc['2020':'2026-10'].median()
 TICK, DUP, FRACMIN_PCT, BUFFER_MIN = 0.10, 0.05 / _G * _C, 0.02, 30      # MGC tick; duplicate distance: same % of price as $0.05 on gold
-COMM, SWAP = float(os.environ.get('COMM', '0.20')), 0.0                 # SPEC: USD 2.00/contract RT = 0.20 per oz; no swap
+COMM, SWAP = 0.0, 0.0                                                    # SPEC amendment 2: commission applied after the run with real prices; no swap
 print('DUP on MGC', round(DUP, 3), 'COMM', COMM, flush=True)
 TFSEC = {'PERIOD_M1': 60, 'PERIOD_M5': 300, 'PERIOD_M15': 900, 'PERIOD_H1': 3600, 'PERIOD_H4': 14400, 'PERIOD_D1': 86400}
 FIELDS = ['TF', 'Rescan', 'ExitTF', 'Right', 'Left', 'Search', 'MaxPend', 'ExpiryH', 'MaxPos', 'BuyOff', 'SellOff', 'SL', 'TP',

@@ -3,15 +3,25 @@ Usage: python3 build_mgc.py DATA_DIR   -> DATA_DIR/MGC_M1_bidask.pkl (UTC, same 
 import sys, numpy as np, pandas as pd, databento as db
 D = sys.argv[1]; TICK = 0.10
 o = db.DBNStore.from_file(f'{D}/MGC_ohlcv-1m_2020_2026.dbn.zst').to_df()
-q = db.DBNStore.from_file(f'{D}/MGC_bbo-1m_2020_2026.dbn.zst').to_df()
+import glob
+q = pd.concat([db.DBNStore.from_file(f).to_df() for f in sorted(glob.glob(f'{D}/MGC_bbo-1m_2020_2026.dbn.zst') + glob.glob(f'{D}/bbo_part_*.dbn.zst'))])
+q = q[~q.index.duplicated()].sort_index(); print('bbo rows', len(q), q.index[0], q.index[-1])
 o.index = o.index.tz_convert('UTC').tz_localize(None); o = o[~o.index.duplicated()].sort_index()
 print('trade bars', len(o), o.index[0], o.index[-1])
 
 # ---- rolls: ratio back-adjustment
 iid = o.instrument_id.values; roll = np.nonzero(iid[1:] != iid[:-1])[0] + 1
 fac = np.ones(len(o)); R = []
+V = pd.read_pickle(f'{D}/MGC_v1_rollwindows.pkl'); V.index = V.index.tz_convert('UTC').tz_localize(None)
+nfb = 0
 for i in roll[::-1]:
-    r = o.open.iat[i] / o.close.iat[i - 1]; fac[:i] *= r; R.append((o.index[i], round(r, 5)))
+    # ratio = new contract / old contract at the same minute (last minute both traded before the roll)
+    old = o.iloc[:i]; old = old[(old.instrument_id == iid[i - 1]) & (old.index >= o.index[i] - pd.Timedelta(days=4))]
+    nw = V[(V.instrument_id == iid[i])]; both = old.close.to_frame('o').join(nw.close.rename('n'), how='inner')
+    if len(both): r = both.n.iat[-1] / both.o.iat[-1]
+    else: r = o.open.iat[i] / o.close.iat[i - 1]; nfb += 1
+    fac[:i] *= r; R.append((o.index[i], round(r, 5)))
+print('rolls using fallback (no same-minute price)', nfb)
 print('rolls', len(roll), 'ratio range', round(min(x[1] for x in R), 4), '..', round(max(x[1] for x in R), 4))
 for c in ('open', 'high', 'low', 'close'): o[c] = o[c] * fac
 
@@ -33,5 +43,5 @@ for c in ('open', 'high', 'low', 'close'): out[c] = o[c] - h; out[c + '_ask'] = 
 out['volume'] = o.volume.values; out['volume_ask'] = o.volume.values
 out = out[['open', 'high', 'low', 'close', 'volume', 'open_ask', 'high_ask', 'low_ask', 'close_ask', 'volume_ask']]
 print('6-monthly median close (back-adjusted):\n', out.close.resample('6MS').median().round(1).to_string())
-pd.Series(dict(R)).to_csv(f'{D}/rolls.csv')
+pd.Series(dict(R)).sort_index().to_csv(f'{D}/rolls.csv'); pd.Series(fac, index=o.index, name='fac').to_pickle(f'{D}/MGC_fac.pkl')
 out.to_pickle(f'{D}/MGC_M1_bidask.pkl'); print('saved', len(out))

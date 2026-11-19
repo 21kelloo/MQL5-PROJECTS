@@ -12,6 +12,18 @@ Question: does LH, unchanged, make money on CME Micro Gold futures (MGC) 2020-20
 - Clock: UTC -> server time (New York + 7 h), same converter as all other LH runs, so the midnight buffer and D1/H4
   fractal bars are the same as on Vantage gold.
 
+### Amendments before any LH result (data checks only)
+1. Roll ratio: the first-open / last-close ratio spanned weekends and overnight gaps at many rolls (up to 1.9 %),
+   which would erase real price gaps. Changed to: new contract close / old contract close at the last minute both
+   traded before the roll (second contract `MGC.v.1` bars bought for the 4 days before each roll, USD 0.42).
+   Fallback to the old ratio only where no common minute exists (count reported).
+2. Commission: back-adjusted prices are higher than the real ones (up to about 23 % in 2020), so a fixed 0.20 in
+   adjusted prices would understate the cost. The cost per trade is recomputed after the run with the real
+   (unadjusted) price: the engine runs with COMM = 0, then R_net = R_engine - COMM * fac(entry) / R1, where
+   R1 = preset SL % x requested entry price (adjusted) and fac = adjustment factor at entry. COMM = 0.20 (USD 2.00 RT)
+   for the pass; 0.10 and 0.30 reported as sensitivity.
+3. The first bbo-1m download broke at 2021-10-12 (connection reset); the rest was fetched in chunks (USD 2.38).
+
 ## Strategy
 - `goldx9.py` engine and the nine V4.0 default presets, run MINE+CAP (cap 2.5), exactly as the gold runs.
 - Only instrument constants change: tick 0.10 (CME MGC) and price rounding to 0.10. Duplicate distance stays the
