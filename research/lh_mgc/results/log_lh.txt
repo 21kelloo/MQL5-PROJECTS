@@ -1,0 +1,28 @@
+DUP on MGC 0.061 COMM 0.0
+                    S1          S2  ...          S8          S9
+TF           PERIOD_D1   PERIOD_D1  ...   PERIOD_H1   PERIOD_H1
+Rescan      PERIOD_M15  PERIOD_M15  ...  PERIOD_M15  PERIOD_M15
+ExitTF       PERIOD_M1   PERIOD_M1  ...   PERIOD_M1   PERIOD_M1
+Right              3.0         3.0  ...        20.0         5.0
+Left              25.0        15.0  ...        25.0         5.0
+Search           200.0       200.0  ...       200.0       200.0
+MaxPend            5.0         5.0  ...         1.0         1.0
+ExpiryH           35.0        35.0  ...        15.0        15.0
+MaxPos            10.0        10.0  ...        10.0        10.0
+BuyOff           -0.14      -0.085  ...       -0.06       -0.08
+SellOff          -0.14      -0.085  ...       -0.06       -0.08
+SL                 3.0         0.5  ...        0.68         2.0
+TP                0.75         2.0  ...        0.43         0.7
+TrailDist          0.2         0.2  ...         0.2         0.2
+TrailStart         0.2         0.2  ...         0.2         0.2
+TrailMax           1.0         1.0  ...         1.0         1.0
+SalvTrig           0.8         0.8  ...         0.7         1.0
+SalvExit          0.15        0.15  ...        0.15        0.15
+BETrig            0.45        0.25  ...         0.1         0.1
+BELock           0.025       0.025  ...       0.025       0.025
+XWeight            0.6        0.33  ...       0.055       0.055
+MyWeight           1.0         1.0  ...         1.0         0.5
+
+[22 rows x 9 columns]
+bars 2347976 2020-01-02 01:00:00 2026-10-30 23:59:00
+MINE+CAP trades 13172 fills dropped (no slot) 0
