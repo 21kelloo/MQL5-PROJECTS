@@ -29,3 +29,16 @@ they are one USTEC breakout at x1.0 with half closed at 18:00 and half at 22:00.
 | RB off | 1,283,746 | 42,663 | 30.1 | 42.7 | -8,071 | -23,274 |
 | both off | 1,175,219 | 42,215 | 27.8 | 42.2 | -7,571 | -23,803 |
 Run 1 as run: net/DD 27.1.
+
+## Run 3 (user, 2026-11-20): as run 2 but RB = DE40 (close 18:00), RN = USTEC (close 22:00), both x0.5
+Report: net USD 1,337,230, PF 1.30, max equity DD 51,596 (balance 45,167), 5 symbols, 25,606 trades.
+RangeDE40 on DE40: 1,698 trades, +50,590, PF 1.18, own DD 9,077; by year 2020 -5,197, 2021 +8,113, 2022 +16,921,
+2023 +2,057, 2024 +13,117, 2025 +12,255, 2026 +3,324. Monthly correlation with the rest 0.02.
+
+| setup | net | max DD | net / DD | worst day | worst month | losing months |
+|---|---|---|---|---|---|---|
+| run 2 (USTEC breakout twice) | 1,344,107 | 41,377 | 32.5 | -7,959 | -21,194 | 15 / 83 |
+| run 3 as run | 1,337,230 | 45,167 | 29.6 | -7,857 | -25,775 | 12 / 83 |
+| run 3, RB x1.0 | 1,387,820 | 48,672 | 28.5 | -7,996 | -28,337 | 12 |
+| run 3, RB off | 1,286,640 | 42,579 | 30.2 | -8,066 | -23,212 | 15 |
+| run 3, RN off | 1,228,659 | 44,540 | 27.6 | -7,357 | -26,304 | 14 |
