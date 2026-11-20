@@ -16,3 +16,16 @@ USD 916,246). Report: PF 1.29, max equity DD USD 35,474.
 USTEC range breakout by year (one copy, USD): 2020 +4,370, 2021 +29,247, 2022 +17,267, 2023 -1,654, 2024 +28,743,
 2025 +2,046, 2026 +28,508. Monthly correlation with the rest of the portfolio -0.01; LH vs the rest 0.05.
 Per strategy: by_strategy.csv. Raw report and trade list not uploaded (size rule).
+
+## Run 2 (user, 2026-11-20): base USD 1,000, LH x2.5 cap 2.5, NM/AC/RB/RN x0.5, RB = USTEC close 18:00, RN = USTEC close 22:00
+Report: net USD 1,344,107, PF 1.29, max equity DD USD 47,338 (balance 41,377). 25,677 trades matched to strategies.
+RB and RN take the same 1,769 entries (same range, same times); only the close differs (18:00 vs 22:00), so together
+they are one USTEC breakout at x1.0 with half closed at 18:00 and half at 22:00. RB +60,361 (2020 -17,053), RN +108,526.
+
+| setup (same trades, closed P&L) | net | max DD | net / DD | DD in base risks | worst day | worst month |
+|---|---|---|---|---|---|---|
+| as run | 1,344,107 | 41,377 | 32.5 | 41.4 | -7,959 | -21,194 |
+| RN off | 1,235,580 | 40,095 | 30.8 | 40.1 | -7,459 | -21,724 |
+| RB off | 1,283,746 | 42,663 | 30.1 | 42.7 | -8,071 | -23,274 |
+| both off | 1,175,219 | 42,215 | 27.8 | 42.2 | -7,571 | -23,803 |
+Run 1 as run: net/DD 27.1.
