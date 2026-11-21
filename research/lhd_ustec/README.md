@@ -28,3 +28,21 @@ By year: run_log.txt.
 - XAUUSD: strong 2008-2018 (127 of 256 versions PF >= 1.10 in-sample), mostly gone since 2019. Chosen version by year:
   2008 +51.1 ... 2018 +11.0, 2019 -2.5, 2020 -20.9, 2021 -4.3, 2022 +1.6, 2023 +9.4, 2024 -12.1, 2025 +21.6, 2026 -1.2.
 Full grids: opt/grid_US100.csv, opt/grid_XAUUSD.csv; logs opt_*.txt.
+
+## Variants (SPEC_variants.md), chosen on in-sample only, tested once on 2020..end
+| variant | USTEC chosen -> OOS | gold chosen -> OOS |
+|---|---|---|
+| A early entry (inside the range) | f 0.10, ATR x0.75, trailing, refresh -> PF 1.05, +32 R: FAIL | f 0.05, 0.5 %, trailing -> PF 1.00, +1 R: FAIL |
+| **B EMA200 (D1) direction filter** | **0.5 % stop, TP 3R, as coded -> PF 1.24, +85 R, DD 22: PASS** | **0.5 x ATR stop, TP 3R + trailing, as coded -> PF 1.41, +85 R, DD 34: PASS** |
+| C close beyond + momentum scalp | H1, body >= 1 ATR, candle stop, 1.5R -> IS PF 0.96, OOS 1.01: FAIL | H1, 1 ATR, ATR stop, 1.5R -> 0.94 / 0.90: FAIL |
+
+B is robust in-grid: of the 20 best in-sample B versions, 20/20 profitable out-of-sample on both symbols (PF >= 1.10:
+14/20 USTEC, 16/20 gold). Whole-period by year (R):
+- USTEC B: 2014 +16.9, 2015 +7.1, 2016 +7.5, 2017 +30.9, 2018 +22.5, 2019 -2.7, 2020 +37.1, 2021 +30.1, 2022 0.0,
+  2023 +3.0, 2024 +8.0, 2025 +7.7, 2026 -1.4. 836 trades, PF 1.28. Long-only days +157 R, short-only days +9 R.
+  Same settings without the filter: PF 1.19, +136 R.
+- Gold B: 2008..2019 all positive except 2012 (-2.3); 2020 +16.8, 2021 -18.5, 2022 -8.7, 2023 +13.3, 2024 +18.8,
+  2025 +46.0, 2026 +17.4. 1,143 trades, PF 1.43. Long-only days +196 R, short-only days +34 R.
+  Same settings without the filter: PF 1.19, +133 R.
+Caveat: both markets trended up for most of the test; the filter mostly keeps longs in an uptrend.
+Variant C loses in every version on both symbols (24/24 negative in-sample).
