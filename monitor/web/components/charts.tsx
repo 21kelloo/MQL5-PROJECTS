@@ -34,11 +34,11 @@ export function EquityChart({ data, height = 260, fmt }: { data: Pt[]; height?: 
       <svg className="chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height }}>
         <defs>
           <linearGradient id="eqfill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity=".30" />
-            <stop offset="100%" stopColor="#9b9ba3" stopOpacity="0" />
+            <stop offset="0%" stopColor="#1f6b52" stopOpacity=".34" />
+            <stop offset="100%" stopColor="#1f6b52" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="eqline" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="#ffffff" /><stop offset="100%" stopColor="#a8a8b0" />
+            <stop offset="0%" stopColor="#2f9b76" /><stop offset="100%" stopColor="#1f6b52" />
           </linearGradient>
         </defs>
         {geo.ticks.map((t, i) => <line key={i} x1={0} x2={W} y1={t.y} y2={t.y} stroke="rgba(255,255,255,.06)" strokeDasharray="4 6" />)}
@@ -69,7 +69,7 @@ export function DailyBars({ data, height = 140, fmt }: { data: { day: string; us
         {data.map((d, i) => {
           const h = (Math.abs(d.usd) / max) * (mid - 6);
           return <rect key={i} x={i * bw + bw * 0.18} width={bw * 0.64} y={d.usd >= 0 ? mid - h : mid} height={Math.max(h, d.usd ? 1.5 : 0)} rx={3}
-                       fill={d.usd >= 0 ? '#3ad29b' : '#ff6275'} opacity={hover === null || hover === i ? 0.9 : 0.45} onMouseEnter={() => setHover(i)} />;
+                       fill={d.usd >= 0 ? '#45dfa5' : '#ff6275'} opacity={hover === null || hover === i ? 0.9 : 0.45} onMouseEnter={() => setHover(i)} />;
         })}
       </svg>
       {hover !== null ? <div className="tip" style={{ left: `min(${(hover / data.length) * 100}%, calc(100% - 140px))`, top: 0 }}>{data[hover].day} · <b className={data[hover].usd >= 0 ? 'pos' : 'neg'}>{fmt(data[hover].usd)}</b></div> : null}
@@ -85,7 +85,7 @@ export function Spark({ values, width = 120, height = 32 }: { values: number[]; 
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
       <line x1={0} x2={width} y1={height - ((0 - lo) / rng) * (height - 4) - 2} y2={height - ((0 - lo) / rng) * (height - 4) - 2} stroke="rgba(255,255,255,.12)" />
-      <polyline points={pts} fill="none" stroke={last >= 0 ? '#3ad29b' : '#ff6275'} strokeWidth={1.8} />
+      <polyline points={pts} fill="none" stroke={last >= 0 ? '#45dfa5' : '#ff6275'} strokeWidth={1.8} />
     </svg>
   );
 }
@@ -93,13 +93,13 @@ export function Spark({ values, width = 120, height = 32 }: { values: number[]; 
 // ring gauge 0..100
 export function Ring({ value, size = 64, label }: { value: number; size?: number; label?: string }) {
   const r = size / 2 - 6, C = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value));
-  const col = v >= 90 ? '#ff6275' : v >= 70 ? '#f0b84e' : '#3ad29b';
+  const col = v >= 90 ? '#ff6275' : v >= 70 ? '#f0b84e' : '#45dfa5';
   return (
     <svg width={size} height={size}>
       <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,.1)" strokeWidth={6} fill="none" />
       <circle cx={size / 2} cy={size / 2} r={r} stroke={col} strokeWidth={6} fill="none" strokeDasharray={`${(v / 100) * C} ${C}`}
               strokeLinecap="round" transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fill="#f4f4f6" fontSize={13} fontWeight={650}>{label ?? `${Math.round(v)}%`}</text>
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fill="#eceff0" fontSize={13} fontWeight={650}>{label ?? `${Math.round(v)}%`}</text>
     </svg>
   );
 }
