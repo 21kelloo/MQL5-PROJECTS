@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { Brand } from './brand';
 
 export function usePoll<T>(url: string, ms = 5000) {
   const [data, setData] = useState<T | null>(null);
@@ -79,7 +80,7 @@ export function TopBar({ active, at, err }: { active: 'overview' | 'strategies' 
   const fresh = at && Date.now() - at < 20000 && !err;
   return (
     <div className="topbar">
-      <div className="brand"><span className="logo" /> Portfolio Monitor</div>
+      <Brand />
       <nav className="nav">
         <Link href="/" className={active === 'overview' ? 'on' : ''}>Overview</Link>
         <Link href="/strategies" className={active === 'strategies' ? 'on' : ''}>Strategies</Link>
