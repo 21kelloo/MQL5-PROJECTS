@@ -1,0 +1,43 @@
+XAUUSD versions 260 IS start 2008-01-01 end 2026-10-30
+top 20 in-sample:
+     stop  smode   sk     exit  rr     mode  n_is  PF_is  R_is  DD_is  n_oos  PF_oos  R_oos  DD_oos  score_is
+  pct0.5      1 0.50 tp+trail 2.0 as_coded  1023  1.379 167.3   10.9    589   0.981   -5.9    30.7 15.348624
+  pct0.5      1 0.50 tp+trail 3.0 as_coded  1037  1.435 192.6   13.3    595   1.029    9.0    25.5 14.481203
+  pct0.5      1 0.50 tp+trail 2.5 as_coded  1030  1.400 177.5   13.0    595   1.014    4.2    28.0 13.653846
+  pct0.5      1 0.50    trail 0.0 as_coded  1050  1.426 193.0   14.5    595   1.051   15.7    23.5 13.310345
+  pct0.5      1 0.50 tp+trail 1.5 as_coded  1018  1.309 136.3   11.2    582   0.976   -7.3    33.5 12.169643
+ATRx0.75      0 0.75       tp 1.5 as_coded   679  1.319 115.2    9.6    370   1.139   29.3    36.8 12.000000
+  pct0.5      1 0.50       tp 1.0 as_coded   993  1.350 148.6   12.4    579   0.941  -17.9    34.0 11.983871
+  pct0.5      1 0.50 tp+trail 1.0 as_coded   993  1.350 148.6   12.4    579   0.941  -17.9    34.0 11.983871
+  pct0.5      1 0.50       tp 2.0 as_coded   936  1.331 186.8   15.8    550   1.078   28.1    23.0 11.822785
+ATRx0.75      0 0.75 tp+trail 1.5 as_coded   777  1.316 108.7    9.5    415   1.136   27.7    31.9 11.442105
+  pct0.5      1 0.50       tp 3.0 as_coded   886  1.355 217.8   19.4    517   1.090   34.6    38.2 11.226804
+  pct0.5      1 0.50       tp 1.5 as_coded   964  1.279 145.7   14.0    565   0.998   -0.8    29.7 10.407143
+ATRx0.75      0 0.75 tp+trail 2.0 as_coded   763  1.309 105.7   12.4    411   1.106   21.4    38.1  8.524194
+ ATRx0.5      0 0.50    trail 0.0 as_coded   995  1.283 130.7   15.8    549   1.089   25.2    25.9  8.272152
+ATRx0.75      0 0.75 tp+trail 3.0 as_coded   747  1.337 112.7   14.0    414   1.159   33.0    33.3  8.050000
+  pct0.5      1 0.50       tp 2.5 as_coded   902  1.323 191.4   23.9    537   1.041   15.6    30.2  8.008368
+ATRx0.75      0 0.75       tp 0.5 as_coded   904  1.255  65.6    8.2    484   1.036    5.7    26.5  8.000000
+ATRx0.75      0 0.75 tp+trail 0.5 as_coded   904  1.255  65.6    8.2    484   1.036    5.7    26.5  8.000000
+ ATRx0.5      0 0.50 tp+trail 3.0 as_coded   988  1.277 127.2   16.0    546   1.073   20.6    30.1  7.950000
+ ATRx0.5      0 0.50       tp 2.0 as_coded   849  1.246 129.0   16.3    469   1.019    6.0    48.8  7.914110
+of the top 20 in-sample, profitable out-of-sample: 15 / 20; OOS PF >= 1.10: 4
+versions with IS PF >= 1.10: 127 of 256  of those OOS PF >= 1.10: 50
+
+CHOSEN (in-sample only):
+ stop           pct0.5
+smode               1
+sk                0.5
+exit         tp+trail
+rr                2.0
+mode         as_coded
+n_is             1023
+PF_is           1.379
+R_is            167.3
+DD_is            10.9
+n_oos             589
+PF_oos          0.981
+R_oos            -5.9
+DD_oos           30.7
+score_is    15.348624
+FAIL

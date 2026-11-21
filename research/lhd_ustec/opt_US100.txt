@@ -1,0 +1,43 @@
+US100 versions 260 IS start 2013-05-22 end 2026-11-13
+top 20 in-sample:
+     stop  smode   sk     exit  rr     mode  n_is  PF_is  R_is  DD_is  n_oos  PF_oos  R_oos  DD_oos  score_is
+ATRx0.75      0 0.75    trail 0.0  refresh  1325  1.183 126.9   45.8   1534   1.054   39.7    50.9  2.770742
+  pct1.0      1 1.00 tp+trail 3.0 as_coded   398  1.241  46.3   16.8    577   1.188   52.1    19.9  2.755952
+ ATRx0.5      0 0.50    trail 0.0 as_coded   538  1.198  52.3   22.4    616   1.245   70.9    19.6  2.334821
+ATRx0.75      0 0.75 tp+trail 3.0  refresh  1325  1.136  93.9   45.8   1534   1.083   61.7    47.3  2.050218
+  pct1.0      1 1.00    trail 0.0 as_coded   393  1.224  42.6   21.0    587   1.185   52.2    18.9  2.028571
+ ATRx0.5      0 0.50 tp+trail 2.0 as_coded   527  1.157  40.0   25.8    594   1.243   66.7    18.2  1.550388
+  pct1.0      1 1.00 tp+trail 2.5 as_coded   404  1.150  29.9   19.3    575   1.180   49.4    20.2  1.549223
+  pct1.0      1 1.00 tp+trail 2.0 as_coded   404  1.136  27.0   19.4    569   1.163   44.7    19.9  1.391753
+ ATRx0.5      0 0.50 tp+trail 1.5 as_coded   529  1.127  32.6   24.4    585   1.250   67.3    19.3  1.336066
+  pct1.0      1 1.00 tp+trail 3.0  refresh  1325  1.084  59.2   45.5   1535   1.087   66.9    42.1  1.301099
+ATRx0.75      0 0.75 tp+trail 2.5  refresh  1325  1.096  66.7   52.7   1534   1.093   69.2    43.5  1.265655
+ ATRx0.5      0 0.50       tp 1.5 as_coded   493  1.128  36.6   29.0    545   1.175   53.7    24.9  1.262069
+ ATRx0.5      0 0.50       tp 2.5 as_coded   439  1.099  31.1   24.9    469   1.081   26.8    22.4  1.248996
+ ATRx1.0      0 1.00 tp+trail 3.0 as_coded   302  1.125  19.1   16.5    310   1.333   45.8    12.4  1.157576
+ ATRx0.5      0 0.50 tp+trail 3.0 as_coded   536  1.125  32.6   28.2    601   1.262   73.6    18.2  1.156028
+ ATRx1.0      0 1.00 tp+trail 2.5 as_coded   305  1.160  23.9   21.6    323   1.212   31.5    11.2  1.106481
+ATRx0.75      0 0.75 tp+trail 2.0 as_coded   424  1.098  20.8   19.1    467   1.199   41.9    19.5  1.089005
+ ATRx1.0      0 1.00 tp+trail 1.5 as_coded   317  1.124  20.1   19.3    358   1.055    9.8    16.3  1.041451
+ATRx0.75      0 0.75 tp+trail 3.0 as_coded   427  1.082  17.9   18.7    466   1.250   52.1    17.1  0.957219
+  pct1.0      1 1.00    trail 0.0  refresh  1325  1.063  44.5   47.1   1535   1.078   59.6    46.0  0.944798
+of the top 20 in-sample, profitable out-of-sample: 20 / 20; OOS PF >= 1.10: 13
+versions with IS PF >= 1.10: 14 of 240  of those OOS PF >= 1.10: 11
+
+CHOSEN (in-sample only):
+ stop        ATRx0.75
+smode              0
+sk              0.75
+exit           trail
+rr               0.0
+mode         refresh
+n_is            1325
+PF_is          1.183
+R_is           126.9
+DD_is           45.8
+n_oos           1534
+PF_oos         1.054
+R_oos           39.7
+DD_oos          50.9
+score_is    2.770742
+FAIL
