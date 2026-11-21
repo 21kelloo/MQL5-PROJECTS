@@ -1,0 +1,43 @@
+'use client';
+import { usePoll, usd, cls, dt, pf, Glass, TopBar } from '@/components/ui';
+import { Spark } from '@/components/charts';
+
+export default function Strategies() {
+  const { data: d, err, at } = usePoll<any>('/api/data/overview', 10000);
+  return (
+    <div className="shell">
+      <TopBar active="strategies" at={at} err={err} />
+      {!d ? <div className="empty">{err ? `Cannot load: ${err}` : 'Loading…'}</div> : (
+        <>
+          <div className="grid three">
+            {d.strategies.slice(0, 3).map((s: any) => (
+              <Glass key={s.tag}>
+                <div className="label">Top: {s.name}</div>
+                <div className={`mid ${cls(s.netUsd)}`} style={{ marginTop: 6 }}>{usd(s.netUsd)}</div>
+                <div className="row between" style={{ marginTop: 8 }}><span className="sub">{s.trades} trades · {s.winRate.toFixed(0)}% win · PF {pf(s.pf)}</span><Spark values={s.daily} /></div>
+              </Glass>
+            ))}
+          </div>
+          <Glass title="Every strategy, all accounts (USD)" className="section">
+            <div className="scroll"><table>
+              <thead><tr><th>Strategy</th><th className="r">Trades</th><th className="r">Win %</th><th className="r">PF</th><th className="r">Avg win</th><th className="r">Avg loss</th>
+                <th className="r">Net R</th><th className="r">Avg R</th><th className="r">Max DD</th><th className="r">Net</th><th className="r">30 d</th><th>30-day curve</th><th>Last trade</th><th>By account</th></tr></thead>
+              <tbody>{d.strategies.map((s: any) => (
+                <tr key={s.tag}>
+                  <td><b>{s.name}</b><div className="faint" style={{ fontSize: 11 }}>{s.tag}</div></td>
+                  <td className="r">{s.trades}</td><td className="r">{s.winRate.toFixed(0)}</td><td className="r">{pf(s.pf)}</td>
+                  <td className="r pos">{usd(s.avgWin)}</td><td className="r neg">{usd(s.avgLoss)}</td>
+                  <td className={`r ${cls(s.netR)}`}>{s.netR.toFixed(1)}</td><td className="r">{s.avgR === null ? '—' : s.avgR.toFixed(2)}</td>
+                  <td className="r neg">{usd(-s.maxDD)}</td><td className={`r ${cls(s.netUsd)}`}><b>{usd(s.netUsd)}</b></td>
+                  <td className={`r ${cls(s.last30)}`}>{usd(s.last30)}</td><td><Spark values={s.daily} /></td><td className="sub">{dt(s.lastTrade)}</td>
+                  <td><div className="chips">{s.accounts.map((x: any) => <span key={x.label} className={`chip ${x.netUsd >= 0 ? 'pos' : 'neg'}`}>{x.label} {usd(x.netUsd, 0)}</span>)}</div></td>
+                </tr>
+              ))}</tbody>
+            </table>{!d.strategies.length ? <div className="empty">No closed trades yet.</div> : null}</div>
+            <p className="sub" style={{ marginTop: 12 }}>R uses the risk the EA wrote in the order comment (r=…). Strategies are named from the comment tag (e.g. RB_v4 = RangeDE40, LH_S1..S9 = Liquidity Hunter).</p>
+          </Glass>
+        </>
+      )}
+    </div>
+  );
+}
