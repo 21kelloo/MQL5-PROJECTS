@@ -15,12 +15,14 @@ export function FalconMark({ size = 18 }: { size?: number }) {
   );
 }
 
-export function Brand({ sub = true }: { sub?: boolean }) {
+// headline/sub come from the admin's public page settings; the defaults keep the
+// original branding when nothing has been configured.
+export function Brand({ sub = true, headline, subtitle }: { sub?: boolean; headline?: string; subtitle?: string }) {
   return (
     <div className="brand">
       <span className="logo"><FalconMark /></span>
-      <span className="wm">SAPSAN</span>
-      {sub ? <span className="wm-sub">Portfolio Monitor</span> : null}
+      <span className="wm">{headline || 'SAPSAN'}</span>
+      {sub ? <span className="wm-sub">{subtitle || 'Portfolio Monitor'}</span> : null}
     </div>
   );
 }

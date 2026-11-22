@@ -49,8 +49,8 @@ export async function loadAccounts() {
 }
 export type Account = Awaited<ReturnType<typeof loadAccounts>>[number];
 
-export async function loadTrades(accountId?: number, sinceDays = 400): Promise<{ trades: Trade[]; cash: { account_id: number; time: string; amount: number }[] }> {
-  const since = new Date(Date.now() - sinceDays * DAY).toISOString();
+export async function loadTrades(accountId?: number, sinceISO?: string): Promise<{ trades: Trade[]; cash: { account_id: number; time: string; amount: number }[] }> {
+  const since = sinceISO ?? new Date(Date.now() - 400 * DAY).toISOString();
   const rows = await q(`SELECT d.*, a.usd_rate FROM deals d JOIN accounts a ON a.id=d.account_id
                         WHERE d.time >= $1 ${accountId ? 'AND d.account_id=$2' : ''} ORDER BY d.time, d.ticket`,
     accountId ? [since, accountId] : [since]);
@@ -93,14 +93,24 @@ export async function loadTrades(accountId?: number, sinceDays = 400): Promise<{
   return { trades, cash };
 }
 
-// equity curve in USD: hourly, accounts forward-filled and summed
-export async function equityCurve(accountId?: number, days = 30) {
-  const since = new Date(Date.now() - days * DAY).toISOString();
+/**
+ * Equity curve, accounts forward-filled and summed.
+ * usd=true  converts every account with its usd_rate (needed for the mixed-currency portfolio).
+ * usd=false leaves the figures in the account's own currency - only meaningful for a single account.
+ * Buckets switch from hourly to daily past ~120 days so a long range stays a sane payload size.
+ */
+export async function equityCurve(accountId?: number, fromISO?: string, toISO?: string, usd = true) {
+  const since = fromISO ?? new Date(Date.now() - 30 * DAY).toISOString();
+  const until = toISO ?? new Date(Date.now() + 60000).toISOString();
+  const params: any[] = [since, until];
+  if (accountId) params.push(accountId);
   const rows = await q(`SELECT e.account_id, e.t, e.balance, e.equity, a.usd_rate FROM equity_points e JOIN accounts a ON a.id=e.account_id
-                        WHERE e.t >= $1 ${accountId ? 'AND e.account_id=$2' : ''} ORDER BY e.t`, accountId ? [since, accountId] : [since]);
-  const H = 3600000; const buckets = new Map<number, Map<number, { b: number; e: number }>>();
+                        WHERE e.t >= $1 AND e.t < $2 ${accountId ? 'AND e.account_id=$3' : ''} ORDER BY e.t`, params);
+  const spanDays = (Date.parse(until) - Date.parse(since)) / DAY;
+  const H = spanDays > 120 ? DAY : 3600000;
+  const buckets = new Map<number, Map<number, { b: number; e: number }>>();
   for (const r of rows) {
-    const h = Math.floor(new Date(r.t).getTime() / H) * H, rate = num(r.usd_rate) || 1;
+    const h = Math.floor(new Date(r.t).getTime() / H) * H, rate = usd ? (num(r.usd_rate) || 1) : 1;
     if (!buckets.has(h)) buckets.set(h, new Map());
     buckets.get(h)!.set(r.account_id, { b: num(r.balance) * rate, e: num(r.equity) * rate });
   }
@@ -209,4 +219,48 @@ export function dailyPnl(trades: Trade[], days = 30) {
 
 export function periodNet(trades: Trade[], sinceMs: number, usd = true) {
   return trades.filter(t => t.closed && new Date(t.close!).getTime() >= sinceMs).reduce((a, t) => a + (usd ? t.netUsd : t.net), 0);
+}
+
+// Daily P&L bars across an explicit window. Collapses to weekly or monthly buckets
+// on long ranges so "all time" does not return thousands of bars.
+export function dailyPnlRange(trades: Trade[], from: number, to: number, usd = true) {
+  // "All time" starts at the epoch, which would otherwise seed a bucket for every
+  // month since 1970. Pull the start forward to the first trade instead.
+  const closed = trades.filter(t => t.closed && t.close);
+  if (closed.length) {
+    const earliest = Math.min(...closed.map(t => new Date(t.close!).getTime()));
+    if (from < earliest - 31 * DAY) from = Math.floor(earliest / DAY) * DAY;
+  } else if (to - from > 400 * DAY) {
+    from = to - 30 * DAY;
+  }
+  const span = Math.max(1, (to - from) / DAY);
+  const step = span <= 70 ? 'day' : span <= 400 ? 'week' : 'month';
+  const keyOf = (ms: number) => {
+    const d = new Date(ms);
+    if (step === 'day') return d.toISOString().slice(0, 10);
+    if (step === 'month') return d.toISOString().slice(0, 7);
+    const wk = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)));
+    return wk.toISOString().slice(0, 10);
+  };
+  const buckets = new Map<string, number>();
+  // seed the whole window so gaps render as zero bars rather than disappearing
+  const startDay = Math.floor(from / DAY) * DAY;
+  for (let ms = startDay; ms < to; ms += DAY) buckets.set(keyOf(ms), buckets.get(keyOf(ms)) || 0);
+  for (const t of trades) {
+    if (!t.closed || !t.close) continue;
+    const ms = new Date(t.close).getTime();
+    if (ms < from || ms >= to) continue;
+    const k = keyOf(ms);
+    buckets.set(k, (buckets.get(k) || 0) + (usd ? t.netUsd : t.net));
+  }
+  return [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, usdVal]) => ({ day, usd: usdVal, step }));
+}
+
+// Closed trades inside a window, oldest first.
+export function inRange(trades: Trade[], from: number, to: number): Trade[] {
+  return trades.filter(t => {
+    if (!t.closed || !t.close) return false;
+    const ms = new Date(t.close).getTime();
+    return ms >= from && ms < to;
+  });
 }

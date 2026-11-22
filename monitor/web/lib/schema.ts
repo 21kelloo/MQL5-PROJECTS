@@ -55,4 +55,27 @@ CREATE TABLE IF NOT EXISTS equity_points (
   account_id INTEGER NOT NULL, t TIMESTAMPTZ NOT NULL, balance DOUBLE PRECISION, equity DOUBLE PRECISION,
   PRIMARY KEY (account_id, t)
 );
+CREATE TABLE IF NOT EXISTS settings (
+  k TEXT PRIMARY KEY,
+  v TEXT
+);
+CREATE TABLE IF NOT EXISTS account_public (
+  account_id     INTEGER PRIMARY KEY,
+  alias          TEXT,
+  visible        BOOLEAN DEFAULT FALSE,
+  show_money     BOOLEAN DEFAULT FALSE,
+  show_history   BOOLEAN DEFAULT FALSE,
+  show_positions BOOLEAN DEFAULT FALSE,
+  show_prop      BOOLEAN DEFAULT FALSE,
+  show_broker    BOOLEAN DEFAULT FALSE,
+  archived       BOOLEAN DEFAULT FALSE,
+  sort_order     INTEGER DEFAULT 0,
+  updated_at     TIMESTAMPTZ DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS strategy_public (
+  tag        TEXT PRIMARY KEY,
+  name       TEXT,
+  visible    BOOLEAN DEFAULT TRUE,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
 `;

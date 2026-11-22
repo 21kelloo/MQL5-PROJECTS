@@ -31,6 +31,16 @@ export async function checkSession(v: string | undefined): Promise<boolean> {
   return safeEqual(sig, await hmac(exp));
 }
 
+// Reads the admin session straight off a Request, for route handlers. The public
+// routes are not gated by the middleware any more, so each one asks for itself
+// whether the caller is the admin and builds its payload accordingly.
+export async function isAdminReq(req: Request): Promise<boolean> {
+  const cookie = req.headers.get('cookie') || '';
+  const m = cookie.match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]+)'));
+  if (!m) return false;
+  try { return await checkSession(decodeURIComponent(m[1])); } catch { return false; }
+}
+
 export function checkPassword(p: string): boolean {
   const want = process.env.DASHBOARD_PASSWORD || '';
   return want.length > 0 && safeEqual(p, want);

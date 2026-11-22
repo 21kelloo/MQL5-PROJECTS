@@ -231,3 +231,102 @@ td.r, th.r { text-align: right; }
               inset 3px 4px 10px rgba(6,30,22,.65),
               0 4px 10px rgba(47,155,118,.22);
 }
+
+/* ---- period / date-range selector --------------------------------------- */
+.periodbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 18px; }
+.segs {
+  display: inline-flex; gap: 4px; padding: 5px; border-radius: 18px;
+  border: 1px solid var(--stroke-soft);
+  background: linear-gradient(145deg, rgba(0,0,0,.30), rgba(255,255,255,.03));
+  box-shadow: inset 2px 2px 6px rgba(0,0,0,.45), inset -1px -1px 3px rgba(255,255,255,.05);
+}
+.seg {
+  border: 0; background: transparent; box-shadow: none; border-radius: 13px;
+  padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .2px;
+}
+.seg:hover { color: var(--text); background: rgba(255,255,255,.055); box-shadow: none; transform: none; }
+.seg.on {
+  color: #fff;
+  background: linear-gradient(145deg, var(--brand-hi), var(--brand) 60%, var(--brand-lo));
+  box-shadow: inset 1px 1px 3px rgba(255,255,255,.28), inset -2px -2px 6px rgba(8,40,30,.55), 0 6px 14px rgba(47,155,118,.28);
+}
+.periodbar .dates { gap: 14px; }
+.periodbar label { display: inline-flex; align-items: center; gap: 7px; }
+.periodbar input[type="date"] {
+  font: inherit; font-size: 13px; color: var(--text); padding: 8px 11px;
+  border: 1px solid var(--stroke-soft); border-radius: 13px;
+  background: linear-gradient(145deg, rgba(0,0,0,.28), rgba(255,255,255,.035));
+  box-shadow: inset 2px 2px 6px rgba(0,0,0,.42), inset -1px -1px 3px rgba(255,255,255,.05);
+}
+.periodbar input[type="date"]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.periodbar input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75); cursor: pointer; }
+
+/* ---- statistics rows and inline bars ------------------------------------ */
+.statrow { padding: 3px 0; border-bottom: 1px solid var(--stroke-soft); }
+.statrow:last-child { border-bottom: 0; }
+.minibar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden; }
+.minibar i { display: block; height: 100%; border-radius: 4px; }
+.minibar i.up { background: linear-gradient(90deg, var(--brand), var(--pos)); }
+.minibar i.dn { background: linear-gradient(90deg, #8c3340, var(--neg)); }
+
+.statgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+/* ---- notices ------------------------------------------------------------- */
+.notice {
+  border: 1px solid var(--stroke-soft); border-left: 3px solid var(--brand-hi);
+  border-radius: 12px; padding: 11px 14px; font-size: 13px; color: var(--muted);
+  background: rgba(255,255,255,.035); margin: 0 0 14px;
+}
+.notice.warn { border-left-color: var(--warn); }
+
+/* ---- admin panel -------------------------------------------------------- */
+.adm { display: grid; gap: 18px; }
+.adm input[type="text"], .adm textarea {
+  font: inherit; font-size: 14px; color: var(--text); width: 100%;
+  padding: 11px 13px; border: 1px solid var(--stroke-soft); border-radius: 14px;
+  background: linear-gradient(145deg, rgba(0,0,0,.28), rgba(255,255,255,.035));
+  box-shadow: inset 2px 2px 7px rgba(0,0,0,.45), inset -1px -1px 3px rgba(255,255,255,.05);
+}
+.adm textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
+.adm input:focus-visible, .adm textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.adm .field { display: grid; gap: 6px; }
+.adm .field > span { font-size: 12px; color: var(--faint); letter-spacing: .4px; text-transform: uppercase; }
+
+/* claymorphic toggle */
+.switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track {
+  position: relative; width: 42px; height: 24px; border-radius: 14px; flex: 0 0 auto;
+  border: 1px solid var(--stroke-soft);
+  background: linear-gradient(145deg, rgba(0,0,0,.34), rgba(255,255,255,.03));
+  box-shadow: inset 2px 2px 6px rgba(0,0,0,.5), inset -1px -1px 3px rgba(255,255,255,.05);
+  transition: background .15s ease, box-shadow .15s ease;
+}
+.switch .track::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: linear-gradient(145deg, #e9edee, #9aa3a5);
+  box-shadow: 0 2px 5px rgba(0,0,0,.5), inset 1px 1px 2px rgba(255,255,255,.7);
+  transition: transform .15s ease;
+}
+.switch input:checked + .track {
+  background: linear-gradient(145deg, var(--brand-hi), var(--brand) 70%, var(--brand-lo));
+  box-shadow: inset 1px 1px 3px rgba(255,255,255,.26), inset -2px -2px 6px rgba(8,40,30,.5), 0 4px 10px rgba(47,155,118,.3);
+}
+.switch input:checked + .track::after { transform: translateX(18px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--brand); outline-offset: 2px; }
+.switch.on { color: var(--text); }
+
+.adm .accrow { display: grid; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--stroke-soft); }
+.adm .accrow:last-child { border-bottom: 0; }
+.adm .flags { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.adm .danger {
+  border-color: rgba(255,98,117,.5); color: #ffbcc4;
+  background: linear-gradient(145deg, rgba(255,98,117,.14), rgba(255,98,117,.04));
+}
+.adm .saved { color: var(--pos); font-size: 12px; }
+
+@media (max-width: 700px) {
+  .periodbar { gap: 10px; }
+  .segs { width: 100%; justify-content: space-between; }
+  .seg { padding: 7px 10px; font-size: 12px; }
+}

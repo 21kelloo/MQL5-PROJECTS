@@ -9,13 +9,18 @@ export function usePoll<T>(url: string, ms = 5000) {
   const [at, setAt] = useState<number>(0);
   const busy = useRef(false);
   useEffect(() => {
+    if (!url) return;                       // range not read from the URL yet
     let alive = true;
     const run = async () => {
       if (busy.current || document.hidden) return;
       busy.current = true;
       try {
         const r = await fetch(url, { cache: 'no-store' });
-        if (r.status === 401) { window.location.href = '/login'; return; }
+        // Public pages are open now, so a 401 is only meaningful for the admin APIs.
+        if (r.status === 401) {
+          if (url.startsWith('/api/admin')) { window.location.href = '/login'; return; }
+          throw new Error('unauthorized');
+        }
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const j = await r.json();
         if (alive) { setData(j); setErr(null); setAt(Date.now()); }
@@ -74,22 +79,153 @@ export function Progress({ value, tone }: { value: number; tone?: 'ok' | 'w' | '
   return <div className={`bar ${t === 'ok' ? '' : t}`}><i style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>;
 }
 
-export function TopBar({ active, at, err }: { active: 'overview' | 'strategies' | 'account'; at: number; err: string | null }) {
+export function TopBar({ active, at, err, isAdmin, headline }:
+  { active: 'overview' | 'strategies' | 'account' | 'admin'; at: number; err: string | null; isAdmin?: boolean; headline?: string }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t); }, []);
   const fresh = at && Date.now() - at < 20000 && !err;
   return (
     <div className="topbar">
-      <Brand />
+      <Brand headline={headline} />
       <nav className="nav">
         <Link href="/" className={active === 'overview' ? 'on' : ''}>Overview</Link>
         <Link href="/strategies" className={active === 'strategies' ? 'on' : ''}>Strategies</Link>
+        {isAdmin ? <Link href="/admin" className={active === 'admin' ? 'on' : ''}>Admin</Link> : null}
       </nav>
       <div className="spacer" />
       <span className="live"><span className={`dot ${fresh ? '' : 'off'}`} />{err ? `offline (${err})` : at ? `live · updated ${ago(new Date(at).toISOString())}` : 'loading…'}</span>
-      <form method="post" action="/api/logout"><button type="submit">Log out</button></form>
+      {isAdmin
+        ? <form method="post" action="/api/logout"><button type="submit">Log out</button></form>
+        : <Link href="/login" className="btn" style={{ textDecoration: 'none' }}>Admin</Link>}
     </div>
   );
+}
+
+// ---- masked values -------------------------------------------------------------
+
+// A money figure the admin has not published. Renders as a neutral dash rather than
+// a zero, so a hidden number is never mistaken for a real one.
+export const HIDDEN = '—';
+export const nmoney = (v: number | null | undefined, cur?: string, d = 2) =>
+  v === null || v === undefined ? HIDDEN : money(v, cur, d);
+export const nusd = (v: number | null | undefined, d = 2) =>
+  v === null || v === undefined ? HIDDEN : usd(v, d);
+export const nnum = (v: number | null | undefined, d = 2, suffix = '') =>
+  v === null || v === undefined || !Number.isFinite(v) ? HIDDEN : v.toFixed(d) + suffix;
+export const ncls = (v: number | null | undefined) => (v === null || v === undefined ? 'muted' : cls(v));
+
+export const dur = (min: number | null | undefined) => {
+  if (min === null || min === undefined || !Number.isFinite(min)) return HIDDEN;
+  if (min < 60) return `${Math.round(min)} min`;
+  if (min < 1440) return `${(min / 60).toFixed(1)} h`;
+  return `${(min / 1440).toFixed(1)} d`;
+};
+
+// ---- date range ----------------------------------------------------------------
+
+export interface RangeState { key: string; from: string; to: string; }
+
+const RANGES: { key: string; label: string }[] = [
+  { key: 'today', label: 'Today' }, { key: 'week', label: 'Week' }, { key: 'month', label: 'Month' },
+  { key: 'quarter', label: 'Quarter' }, { key: 'year', label: 'Year' }, { key: 'all', label: 'All' },
+];
+
+/**
+ * Range lives in the URL so any view can be bookmarked or shared, but it is read
+ * from window.location rather than useSearchParams: these pages are client
+ * components, and useSearchParams would force a Suspense boundary at build time.
+ */
+export function useRangeQuery(initial = 'month') {
+  const [st, setSt] = useState<RangeState>({ key: initial, from: '', to: '' });
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    setSt({ key: sp.get('range') || initial, from: sp.get('from') || '', to: sp.get('to') || '' });
+    setReady(true);
+  }, [initial]);
+
+  const query = st.key === 'custom' && st.from && st.to
+    ? `range=custom&from=${st.from}&to=${st.to}`
+    : `range=${st.key === 'custom' ? initial : st.key}`;
+
+  const set = (next: Partial<RangeState>) => {
+    const merged = { ...st, ...next };
+    setSt(merged);
+    const q = merged.key === 'custom' && merged.from && merged.to
+      ? `range=custom&from=${merged.from}&to=${merged.to}` : `range=${merged.key}`;
+    try { window.history.replaceState(null, '', `${window.location.pathname}?${q}`); } catch {}
+  };
+  return { st, set, query, ready };
+}
+
+export function PeriodBar({ st, set, right }: { st: RangeState; set: (n: Partial<RangeState>) => void; right?: ReactNode }) {
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <div className="periodbar">
+      <div className="segs">
+        {RANGES.map(r => (
+          <button key={r.key} type="button" className={`seg ${st.key === r.key ? 'on' : ''}`}
+            onClick={() => set({ key: r.key })}>{r.label}</button>
+        ))}
+        <button type="button" className={`seg ${st.key === 'custom' ? 'on' : ''}`}
+          onClick={() => set({ key: 'custom', from: st.from || today, to: st.to || today })}>Custom</button>
+      </div>
+      {st.key === 'custom' ? (
+        <div className="row dates">
+          <label className="sub">From <input type="date" max={today} value={st.from} onChange={e => set({ from: e.target.value })} /></label>
+          <label className="sub">To <input type="date" max={today} value={st.to} onChange={e => set({ to: e.target.value })} /></label>
+        </div>
+      ) : null}
+      <div className="spacer" />
+      {right}
+    </div>
+  );
+}
+
+// ---- statistics display --------------------------------------------------------
+
+export function StatList({ rows }: { rows: [string, ReactNode, string?][] }) {
+  return (
+    <div className="stack">
+      {rows.map(([k, v, tone], i) => (
+        <div className="row between statrow" key={i}>
+          <span className="sub">{k}</span>
+          <b className={tone || ''}>{v}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export interface BucketRow { key: string; label: string; trades: number; net: number | null; winRate: number; pf: number | null; }
+
+export function BucketTable({ rows, cur, showMoney, labelHead = 'Group', max = 0 }:
+  { rows: BucketRow[]; cur?: string; showMoney: boolean; labelHead?: string; max?: number }) {
+  const shown = rows.filter(r => r.trades > 0);
+  if (!shown.length) return <div className="empty">No trades in this period.</div>;
+  const peak = Math.max(1, ...shown.map(r => Math.abs(r.net ?? 0)));
+  const list = max ? shown.slice(0, max) : shown;
+  return (
+    <div className="scroll"><table>
+      <thead><tr><th>{labelHead}</th><th className="r">Trades</th><th className="r">Win %</th><th className="r">PF</th><th className="r">Net</th><th style={{ width: 110 }}></th></tr></thead>
+      <tbody>{list.map(r => (
+        <tr key={r.key}>
+          <td>{r.label}</td>
+          <td className="r">{r.trades}</td>
+          <td className="r">{r.winRate.toFixed(0)}</td>
+          <td className="r">{pf(r.pf)}</td>
+          <td className={`r ${ncls(r.net)}`}>{nmoney(r.net, cur, 0)}</td>
+          <td>{showMoney && r.net !== null
+            ? <div className="minibar"><i className={r.net >= 0 ? 'up' : 'dn'} style={{ width: `${(Math.abs(r.net) / peak) * 100}%` }} /></div>
+            : null}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
+
+export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warn' }) {
+  return <div className={`notice ${tone}`}>{children}</div>;
 }
 
 export function Alerts({ alerts }: { alerts: { level: string; account: string; text: string; time?: string }[] }) {

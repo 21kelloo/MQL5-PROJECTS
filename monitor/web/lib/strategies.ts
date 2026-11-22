@@ -20,7 +20,17 @@ export function tagOf(comment: string | null | undefined, magic: number, reason?
   return magic ? `magic ${magic}` : 'MANUAL';
 }
 
+// Names the admin typed in /admin override the built-in table above. These are
+// global (not per-visitor), so a module-level map is safe: every request wants the
+// same values. Each request that reads settings refreshes it.
+let OVERRIDES = new Map<string, string>();
+export function setStrategyNameOverrides(m: Map<string, string>) { OVERRIDES = m; }
+
 export function strategyName(tag: string): string {
+  return OVERRIDES.get(tag) || NAMES[tag] || tag;
+}
+
+export function builtInStrategyName(tag: string): string {
   return NAMES[tag] || tag;
 }
 
