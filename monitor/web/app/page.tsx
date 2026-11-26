@@ -3,12 +3,13 @@ import Link from 'next/link';
 import {
   usePoll, usd, money, pct, cls, ago, dt, pf, Glass, Kpi, Progress, TopBar, Alerts,
   nmoney, nusd, nnum, ncls, dur, HIDDEN, useRangeQuery, PeriodBar, StatList, BucketTable, Notice,
+  POLL_MS,
 } from '@/components/ui';
 import { EquityChart, DailyBars, Spark, Ring } from '@/components/charts';
 
 export default function Overview() {
   const { st, set, query, ready } = useRangeQuery('month');
-  const { data: d, err, at } = usePoll<any>(ready ? `/api/data/overview?${query}` : '', 5000);
+  const { data: d, err, at } = usePoll<any>(ready ? `/api/data/overview?${query}` : '', POLL_MS);
 
   if (!d) return (
     <div className="shell">

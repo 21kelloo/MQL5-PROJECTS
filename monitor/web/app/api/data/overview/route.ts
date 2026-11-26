@@ -5,6 +5,7 @@ import { deepStats } from '@/lib/deepstats';
 import { tagOf, strategyName } from '@/lib/strategies';
 import { rangeFromSearch, loadSince } from '@/lib/range';
 import { isAdminReq } from '@/lib/auth';
+import { memo, DEFAULT_TTL_MS, timeBucket, jsonWithEtag } from '@/lib/cache';
 import { viewCtx, visibleAccounts, flagsFor, labelFor, accountCard, maskStats, maskCurve, maskBars, publicChrome } from '@/lib/view';
 
 export const runtime = 'nodejs';
@@ -22,14 +23,25 @@ export async function GET(req: Request) {
     return NextResponse.json({ generatedAt: new Date().toISOString(), isAdmin: false, offline: true, chrome }, { status: 200 });
   }
 
-  const all = await loadAccounts();
+  // One computation per range per role per TTL, however many tabs are polling.
+  const toKey = range.key === 'custom' ? range.toISO : 'now';
+  const cacheKey = `ov|${range.key}|${range.fromISO}|${toKey}|${isAdmin}|${timeBucket()}`;
+  const payload = await memo(cacheKey, DEFAULT_TTL_MS, async () => {
+
+  // Each round trip to the database costs real latency, so the independent reads
+  // go out together instead of one after another.
+  const [all, loaded, allPositions, orderCounts, rawCurve] = await Promise.all([
+    loadAccounts(),
+    loadTrades(undefined, loadSince(range)),
+    q('SELECT * FROM positions'),
+    q('SELECT account_id, count(*) AS n FROM orders GROUP BY account_id'),
+    equityCurve(undefined, range.fromISO, range.toISO, true),
+  ]);
   const accounts = visibleAccounts(ctx, all);
   const ids = new Set(accounts.map(a => a.id));
-
-  const { trades, cash } = await loadTrades(undefined, loadSince(range));
+  const { trades, cash } = loaded;
   const mine = trades.filter(t => ids.has(t.account_id));
-  const positions = (await q('SELECT * FROM positions')).filter(p => ids.has(Number(p.account_id)));
-  const orderCounts = await q('SELECT account_id, count(*) AS n FROM orders GROUP BY account_id');
+  const positions = allPositions.filter(p => ids.has(Number(p.account_id)));
 
   const DAY = 86400000;
   const now = new Date();
@@ -164,15 +176,20 @@ export async function GET(req: Request) {
     ? alertsFor(accounts.filter(a => isAdmin || moneyIds.has(a.id)), mine, positions).map(al => ({ ...al }))
     : [];
 
-  return NextResponse.json({
+  return {
     generatedAt: new Date().toISOString(),
     isAdmin, chrome,
     range: { key: range.key, label: range.label, fromISO: range.fromISO, toISO: range.toISO },
     totals,
     stats: portfolioStats,
-    curve: maskCurve(await equityCurve(undefined, range.fromISO, range.toISO, true), showTotals),
+    curve: maskCurve(rawCurve, showTotals),
     daily: maskBars(dailyPnlRange(closedForTotals, range.from, Math.min(range.to, Date.now() + DAY), true), showTotals),
     accounts: cards.map(c => c.card),
     strategies, alerts, recent, positions: openPos,
+  };
+
   });
+
+  // Unchanged payload inside the TTL answers 304 with no body at all.
+  return jsonWithEtag(req, payload);
 }

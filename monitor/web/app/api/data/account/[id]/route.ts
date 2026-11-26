@@ -5,6 +5,7 @@ import { deepStats } from '@/lib/deepstats';
 import { tagOf, strategyName } from '@/lib/strategies';
 import { rangeFromSearch, loadSince } from '@/lib/range';
 import { isAdminReq } from '@/lib/auth';
+import { memo, DEFAULT_TTL_MS, timeBucket, jsonWithEtag } from '@/lib/cache';
 import { viewCtx, isVisible, flagsFor, labelFor, maskStats, maskCurve, maskBars, publicChrome } from '@/lib/view';
 
 export const runtime = 'nodejs';
@@ -22,18 +23,26 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     return NextResponse.json({ offline: true, chrome, isAdmin: false }, { status: 200 });
   }
 
-  const all = await loadAccounts();
+  const all = await memo(`accounts|${timeBucket()}`, DEFAULT_TTL_MS, loadAccounts);
   const a = all.find(x => x.id === id);
   // An account the visitor may not see is a 404, not a 403: a 403 would confirm it exists.
   if (!a || !isVisible(ctx, id)) return NextResponse.json({ error: 'not found' }, { status: 404 });
+
+  const toKey = range.key === 'custom' ? range.toISO : 'now';
+  const cacheKey = `acc|${id}|${range.key}|${range.fromISO}|${toKey}|${isAdmin}|${timeBucket()}`;
+  const payload = await memo(cacheKey, DEFAULT_TTL_MS, async () => {
 
   const flags = flagsFor(ctx, id);
   const show = flags.showMoney;
   const index = all.filter(x => isVisible(ctx, x.id)).findIndex(x => x.id === id);
 
-  const { trades, cash } = await loadTrades(id, loadSince(range));
-  const positions = await q('SELECT * FROM positions WHERE account_id=$1 ORDER BY time_open', [id]);
-  const orders = await q('SELECT * FROM orders WHERE account_id=$1 ORDER BY time_setup', [id]);
+  const [loaded, positions, orders, rawCurve] = await Promise.all([
+    loadTrades(id, loadSince(range)),
+    q('SELECT * FROM positions WHERE account_id=$1 ORDER BY time_open', [id]),
+    q('SELECT * FROM orders WHERE account_id=$1 ORDER BY time_setup', [id]),
+    equityCurve(id, range.fromISO, range.toISO, false),
+  ]);
+  const { trades, cash } = loaded;
 
   const DAY = 86400000, now = Date.now();
   const dayStart = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
@@ -46,7 +55,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   // every money figure below is in the account's OWN currency - no USC to USD conversion
   const ds = deepStats(closedInRange, false, a.equity);
 
-  return NextResponse.json({
+  return {
     generatedAt: new Date().toISOString(),
     isAdmin, chrome,
     range: { key: range.key, label: range.label, fromISO: range.fromISO, toISO: range.toISO },
@@ -78,7 +87,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       showPositions: flags.showPositions,
     },
     stats: maskStats(ds, show),
-    curve: maskCurve(await equityCurve(id, range.fromISO, range.toISO, false), show),
+    curve: maskCurve(rawCurve, show),
     daily: maskBars(dailyPnlRange(closedInRange, range.from, Math.min(range.to, now + DAY), false), show),
     positions: flags.showPositions ? positions.map(p => ({
       ticket: num(p.ticket), symbol: p.symbol, type: num(p.type), volume: num(p.volume),
@@ -90,12 +99,16 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       ticket: num(o.ticket), symbol: o.symbol, type: num(o.type), volume: num(o.volume),
       price: num(o.price), sl: num(o.sl), tp: num(o.tp), strategy: nm(o.comment, o.magic), time_setup: o.time_setup,
     })) : [],
-    trades: flags.showHistory ? [...closedInRange].reverse().slice(0, 500).map(t => ({
+    trades: flags.showHistory ? [...closedInRange].reverse().slice(0, 200).map(t => ({
       position_id: t.position_id, open: t.open, close: t.close, strategy: t.strategy, symbol: t.symbol,
       dir: t.dir, volume: t.volume, entry: t.entry, exit: t.exit, R: t.R,
       net: M(t.net), risk: M(t.risk), manualOpen: t.manualOpen, manualClose: t.manualClose,
     })) : [],
     tradeCount: closedInRange.length,
     alerts: chrome.showAlerts && show ? alertsFor([a], trades, positions) : [],
+  };
+
   });
+
+  return jsonWithEtag(req, payload);
 }

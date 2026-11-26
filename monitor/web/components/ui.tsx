@@ -3,11 +3,25 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Brand } from './brand';
 
-export function usePoll<T>(url: string, ms = 5000) {
+/**
+ * How often the dashboard refreshes.
+ *
+ * This was 5s, which is what got the hosting blocked for fair-use: a 45 KB payload
+ * every 5 seconds is ~0.8 GB/day per open tab, and every one of those requests
+ * re-read the whole deals table. 15s is still live for watching a portfolio, and
+ * combined with the ETag below an unchanged refresh now costs nothing at all.
+ */
+export const POLL_MS = 15000;
+
+export function usePoll<T>(url: string, ms = POLL_MS) {
   const [data, setData] = useState<T | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [at, setAt] = useState<number>(0);
   const busy = useRef(false);
+  const etag = useRef<string | null>(null);
+  useEffect(() => {
+    etag.current = null;                    // different URL, different entity
+  }, [url]);
   useEffect(() => {
     if (!url) return;                       // range not read from the URL yet
     let alive = true;
@@ -15,13 +29,22 @@ export function usePoll<T>(url: string, ms = 5000) {
       if (busy.current || document.hidden) return;
       busy.current = true;
       try {
-        const r = await fetch(url, { cache: 'no-store' });
+        // cache:'no-store' stops the browser revalidating on its own, so the
+        // conditional header is sent explicitly instead.
+        const headers: Record<string, string> = {};
+        if (etag.current) headers['If-None-Match'] = etag.current;
+        const r = await fetch(url, { cache: 'no-store', headers });
+        if (r.status === 304) {             // nothing changed: no body transferred
+          if (alive) { setErr(null); setAt(Date.now()); }
+          return;
+        }
         // Public pages are open now, so a 401 is only meaningful for the admin APIs.
         if (r.status === 401) {
           if (url.startsWith('/api/admin')) { window.location.href = '/login'; return; }
           throw new Error('unauthorized');
         }
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        etag.current = r.headers.get('etag');
         const j = await r.json();
         if (alive) { setData(j); setErr(null); setAt(Date.now()); }
       } catch (e: any) { if (alive) setErr(e.message || 'error'); }

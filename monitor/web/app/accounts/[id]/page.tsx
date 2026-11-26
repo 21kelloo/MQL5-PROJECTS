@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   usePoll, usd, money, pct, cls, ago, dt, pf, Glass, Kpi, Progress, TopBar, Alerts,
   nmoney, nnum, ncls, dur, HIDDEN, useRangeQuery, PeriodBar, StatList, BucketTable, Notice,
+  POLL_MS,
 } from '@/components/ui';
 import { EquityChart, DailyBars, Spark, Ring } from '@/components/charts';
 
@@ -10,7 +11,7 @@ const TYPES = ['Buy', 'Sell', 'Buy limit', 'Sell limit', 'Buy stop', 'Sell stop'
 
 export default function AccountPage({ params }: { params: { id: string } }) {
   const { st, set, query, ready } = useRangeQuery('month');
-  const { data: d, err, at } = usePoll<any>(ready ? `/api/data/account/${params.id}?${query}` : '', 5000);
+  const { data: d, err, at } = usePoll<any>(ready ? `/api/data/account/${params.id}?${query}` : '', POLL_MS);
 
   if (!d) return (
     <div className="shell">

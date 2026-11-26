@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdminReq } from '@/lib/auth';
+import { invalidateAll } from '@/lib/cache';
 import { saveOverride, archiveAccount, purgeAccount, type AccountOverride } from '@/lib/settings';
 
 export const runtime = 'nodejs';
@@ -28,6 +29,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   }
 
   const saved = await saveOverride(id, patch);
+  invalidateAll();   // admin edits must show on the next poll, not after the TTL
   return NextResponse.json({ ok: true, override: saved });
 }
 
@@ -39,7 +41,8 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   if (!Number.isFinite(id)) return NextResponse.json({ error: 'bad id' }, { status: 400 });
 
   const purge = new URL(req.url).searchParams.get('purge') === '1';
-  if (purge) { await purgeAccount(id); return NextResponse.json({ ok: true, purged: true }); }
+  if (purge) { await purgeAccount(id); invalidateAll(); return NextResponse.json({ ok: true, purged: true }); }
   const o = await archiveAccount(id);
+  invalidateAll();   // admin edits must show on the next poll, not after the TTL
   return NextResponse.json({ ok: true, archived: true, override: o });
 }

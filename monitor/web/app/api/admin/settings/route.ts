@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdminReq } from '@/lib/auth';
+import { invalidateAll } from '@/lib/cache';
 import { saveSettings, SETTING_DEFAULTS } from '@/lib/settings';
 
 export const runtime = 'nodejs';
@@ -24,5 +25,6 @@ export async function POST(req: Request) {
   if (!Object.keys(patch).length) return NextResponse.json({ error: 'nothing to save' }, { status: 400 });
 
   const settings = await saveSettings(patch);
+  invalidateAll();   // admin edits must show on the next poll, not after the TTL
   return NextResponse.json({ ok: true, settings });
 }

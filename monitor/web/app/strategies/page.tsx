@@ -1,10 +1,10 @@
 'use client';
-import { usePoll, cls, ncls, dt, pf, nusd, nnum, Glass, TopBar, useRangeQuery, PeriodBar, Notice } from '@/components/ui';
+import { usePoll, cls, ncls, dt, pf, nusd, nnum, Glass, TopBar, useRangeQuery, PeriodBar, Notice, POLL_MS } from '@/components/ui';
 import { Spark } from '@/components/charts';
 
 export default function Strategies() {
   const { st, set, query, ready } = useRangeQuery('month');
-  const { data: d, err, at } = usePoll<any>(ready ? `/api/data/overview?${query}` : '', 10000);
+  const { data: d, err, at } = usePoll<any>(ready ? `/api/data/overview?${query}` : '', POLL_MS);
 
   return (
     <div className="shell">
