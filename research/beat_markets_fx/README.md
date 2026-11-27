@@ -73,8 +73,8 @@ uses the Dukascopy EUR/USD one-minute data we already have, 2020-01 → 2026-10,
 
 By year after commission (pips): 2020 +252, 2021 +170, 2022 −374, 2023 −33, 2024 +309, 2025 −173, 2026 +243.
 Positive after the guidebook, but on only 49 trades (about 7 a year): three stop-loss-sized losses (−200 pips each) decide a year.
-The guidebook's own 2010–2019 result (88 trades, 87.5 % win, +23.6 pips per trade) is slightly better than ours per trade
-(+8 pips, after a 2.9-pip average spread at the 17:00 NY open, where Dukascopy's spread is widest).
+The guidebook's own 2010–2019 result (88 trades, 87.5 % win, +23.6 pips per trade) is about three times ours per trade
+(+8 pips, which is only +2.0 R in 7 years at the 200-pip stop, after a 2.9-pip average spread at the 17:00 NY open, where Dukascopy's spread is widest).
 It cannot pass the two-period rule until 2010–2019 is tested on Dukascopy data.
 
 ## Notes
