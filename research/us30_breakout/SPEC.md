@@ -44,3 +44,13 @@ OCO mode). Choose the eligible variant with the highest plateau score.
 ## Pass rule
 Chosen variant: OOS PF ≥ 1.10 and OOS net R > 0. With 4 setups tested, one pass alone is weak evidence; the
 neighbouring variants and the per-year results are reported to judge it. All 120 variants are published.
+
+## Amendment 1 (2026-11-27, before running it) — take profit
+Requested by Elyse after the results above (all fail; extensions beyond the range tend to come back).
+- Same 4 setups, offsets, stops, OCO modes, periods and fill rules, plus a take profit ∈ {0.5, 1, 1.5, 2, 3} R or none
+  → 180 variants per setup (720 in total; the "none" rows are the original results).
+- Long TP when BID high ≥ TP, short when ASK low ≤ TP; fill at TP or the gap price. TP is not checked in the entry hour;
+  if SL and TP are both inside one later hour, the SL counts (conservative; hurts small TPs on hourly bars).
+- Selection per setup: eligible IS PF ≥ 1.10 and net R > 0; plateau = average IS PF of the variant and its TP neighbours
+  (order 0.5, 1, 1.5, 2, 3, none; same offset, stop and OCO mode); highest plateau chosen. Pass: OOS PF ≥ 1.10 and net R > 0.
+- With 720 variants, a single pass is weak evidence: the neighbouring cells and the per-year results decide whether it is usable.

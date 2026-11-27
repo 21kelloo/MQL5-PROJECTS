@@ -1,5 +1,5 @@
-result,setup,offset_atr,sl,oco,IS_trades,IS_win,IS_pf,IS_net_R,IS_avg_R,IS_maxdd_R,OOS_trades,OOS_win,OOS_pf,OOS_net_R,OOS_avg_R,OOS_maxdd_R,IS_pf_slip3,OOS_pf_slip3,OOS_net_R_slip3,plateau,eligible,chosen
-FAIL,LON_close18,0.0,opp,True,1091.0,41.9,1.112,59.8,0.055,29.1,1114.0,32.3,0.99,-7.1,-0.006,70.4,1.038,0.937,-45.4,1.0295,True,True
-FAIL,LON_close23,0.0,opp,True,1095.0,35.4,1.133,87.5,0.08,41.5,1115.0,27.4,0.993,-5.2,-0.005,93.3,1.071,0.946,-43.5,1.043,True,True
-FAIL (nothing eligible in-sample),ASIA_close18,,,,,,,,,,,,,,,,,,,,,
-FAIL (nothing eligible in-sample),ASIA_close23,,,,,,,,,,,,,,,,,,,,,
+result,setup,offset_atr,sl,oco,tp,IS_trades,IS_win,IS_pf,IS_net_R,IS_avg_R,IS_maxdd_R,OOS_trades,OOS_win,OOS_pf,OOS_net_R,OOS_avg_R,OOS_maxdd_R,IS_pf_slip3,OOS_pf_slip3,OOS_net_R_slip3,plateau,eligible,chosen
+FAIL,LON_close18,0.0,opp,True,none,1091.0,41.9,1.112,59.8,0.055,29.1,1114.0,32.3,0.99,-7.1,-0.006,70.4,1.038,0.937,-45.4,1.0295,True,True
+FAIL,LON_close23,0.0,opp,True,none,1095.0,35.4,1.133,87.5,0.08,41.5,1115.0,27.4,0.993,-5.2,-0.005,93.3,1.071,0.946,-43.5,1.043,True,True
+FAIL (nothing eligible in-sample),ASIA_close18,,,,,,,,,,,,,,,,,,,,,,
+FAIL (nothing eligible in-sample),ASIA_close23,,,,,,,,,,,,,,,,,,,,,,
