@@ -1,0 +1,7 @@
+pair,range,sl,tp,result,plateau,IS_trades,IS_win,IS_pf,IS_net_R,IS_avg_R,IS_maxdd_R,OOS_trades,OOS_win,OOS_pf,OOS_net_R,OOS_avg_R,OOS_maxdd_R
+EURUSD,LON,-,-,FAIL (nothing eligible in-sample),,,,,,,,,,,,,
+EURUSD,ASIA,-,-,FAIL (nothing eligible in-sample),,,,,,,,,,,,,
+GBPUSD,LON,opp,none,FAIL,1.094,899.0,44.9,1.107,42.4,0.047,24.1,856.0,44.4,0.994,-2.2,-0.003,29.2
+GBPUSD,ASIA,-,-,FAIL (nothing eligible in-sample),,,,,,,,,,,,,
+USDJPY,LON,-,-,FAIL (nothing eligible in-sample),,,,,,,,,,,,,
+USDJPY,ASIA,opp,none,PASS,1.132,1675.0,47.8,1.133,74.1,0.044,22.7,1700.0,48.6,1.236,140.4,0.083,24.9
