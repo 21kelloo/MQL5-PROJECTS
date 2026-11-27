@@ -23,3 +23,16 @@ What the grid shows (same in both periods):
   but never clears the bar in-sample.
 - Hourly-bar caveat: when the entry and the stop fall inside the same hour, the stop is counted (conservative), which hurts
   the tight stops most. One-minute data would be fairer to the 0.5 % stop, but not enough to turn PF 0.3–0.6 into a pass.
+
+## Amendment 1 — take profit (0.5 / 1 / 1.5 / 2 / 3 R or none) — still FAIL
+720 variants (`results_tp/all_variants.csv`). Chosen in-sample per setup:
+
+| Setup | Chosen | IS PF / net R | OOS PF / net R | Result |
+|---|---|---|---|---|
+| London, close 18:00 | offset 0.5 ATR, opposite edge, OCO, TP 2R | 1.18 / +7 (258 trades) | 0.67 / −27 | FAIL |
+| London, close 23:00 | offset 0, opposite edge, OCO, no TP | 1.13 / +88 | 0.99 / −5 | FAIL |
+| Asian, close 18:00 | nothing eligible | — | — | FAIL |
+| Asian, close 23:00 | offset 1 ATR, opposite edge, TP 0.5R | 1.21 / +4 (139 trades) | 0.52 / −16 | FAIL |
+
+**Not one of the 720 variants has PF ≥ 1.10 in both periods.** The in-sample winners with a TP are small (+4 to +7 R on
+140–260 trades) and reverse out-of-sample. A take profit does not rescue the breakout on US30.

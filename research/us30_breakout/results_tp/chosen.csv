@@ -1,0 +1,5 @@
+result,setup,offset_atr,sl,oco,tp,IS_trades,IS_win,IS_pf,IS_net_R,IS_avg_R,IS_maxdd_R,OOS_trades,OOS_win,OOS_pf,OOS_net_R,OOS_avg_R,OOS_maxdd_R,IS_pf_slip3,OOS_pf_slip3,OOS_net_R_slip3,plateau,eligible,chosen
+FAIL,LON_close18,0.5,opp,True,2.0,258.0,52.7,1.18,7.1,0.027,6.1,353.0,44.5,0.671,-27.1,-0.077,28.2,1.107,0.641,-30.3,1.172,True,True
+FAIL,LON_close23,0.0,opp,True,none,1095.0,35.4,1.133,87.5,0.08,41.5,1115.0,27.4,0.993,-5.2,-0.005,93.3,1.071,0.946,-43.5,1.1055000000000001,True,True
+FAIL (nothing eligible in-sample),ASIA_close18,,,,,,,,,,,,,,,,,,,,,,
+FAIL,ASIA_close23,1.0,opp,True,0.5,139.0,48.2,1.212,3.6,0.026,3.4,172.0,43.0,0.521,-15.8,-0.092,16.8,1.159,0.501,-16.8,1.095,True,True
