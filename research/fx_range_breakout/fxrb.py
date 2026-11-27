@@ -65,7 +65,8 @@ def simulate(d, ents, slmode, tp, comm_fn):
     A = {c: d[c].values for c in C}; rows = []
     for t in ents:
         dr, e, ei, xi = t['dir'], t['entry'], t['ei'], t['xi']
-        sl = (t['L'] if dr == 1 else t['H']) if slmode == 'opp' else (t['H'] + t['L']) / 2
+        if slmode == 'pct1': sl = e * (1 - 0.01 * dr)               # gold_range_1pct: 1 % of the fill price
+        else: sl = (t['L'] if dr == 1 else t['H']) if slmode == 'opp' else (t['H'] + t['L']) / 2
         R = abs(e - sl)
         if R <= 0: continue
         tpp = None if tp is None else e + dr * tp * R
