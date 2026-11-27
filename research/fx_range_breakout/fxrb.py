@@ -1,7 +1,8 @@
 """SAPSAN range breakout on FX pairs - exactly SPEC.md. Dukascopy M1 BID/ASK only.
 python3 fxrb.py  -> results/all_variants.csv, results/chosen.csv, results/by_year_chosen.csv, results/trades_*.csv (local)"""
 import os, numpy as np, pandas as pd
-H = os.path.dirname(os.path.abspath(__file__)); OUT = f'{H}/results'; os.makedirs(OUT, exist_ok=True)
+MODE = os.environ.get('MODE', 'oco')            # 'oco' (SPEC) or 'nooco' (Amendment 1)
+H = os.path.dirname(os.path.abspath(__file__)); OUT = f'{H}/results' + ('' if MODE == 'oco' else '_nooco'); os.makedirs(OUT, exist_ok=True)
 REPO = '/home/claude/mql5-projects/data/dukascopy/M1/'; DUKA = '/home/claude/fxresearch/duka/'
 C = ['bo', 'bh', 'bl', 'bc', 'ao', 'ah', 'al', 'ac']
 PAIRS = {'EURUSD': (1e-4, ('2020-01-01', '2023-06-30'), ('2023-07-01', '2026-10-30')),
@@ -30,7 +31,7 @@ def load(p):
     return d[d.sday.dt.dayofweek < 5]
 
 
-def entries(d, rs, re):
+def entries(d, rs, re, side='both'):
     """One entry per day (independent of SL/TP). Returns list of dicts with path indices."""
     A = {c: d[c].values for c in C}; sm = d.smin.values; s = d.sday.values
     st = np.flatnonzero(np.r_[True, s[1:] != s[:-1]]); en = np.r_[st[1:], len(s)]
@@ -45,6 +46,8 @@ def entries(d, rs, re):
         xi, x_open = (xb[0], True) if len(xb) else (i1 - 1, False)
         Hh, Ll = A['bh'][rg].max(), A['bl'][rg].min()
         gl = A['bh'][tb] >= Hh; gs = A['bl'][tb] <= Ll
+        if side == 'long': gs[:] = False
+        if side == 'short': gl[:] = False
         fl = np.argmax(gl) if gl.any() else 10 ** 9; fs = np.argmax(gs) if gs.any() else 10 ** 9
         if fl == fs == 10 ** 9: continue
         if fl == fs:
@@ -102,7 +105,8 @@ if __name__ == '__main__':
         d = load(p); print(p, len(d), d.index[0], d.index[-1], flush=True)
         comm = (lambda e: 0.7 * 1e-4) if pip == 1e-4 else (lambda e: 0.007 * e * 1e-2)
         for rn, (rs, re) in RANGES.items():
-            ents = entries(d, rs, re)
+            if MODE == 'oco': ents = entries(d, rs, re)
+            else: ents = sorted(entries(d, rs, re, 'long') + entries(d, rs, re, 'short'), key=lambda t: (t['day'], t['ei']))
             tab = []
             for slm in SLS:
                 for tp in TPS:

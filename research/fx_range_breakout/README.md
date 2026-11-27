@@ -52,3 +52,25 @@ Robustness:
 `EAs_2026/RangeBreakout_Duo.mq5` can already run it: slot symbol `USDJPY`, Range start `00:00`, Range end `08:00`,
 Close `18:00`, SL `SL_OPPOSITE`, TP_RR `0`, both directions, and set `InpMaxLateMin` so orders are placed at 08:00.
 Check the broker's server time is NY+7 and run the Strategy Tester (real ticks) before going live.
+
+## Amendment 1 — no OCO (both orders stay live)
+Each order fills at most once a day; with the opposite-side stop this is a stop-and-reverse. Same grid, same selection, same pass rule.
+Results: `results_nooco/` (all 72 variants in `all_variants.csv`).
+
+| Pair | Range | Chosen in-sample | IS PF / net R | OOS PF / net R | Result |
+|---|---|---|---|---|---|
+| EUR/USD | LON / ASIA | none eligible | — | — | FAIL |
+| GBP/USD | LON / ASIA | none eligible | — | — | FAIL |
+| USD/JPY | LON | none eligible | — | — | FAIL |
+| USD/JPY | ASIA | opposite SL, no TP | 1.15 / +99 (2,046 trades) | 1.18 / +137 (2,129 trades) | PASS |
+
+Compared with OCO on USD/JPY Asia (same SL/TP):
+
+| | OCO | no OCO |
+|---|---|---|
+| OOS PF / net R | 1.24 / +140 | 1.18 / +137 |
+| OOS max drawdown | 24.9 R | 26.2 R |
+| Worst day | −1.2 R | −2.2 R (207 days at about −2 R) |
+
+The extra second-order (reversal) trades on their own: IS 371 trades, PF 1.22, +24.8 R; **OOS 429 trades, PF 0.98, −3.4 R**.
+They added nothing after 2019, only more trades, costs and two-loss days. **Keep OCO.** No OCO does not rescue any of the failing pairs either.
