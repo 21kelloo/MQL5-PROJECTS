@@ -44,3 +44,13 @@ SL ∈ {opposite, middle} × TP ∈ {none, 0.5, 1, 1.5, 2, 3} R.
 The chosen variant passes if its OOS profit factor ≥ 1.10 and OOS net R > 0 (after costs).
 All 12 variants' OOS results are published too, so nothing is hidden; only the pre-chosen one counts.
 Also reported: trades, win %, average R, max drawdown in R, results per year.
+
+## Amendment 1 (2026-11-27, before running it) — no OCO: both orders stay live
+Requested by Elyse after seeing the OCO results above. The first fill no longer cancels the other order.
+- The buy stop and the sell stop each fill at most once per day; an order is never re-placed. Both are cancelled at 18:00 if unfilled.
+- Each position has its own stop loss / take profit as before; all open positions close at 18:00. Needs a hedging account
+  (with the opposite-side stop, the long's stop and the short's entry are the same price: in effect stop-and-reverse).
+- Because the two orders no longer interact, each side is simulated on its own with the same fill rules and the trades
+  are combined. Each filled order is one trade; stats in R per trade.
+- Same 2 ranges, same 12-variant grid, same IS/OOS periods, same plateau selection on IS and same pass rule on OOS.
+  Judged separately from the OCO version; the OCO results above are not changed.
