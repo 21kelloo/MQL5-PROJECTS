@@ -49,3 +49,18 @@ Daily correlation between strategies is low (−0.04 to 0.29; `results/daily_cor
 - Prop futures accounts (e.g. a $50k account with a ~$2,000 trailing drawdown) could not carry this risk: the max drawdown
   here is about $11,000. At one micro contract per trade the risk cannot be cut much further.
 - Back-adjusted continuous contracts; holiday early closes are handled by exiting at the last bar before the break.
+
+## Topstep 50K Trading Combine simulation (`combine_sim.py`)
+Rules (Topstep help centre, Nov 2026): target $3,000 (raised if one day > 55 % of it), $2,000 trailing end-of-day max loss
+(locks at $50k), min 2 days, no daily loss limit chosen. A challenge starts on every trading day 2019-06 → 2026-06; portfolio
+as coded. "Strict" counts each day's losing trades before its winners.
+
+| Base risk | Pass % (strict / EOD) | Median days to pass | Expected tries | Tries for 90 % chance |
+|---|---|---|---|---|
+| $250 (curve above) | 36 / 42 | 20 | 2.8 | 6 |
+| **$150** | **51 / 53** | 30 | **2.0** | **4** |
+| $100 | 51 / 53 | 64 | 2.0 | 4 |
+| 1 micro per trade | 41 / 44 | 21 | 2.4 | 5 |
+
+Pass % by start year ($150, strict): 2019 14, 2020 20, 2021 70, 2022 68, 2023 55, 2024 56, 2025 57, 2026 52.
+Attempts started in the same bad period fail together, so "expected tries" assumes average conditions.
