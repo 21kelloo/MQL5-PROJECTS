@@ -47,6 +47,10 @@ CT = America/Chicago, NY = America/New_York, "server" = NY + 7 h (SAPSAN referen
    the trade's favour; if price is already through the new level, close at market. Time exit 15:00 CT (already flat
    before the CME close). One trade a day.
 
+## Session end (all strategies)
+If the market stops for more than 45 minutes before a planned exit (CME daily halt or a holiday early close),
+the position is closed at the close of the last minute before the break, so nothing is held across a close.
+
 ## Costs and size
 - Commission $2.00 per micro contract round turn (MNQ $2/point, MGC $10/dollar).
 - **R view:** every trade is one unit of risk (1 R = entry-to-initial-stop distance), net of commission for one contract.
