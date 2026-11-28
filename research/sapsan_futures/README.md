@@ -31,7 +31,7 @@ CME close (NasMom closes at 15:55 CT; holiday early closes exit at the last bar)
 | Profit factor (portfolio R) | 1.15 | 1.16 |
 | Worst day | −$1,279 | −$1,288 |
 | Sharpe (daily, annualised) | 1.28 | 1.30 |
-| Longest time under water | 592 days (2019-06 → 2021-02) | 244 days |
+| Longest time under water ($) | 666 days (2019-06 → 2021-04) | 419 days (2020-02 → 2021-04) |
 | Positive months | 63 % of 90 (worst −$4,688, best +$10,097) | |
 
 Per year ($, portfolio with gold range as coded): 2019 (from May) −3,093 · 2020 −2,855 · 2021 +18,117 · 2022 +16,363 ·
