@@ -1,7 +1,7 @@
 ; SAPSAN 1.30 (Elyse edit: gold stop mode + risk tolerance) - XM MT5 Ultra Low Standard, # symbols, server NY+7
 ; Risk 1% of equity per trade, max open risk 5%; min-lot trades allowed up to a hard cap of 2% of equity per trade
 ; Attach to ONE chart: US100Cash#, M30 (Vault Break and Night ORB trade the chart symbol). AutoTrading on.
-; OFF on purpose: Liquidity Hunter (stopped live), IBS on US100 (min lot ~8% risk). RangeDE40 ON (XM DAX spread ~2 pts). Gold range uses the 1% stop.
+; OFF on purpose: Liquidity Hunter (stopped live), IBS on US100 (min lot ~8% risk). RangeDE40 ON (XM DAX spread ~2 pts). Gold range uses the 1% stop at x1.0 risk.
 ; ========== GENERAL ==========
 InpEnableEA=true
 InpDebugMode=2
@@ -151,7 +151,7 @@ InpRG_OffsetPts=0
 InpRG_SLMode=1
 InpRG_SLPricePct=1.0
 InpRG_Magic=770032
-InpRG_RiskMult=0.5
+InpRG_RiskMult=1.0
 ; ========== 7. NASMOM (Nasdaq 5-min momentum, M5) ==========
 InpNM_Enable=true
 InpNM_Symbol=US100Cash#
