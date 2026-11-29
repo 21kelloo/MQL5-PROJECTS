@@ -103,7 +103,8 @@
 //         New default range 100 -> 400 min after 17:00 CT
 //         (18:40 -> 23:40 CT = 19:40 -> 00:40 NY), as tested 2020-2026
 //         (USDJPY PF 1.32 / gold PF 1.34 out-of-sample 2025-26).
-//         Stop = range size, no target, close 12:00 CT, OCO, one setup a day.
+//         USDJPY stop = range size; Gold selects opposite range edge or entry-price %.
+//         No target, close 12:00 CT, OCO, one setup a day.
 //  - [6J] Friday close moves to 11:55 CT (InpRJ_FriCloseMin): US-holiday
 //         Fridays end at 12:00 CT, so the old close never fired and the
 //         trade was held over the weekend.
@@ -242,6 +243,7 @@ enum EDebugMode   { DEBUG_OFF=0, DEBUG_ERRORS=1, DEBUG_NORMAL=2, DEBUG_VERBOSE=3
 enum ETZMode      { TZ_US_DST=0, TZ_EU_DST=1, TZ_FIXED=2 };
 enum ESessTF      { SESSTF_AUTO=0, SESSTF_H1=1, SESSTF_M15=2, SESSTF_M5=3 };
 enum EGapMode     { GAP_SKIP=0, GAP_MARKET=1 };
+enum ERGStopMode  { RG_SL_OPPOSITE_RANGE=0, RG_SL_PRICE_PERCENT=1 };
 enum EFCSource    { FC_SRC_SESSIONS=0,   // Symbol trading sessions (automatic)
                     FC_SRC_MANUAL=1 };   // Manual server time
 enum ELHMinLot    { LHMIN_SKIP=0,        // Skip the order (keeps the risk as set)
@@ -266,6 +268,7 @@ input ERiskMode InpRiskMode        = RISK_FIXED_LOT;  // Index spec uses fixed c
 input double    InpFixedLot        = 0.10;            // RiskMode = Fixed Lot
 input double    InpFixedDollarRisk = 1000.0;          // RiskMode = Fixed $ Risk
 input double    InpRiskPercent     = 1.0;             // RiskMode = % of Equity
+input double    InpRiskTolerancePct = 50.0;           // Maximum risk above target risk (50 = 1.5x; negative = off)
 input int       InpMinRiskPts      = 20;              // Reject entries with a stop tighter than this (0 = off)
 input double    InpMaxRiskTradePct = 0.0;             // [R2] Skip a trade that would risk more than this % of equity (0 = off)
 input double    InpMaxOpenRiskPct  = 0.0;             // [R3] Max total open risk, % of equity (0 = off; ~1.8 for Goat Guard)
@@ -395,7 +398,7 @@ input string   InpRJ_DayStart    = "17:00";        // CME day start (CT) - both 
 input int      InpRJ_CloseMin    = 1140;           // Auto close (1140 = 12:00 CT = 13:00 NY) - both symbols
 input int      InpRJ_FriCloseMin = 1135;           // [v4.42] Friday auto close (1135 = 11:55 CT) - beats holiday early closes
 input int      InpRJ_MaxLateMin  = 30;             // [v4.42] No orders more than this many minutes after range end (0 = no limit)
-input double   InpRJ_SLRange     = 1.0;            // Stop = range size x - both symbols
+input double   InpRJ_SLRange     = 1.0;            // USDJPY stop = range size x (Gold has its own stop mode)
 input bool     InpRJ_MarketIfBeyond = true;        // Enter at market if price is already beyond a side
 input bool     InpRJ_Enable      = true;           // [N2] Range6J USDJPY on
 input string   InpRJ_Symbol      = "USDJPY";       // USDJPY: symbol
@@ -409,6 +412,8 @@ input string   InpRG_Symbol      = "XAUUSD";       // Gold: symbol
 input int      InpRG_RangeStart  = 100;            // Gold: range start (100 = 19:40 NY)
 input int      InpRG_RangeEnd    = 400;            // Gold: range end = order time (400 = 00:40 NY)
 input int      InpRG_OffsetPts   = 0;              // Gold: entry offset beyond the range (points)
+input ERGStopMode InpRG_SLMode   = RG_SL_OPPOSITE_RANGE; // Gold only: stop at opposite range edge or % of entry
+input double   InpRG_SLPricePct  = 1.0;             // Gold only: stop distance as % of entry price
 input long     InpRG_Magic       = 770032;         // Gold: magic
 input double   InpRG_RiskMult    = 0.5;            // Gold: risk multiplier (x base risk, 0.5 tested best)
 
@@ -1047,6 +1052,8 @@ double CalcLots(string sym, double entry, double sl, string tag)
    if(mult <= 0.0) { DLog(DEBUG_NORMAL, tag, "Entry skipped: risk multiplier is 0."); return 0.0; }
 
    double lots;
+   double targetRiskMoney = 0.0;
+   bool buy = (sl < entry);
    if(InpRiskMode == RISK_FIXED_LOT) lots = NormLot(sym, InpFixedLot * mult);
    else
    {
@@ -1064,6 +1071,7 @@ double CalcLots(string sym, double entry, double sl, string tag)
                            ? InpFixedDollarRisk
                            : AccountInfoDouble(ACCOUNT_EQUITY) * InpRiskPercent / 100.0) * mult;
       if(riskMoney <= 0.0) { DLog(DEBUG_ERRORS, tag, "Lot calc FAILED: risk amount <= 0."); return 0.0; }
+      targetRiskMoney = riskMoney;
 
       double tickVal  = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE);
       double tickSize = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
@@ -1086,12 +1094,24 @@ double CalcLots(string sym, double entry, double sl, string tag)
       }
    }
 
+   // The target in fixed-lot mode is the risk of the requested lot size before
+   // broker minimum-volume rounding. This lets the tolerance reject a minimum
+   // lot that would exceed the configured risk by too much.
+   if(InpRiskMode == RISK_FIXED_LOT && slDist > 0.0)
+      targetRiskMoney = LossAtStop(sym, buy, InpFixedLot * mult, entry, sl);
+
    // [R2] / [R3] risk caps (need a stop to measure the risk)
-   if((InpMaxRiskTradePct > 0.0 || InpMaxOpenRiskPct > 0.0) && slDist > 0.0)
+   if((InpRiskTolerancePct >= 0.0 || InpMaxRiskTradePct > 0.0 || InpMaxOpenRiskPct > 0.0) && slDist > 0.0)
    {
-      bool   buy = (sl < entry);
       double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
       double r   = LossAtStop(sym, buy, lots, entry, sl);
+      double allowedRisk = targetRiskMoney * (1.0 + MathMax(0.0, InpRiskTolerancePct) / 100.0);
+      if(InpRiskTolerancePct >= 0.0 && targetRiskMoney > 0.0 && r > allowedRisk + 1e-6)
+      {
+         DLog(DEBUG_NORMAL, tag, StringFormat("Entry SKIPPED: %.2f lots would risk %.2f, above the %.2f maximum (target %.2f + %.1f%% tolerance).",
+                                              lots, r, allowedRisk, targetRiskMoney, MathMax(0.0, InpRiskTolerancePct)));
+         return 0.0;
+      }
       if(InpMaxRiskTradePct > 0.0 && eq > 0.0 && r > eq * InpMaxRiskTradePct / 100.0 + 1e-6)
       {
          DLog(DEBUG_NORMAL, tag, StringFormat("Entry SKIPPED: %.2f lots would risk %.2f%% (cap %.2f%%) - the minimum lot is too big for this stop.",
@@ -2494,8 +2514,9 @@ class CRange6J : public CStratBase
    long   m_day;
    bool   m_placed, m_closed;
    double m_hi, m_lo;
-   // [v4.42] per-instance settings (USDJPY and gold run the same rules)
+   // [v4.42] per-instance settings; only the gold instance uses the gold stop-mode inputs
    int    m_rs, m_re, m_off;
+   bool   m_goldStopMode;
 
    int  SessMin(datetime srv) { return (CT_Minutes(srv) - m_dayStart + 1440) % 1440; }
    long SessDay(datetime srv) { return ((long)TZ_ServerToCT(srv) - (long)m_dayStart * 60 + 86400) / 86400; }
@@ -2552,9 +2573,25 @@ class CRange6J : public CStratBase
       if(ask <= 0.0 || bid <= 0.0) return;
       int    dg   = SymDigits(m_sym);
       double pt   = SymPoint(m_sym), minD = SymMinStopDist(m_sym);
-      double off  = m_off * pt, slD = size * InpRJ_SLRange;
+      double off  = m_off * pt;
       double buyE = NormalizeDouble(hi + off, dg), sellE = NormalizeDouble(lo - off, dg);
-      double buySL = NormalizeDouble(buyE - slD, dg), sellSL = NormalizeDouble(sellE + slD, dg);
+      double buySL, sellSL;
+      if(m_goldStopMode && InpRG_SLMode == RG_SL_PRICE_PERCENT)
+      {
+         buySL  = NormalizeDouble(buyE  * (1.0 - InpRG_SLPricePct / 100.0), dg);
+         sellSL = NormalizeDouble(sellE * (1.0 + InpRG_SLPricePct / 100.0), dg);
+      }
+      else if(m_goldStopMode)
+      {
+         buySL = NormalizeDouble(lo, dg);
+         sellSL = NormalizeDouble(hi, dg);
+      }
+      else
+      {
+         double slD = size * InpRJ_SLRange;
+         buySL  = NormalizeDouble(buyE - slD, dg);
+         sellSL = NormalizeDouble(sellE + slD, dg);
+      }
       bool   up = (ask >= buyE), dn = (bid <= sellE);
       DLog(DEBUG_NORMAL, m_name, StringFormat("Range %s - %s (%.0f pts)", DoubleToString(lo, dg), DoubleToString(hi, dg), size / pt));
 
@@ -2591,18 +2628,22 @@ class CRange6J : public CStratBase
    }
 
 public:
-   bool Init(string sym, long magic, string comment, string name, bool enabled, int rangeStart, int rangeEnd, int offsetPts)
+   bool Init(string sym, long magic, string comment, string name, bool enabled, int rangeStart, int rangeEnd, int offsetPts, bool goldStopMode)
    {
       BaseInit(sym, magic, PERIOD_M5, comment, name, enabled);
       m_day = -1; m_placed = false; m_closed = false; m_hi = 0.0; m_lo = 0.0;
       m_rs = rangeStart; m_re = rangeEnd; m_off = offsetPts;
+      m_goldStopMode = goldStopMode;
       if(!ParseHHMM(InpRJ_DayStart, m_dayStart)) { PrintFormat("[%s] Invalid day start (HH:MM CT).", name); return false; }
       if(!m_enabled) return true;
       if(!(m_rs >= 0 && m_rs < m_re && m_re < InpRJ_CloseMin && InpRJ_CloseMin < 1440))
       { PrintFormat("[%s] Minutes must be in order: range start < range end < auto close < 1440.", name); return false; }
       if(!(InpRJ_FriCloseMin > m_re && InpRJ_FriCloseMin <= InpRJ_CloseMin))
       { PrintFormat("[%s] Friday close must be after the range end and not after the normal auto close.", name); return false; }
-      if(InpRJ_SLRange <= 0.0 || m_off < 0 || InpRJ_MaxLateMin < 0) { PrintFormat("[%s] Stop multiplier must be > 0, offset and max-late >= 0.", name); return false; }
+      if((!m_goldStopMode && InpRJ_SLRange <= 0.0) ||
+         (m_goldStopMode && InpRG_SLMode == RG_SL_PRICE_PERCENT && InpRG_SLPricePct <= 0.0) ||
+         m_off < 0 || InpRJ_MaxLateMin < 0)
+      { PrintFormat("[%s] Stop setting must be valid, offset and max-late >= 0.", name); return false; }
       if(!ResolveSymbol(m_sym, name)) return false;
       return true;
    }
@@ -4375,9 +4416,9 @@ int OnInit()
    if(!g_ib2.Init(InpIB_Symbol2, "IBS " + InpIB_Symbol2)) { Print("FATAL: IBS (symbol 2) init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(InpIB_Enable && InpIB_Symbol1 != "" && InpIB_Symbol1 == InpIB_Symbol2)
    { Print("FATAL: IBS symbol 1 and symbol 2 are the same."); return INIT_PARAMETERS_INCORRECT; }
-   if(!g_rj.Init(InpRJ_Symbol, InpRJ_Magic, "RJ_v4", "Range6J", InpRJ_Enable, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_OffsetPts))
+   if(!g_rj.Init(InpRJ_Symbol, InpRJ_Magic, "RJ_v4", "Range6J", InpRJ_Enable, InpRJ_RangeStart, InpRJ_RangeEnd, InpRJ_OffsetPts, false))
    { Print("FATAL: Range6J USDJPY init failed."); return INIT_PARAMETERS_INCORRECT; }
-   if(!g_rg.Init(InpRG_Symbol, InpRG_Magic, "RG_v4", "6J_Gold", InpRG_Enable, InpRG_RangeStart, InpRG_RangeEnd, InpRG_OffsetPts))
+   if(!g_rg.Init(InpRG_Symbol, InpRG_Magic, "RG_v4", "6J_Gold", InpRG_Enable, InpRG_RangeStart, InpRG_RangeEnd, InpRG_OffsetPts, true))
    { Print("FATAL: Range6J GOLD init failed."); return INIT_PARAMETERS_INCORRECT; }
    if(InpRJ_Enable && InpRG_Enable && InpRJ_Symbol == InpRG_Symbol)
    { Print("FATAL: Range6J USDJPY and GOLD use the same symbol."); return INIT_PARAMETERS_INCORRECT; }
