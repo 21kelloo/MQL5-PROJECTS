@@ -1,7 +1,7 @@
 ; SAPSAN 1.30 (Elyse edit: gold stop mode + risk tolerance) - XM MT5 Ultra Low Standard, # symbols, server NY+7
-; Risk 1% of equity per trade, max open risk 5%, skip a trade if the minimum lot would risk > 1.5x target
+; Risk 1% of equity per trade, max open risk 5%; min-lot trades allowed up to a hard cap of 2% of equity per trade
 ; Attach to ONE chart: US100Cash#, M30 (Vault Break and Night ORB trade the chart symbol). AutoTrading on.
-; OFF on purpose: Liquidity Hunter (stopped live). RangeDE40 ON (XM DAX spread ~2 pts). Gold range uses the 1% stop.
+; OFF on purpose: Liquidity Hunter (stopped live), IBS on US100 (min lot ~8% risk). RangeDE40 ON (XM DAX spread ~2 pts). Gold range uses the 1% stop.
 ; ========== GENERAL ==========
 InpEnableEA=true
 InpDebugMode=2
@@ -13,9 +13,9 @@ InpRiskMode=2
 InpFixedLot=0.1
 InpFixedDollarRisk=1000.0
 InpRiskPercent=1.0
-InpRiskTolerancePct=50.0
+InpRiskTolerancePct=-1
 InpMinRiskPts=20
-InpMaxRiskTradePct=0.0
+InpMaxRiskTradePct=2.0
 InpMaxOpenRiskPct=5.0
 InpVB_RiskMult=1.0
 InpNO_RiskMult=1.0
@@ -114,7 +114,7 @@ InpGS_Magic=990011
 ; ========== 5. IBS (US indices, daily mean reversion) ==========
 InpIB_Enable=true
 InpIB_Symbol1=US500Cash#
-InpIB_Symbol2=US100Cash#
+InpIB_Symbol2=
 InpIB_SessStart=08:30
 InpIB_Decide=14:55
 InpIB_Window=15
