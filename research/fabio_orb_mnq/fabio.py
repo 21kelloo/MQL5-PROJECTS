@@ -24,7 +24,7 @@ def run(long_only):
         if i >= iend or N.srv_day[i] != S: continue
         e = entry_market(N, i, d); sl = lo if d == 1 else hi
         if (d == 1 and sl >= e) or (d == -1 and sl <= e): continue
-        tp = e + d * (e - sl)
+        tp = e + d * abs(e - sl)
         xi, xp, why, _ = walk(N, i, d, e, sl, tp, iend)
         out.append(rec('FABIO', N, d, i, e, sl, xi, xp, why))
     t = pd.DataFrame(out)
