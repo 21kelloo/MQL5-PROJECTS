@@ -1,0 +1,152 @@
+//====================================================================
+//  MARKET EDITION: symbol / risk inputs, automatic broker time zone,
+//  missing-symbol handling and validator fallback
+//====================================================================
+string g_mktNas = "", g_mktGold = "", g_mktGer = "", g_mktSpx = "", g_mktJpy = "";
+bool   g_mktValidation = false;
+
+string Mkt_Trim(string s) { StringTrimLeft(s); StringTrimRight(s); return s; }
+
+// Try the buyer's name first, then common broker spellings (with the buyer's suffix if any).
+string Mkt_Pick(string want, string aliasCsv)
+{
+   want = Mkt_Trim(want);
+   if(want != "" && SymbolSelect(want, true)) return want;
+   string sfx = "";
+   int dot = StringFind(want, ".");
+   if(dot > 0) sfx = StringSubstr(want, dot);
+   string a[]; int n = StringSplit(aliasCsv, ',', a);
+   for(int i = 0; i < n; i++)
+   {
+      string s = Mkt_Trim(a[i]);
+      if(s == "") continue;
+      if(sfx != "" && SymbolSelect(s + sfx, true)) return s + sfx;
+      if(SymbolSelect(s, true)) return s;
+   }
+   return "";
+}
+
+// Detect the broker's clock from its own history: the forex week opens every
+// Sunday at 17:00 New York. The server hour of that first bar, in winter,
+// in summer and in the weeks when US and EU daylight saving differ, tells
+// the winter UTC offset and whether the broker follows US, EU or no DST.
+bool TZ_AutoDetect(string sym, int openNYMin, ETZMode &mode, int &winterUTC)
+{
+   MqlRates r[];
+   datetime to = TimeCurrent(), from = to - 400 * 86400;
+   int n = CopyRates(sym, PERIOD_H1, from, to, r);
+   if(n < 200) { PrintFormat("[TZ-auto] %s: only %d hourly bars of history - cannot detect.", sym, n); return false; }
+   int cw[27], cs[27], cg[27];
+   ArrayInitialize(cw, 0); ArrayInitialize(cs, 0); ArrayInitialize(cg, 0);
+   int nw = 0, ns = 0, ng = 0;
+   for(int i = 1; i < n; i++)
+   {
+      if((long)r[i].time - (long)r[i - 1].time < 36 * 3600) continue;   // not a weekend gap
+      datetime srv = r[i].time;
+      for(int o = -12; o <= 14; o++)
+      {
+         datetime utc = (datetime)((long)srv - o * 3600);
+         bool us = TZ_IsUSDST(utc);
+         datetime ny = (datetime)((long)utc - 5 * 3600 + (us ? 3600 : 0));
+         MqlDateTime d; TimeToStruct(ny, d);
+         int m = d.hour * 60 + d.min;
+         if(d.day_of_week != 0 || m < openNYMin || m >= openNYMin + 60) continue;
+         bool eu = TZ_IsEUDST(utc);
+         int k = o + 12;
+         if(!us && !eu) { cw[k]++; nw++; }
+         else if(us && eu) { cs[k]++; ns++; }
+         else { cg[k]++; ng++; }
+         break;
+      }
+   }
+   if(nw < 4 || ns < 4 || ng < 1)
+   {
+      PrintFormat("[TZ-auto] %s: not enough weekly opens (winter %d, summer %d, US/EU gap %d).", sym, nw, ns, ng);
+      return false;
+   }
+   int W = ArrayMaximum(cw) - 12, S = ArrayMaximum(cs) - 12, G = ArrayMaximum(cg) - 12;
+   if(S == W + 1 && G == W + 1)      mode = TZ_US_DST;
+   else if(S == W + 1 && G == W)     mode = TZ_EU_DST;
+   else if(S == W && G == W)         mode = TZ_FIXED;
+   else
+   {
+      PrintFormat("[TZ-auto] %s: unclear pattern (winter UTC%+d, summer UTC%+d, gap UTC%+d).", sym, W, S, G);
+      return false;
+   }
+   winterUTC = W;
+   PrintFormat("[TZ-auto] %s: winter UTC%+d, summer UTC%+d, US/EU gap UTC%+d -> %s (from %d weekly opens)",
+               sym, W, S, G, EnumToString(mode), nw + ns + ng);
+   return true;
+}
+
+bool MarketSetup()
+{
+   bool tester = (bool)MQLInfoInteger(MQL_TESTER);
+
+   // ---- risk
+   if(InpRiskType == MKT_RISK_DOLLAR)
+   {
+      if(InpRiskUSD <= 0.0) { Print("FATAL: risk per trade in $ must be above 0."); return false; }
+      InpRiskMode = RISK_FIXED_DOLLAR; InpFixedDollarRisk = InpRiskUSD;
+   }
+   else
+   {
+      if(InpRiskPct <= 0.0 || InpRiskPct > 10.0) { Print("FATAL: risk per trade must be between 0.01 and 10 % of equity."); return false; }
+      InpRiskMode = RISK_PERCENT; InpRiskPercent = InpRiskPct;
+   }
+
+   // ---- symbols
+   g_mktNas  = Mkt_Pick(InpSymNAS,    "NAS100,USTEC,US100,US100Cash,NAS100.cash,US100.cash,USTECH,NDX100,NQ100,NDXUSD");
+   g_mktGold = Mkt_Pick(InpSymGOLD,   "XAUUSD,GOLD,XAUUSD.m,GOLD.m");
+   g_mktGer  = Mkt_Pick(InpSymGER,    "GER40,DE40,DAX40,GER40Cash,DE40.cash,GER30,DE30,DAX,GERMANY40,GEREUR");
+   g_mktSpx  = Mkt_Pick(InpSymUS500,  "US500,SPX500,US500Cash,SP500,SPX,US500.cash,SPXUSD");
+   g_mktJpy  = Mkt_Pick(InpSymUSDJPY, "USDJPY,USDJPY.m");
+
+   // In the MQL5 Market validator none of these may exist: run the gold group on the chart symbol
+   // (all its stops are % / range based) so the EA is still tested end to end.
+   if(tester && g_mktNas == "" && g_mktGold == "" && g_mktGer == "" && g_mktSpx == "" && g_mktJpy == "")
+   {
+      g_mktGold = _Symbol; g_mktValidation = true;
+      PrintFormat("[Market] Validation mode: none of the strategy symbols exist here; the gold strategies run on %s.", _Symbol);
+   }
+
+   InpRN_Symbol = g_mktNas;  InpNM_Symbol = g_mktNas;
+   InpGS_Symbol = g_mktGold; InpRG_Symbol = g_mktGold; InpDC_Symbol = g_mktGold; InpAC_Symbol = g_mktGold; InpLH_Symbol = g_mktGold;
+   InpRB_Symbol = g_mktGer;  InpIB_Symbol1 = g_mktSpx; InpRJ_Symbol = g_mktJpy;
+
+   if(g_mktNas == "")  { InpVB_Enable = false; InpNO_Enable = false; InpRN_Enable = false; InpNM_Enable = false;
+                         PrintFormat("[Market] Nasdaq symbol '%s' not found - Vault Break, Night ORB, RangeNAS and NasMom are OFF.", InpSymNAS); }
+   if(g_mktGold == "") { InpGS_Enable = false; InpRG_Enable = false; InpDC_Enable = false; InpAC_Enable = false; InpLH_Enable = false;
+                         PrintFormat("[Market] Gold symbol '%s' not found - the gold strategies are OFF.", InpSymGOLD); }
+   if(g_mktGer == "")  { InpRB_Enable = false; PrintFormat("[Market] DAX symbol '%s' not found - RangeDE40 is OFF.", InpSymGER); }
+   if(g_mktSpx == "")  { InpIB_Enable = false; PrintFormat("[Market] S&P 500 symbol '%s' not found - IBS is OFF.", InpSymUS500); }
+   if(g_mktJpy == "")  { InpRJ_Enable = false; PrintFormat("[Market] USDJPY symbol '%s' not found - the USDJPY range is OFF.", InpSymUSDJPY); }
+   if(g_mktValidation) { InpRJ_Enable = false; }
+
+   // ---- broker clock (automatic)
+   string det = (g_mktJpy != "") ? g_mktJpy : _Symbol;
+   ETZMode md = TZ_US_DST; int w = 2;
+   bool ok = TZ_AutoDetect(det, 17 * 60, md, w);
+   if(!tester)
+   {
+      int live = (int)MathRound(((double)TimeTradeServer() - (double)TimeGMT()) / 3600.0);
+      if(!ok) { md = TZ_US_DST; w = live - (TZ_IsUSDST(TimeGMT()) ? 1 : 0);
+                PrintFormat("[TZ-auto] using the live clock UTC%+d with US daylight saving (winter UTC%+d).", live, w); }
+      else
+      {
+         bool dstNow = (md == TZ_FIXED) ? false : (md == TZ_US_DST ? TZ_IsUSDST(TimeGMT()) : TZ_IsEUDST(TimeGMT()));
+         if(w + (dstNow ? 1 : 0) != live)
+         {
+            PrintFormat("[TZ-auto] history says UTC%+d now but the live clock is UTC%+d - using the live clock.", w + (dstNow ? 1 : 0), live);
+            w = live - (dstNow ? 1 : 0);
+         }
+      }
+   }
+   else if(!ok) Print("[TZ-auto] tester: falling back to the most common broker clock (UTC+2/+3, US daylight saving).");
+   InpTZMode = md; InpTZServerUTC = w;
+   g_ctOffHour = LONG_MIN;                       // drop any cached offset
+   PrintFormat("[Market] Broker clock: %s, winter UTC%+d | NAS=%s GOLD=%s GER=%s US500=%s USDJPY=%s | risk %s",
+               EnumToString(md), w, g_mktNas, g_mktGold, g_mktGer, g_mktSpx, g_mktJpy,
+               InpRiskType == MKT_RISK_DOLLAR ? StringFormat("$%.2f per trade", InpRiskUSD) : StringFormat("%.2f%% of equity", InpRiskPct));
+   return true;
+}
