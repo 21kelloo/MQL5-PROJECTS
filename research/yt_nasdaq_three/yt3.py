@@ -61,9 +61,9 @@ def noise():
     move = np.abs(Cf - O_[:, [0]])
     out = []; prevC = np.r_[np.nan, dC[:-1]]
     for j in range(D):
-        if not full[j] or not full[max(j - 1, 0)] or j < 15: continue
-        hist = [x for x in range(j - 14, j) if full[x]]
-        if len(hist) < 14: continue
+        if not full[j] or j < 15: continue
+        hist = [x for x in range(j - 1, -1, -1) if full[x]][:14]          # last 14 full sessions (bug fix: a half-day no longer
+        if len(hist) < 14: continue                                       # blocks the next 14 sessions)
         sig = move[hist].mean(0); O = O_[j, 0]; C1 = prevC[j]
         UB = max(O, C1) + sig; LB = min(O, C1) - sig
         tp = (Hh[j] + Ll[j] + Cf[j]) / 3.0; vol = np.nan_to_num(V[j]); pv = np.nancumsum(np.nan_to_num(tp) * vol); cv = np.cumsum(vol)
