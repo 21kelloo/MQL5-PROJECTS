@@ -1,0 +1,13 @@
+vantage SOLO 2026-01 trades so far 152
+vantage SOLO 2026-02 trades so far 261
+vantage SOLO 2026-03 trades so far 363
+vantage SOLO 2026-04 trades so far 461
+vantage SOLO 2026-05 trades so far 599
+vantage SOLO 2026-06 trades so far 722
+vantage SOLO 2026-07 trades so far 848
+vantage SOLO 2026-08 trades so far 969
+vantage SOLO 2026-09 trades so far 1092
+vantage SOLO 2026-10 trades so far 1239
+vantage SOLO 2026-11 trades so far 1335
+vantage SOLO 2026-12 trades so far 1368
+DONE vantage SOLO trades 1368 skipped fills 0

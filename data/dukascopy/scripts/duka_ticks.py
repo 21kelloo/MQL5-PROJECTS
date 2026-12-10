@@ -2,7 +2,7 @@
 URL: https://datafeed.dukascopy.com/datafeed/<CODE>/<YYYY>/<MM-1>/<DD>/<HH>h_ticks.bi5 -> raw_tick/<CODE>/<YYYYMMDDHH>.bi5
 404 = no data (empty file). 429/error body = retried, never saved."""
 import os, sys, time, collections, requests, pandas as pd
-CODE = os.environ.get('CODE', 'XAUUSD'); D = f'/home/claude/fxresearch/duka/raw_tick/{CODE}/'
+CODE = os.environ.get('CODE', 'XAUUSD'); D = os.environ.get('TICK_DIR', f'/home/claude/fxresearch/duka/raw_tick') + f'/{CODE}/'
 FROM = os.environ.get('FROM', '2020-01-01'); TO = os.environ.get('TO', '2026-12-05')
 os.makedirs(D, exist_ok=True)
 hours = []

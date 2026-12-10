@@ -1,0 +1,1299 @@
+{
+ "UK100 rules 1+2, spread only": {
+  "OOS 2013-2016": {
+   "trades": 104,
+   "netR": 27.4,
+   "win": 57.7,
+   "PF": 1.68,
+   "avgR": 0.263,
+   "medR": 0.24,
+   "maxDD_R": 9.4,
+   "lose_streak": 9,
+   "no_new_high_days": 110,
+   "spells_over_60d": 1,
+   "without_best5pct": 17.4,
+   "final_usd": 12230,
+   "ret_pct": 22.3,
+   "maxDD_pct": 6.9
+  },
+  "Author 2017-2026": {
+   "trades": 1616,
+   "netR": 45.6,
+   "win": 44.4,
+   "PF": 1.05,
+   "avgR": 0.028,
+   "medR": -0.63,
+   "maxDD_R": 45.2,
+   "lose_streak": 15,
+   "no_new_high_days": 2040,
+   "spells_over_60d": 5,
+   "without_best5pct": -118.4,
+   "final_usd": 13202,
+   "ret_pct": 32.0,
+   "maxDD_pct": 30.0
+  }
+ },
+ "UK100 rules 1+2, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 105,
+   "netR": 21.8,
+   "win": 55.2,
+   "PF": 1.51,
+   "avgR": 0.208,
+   "medR": 0.17,
+   "maxDD_R": 9.8,
+   "lose_streak": 9,
+   "no_new_high_days": 151,
+   "spells_over_60d": 1,
+   "without_best5pct": 11.9,
+   "final_usd": 11729,
+   "ret_pct": 17.3,
+   "maxDD_pct": 7.1,
+   "boot": {
+    "trade_boot_R": {
+     "p5": 2.1,
+     "p50": 21.7,
+     "p95": 41.1
+    },
+    "trade_boot_pos": 96.6,
+    "day_boot_R": {
+     "p5": 1.4,
+     "p50": 21.7,
+     "p95": 41.5
+    },
+    "day_boot_pos": 96.0,
+    "shuffle_maxDD_R": {
+     "p5": 4.5,
+     "p50": 6.7,
+     "p95": 10.7
+    }
+   }
+  },
+  "Author 2017-2026": {
+   "trades": 1638,
+   "netR": -47.3,
+   "win": 42.6,
+   "PF": 0.95,
+   "avgR": -0.029,
+   "medR": -0.99,
+   "maxDD_R": 100.2,
+   "lose_streak": 23,
+   "no_new_high_days": 3381,
+   "spells_over_60d": 2,
+   "without_best5pct": -211.9,
+   "final_usd": 6576,
+   "ret_pct": -34.2,
+   "maxDD_pct": 55.2,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -124.7,
+     "p50": -47.3,
+     "p95": 32.2
+    },
+    "trade_boot_pos": 16.7,
+    "day_boot_R": {
+     "p5": -139.0,
+     "p50": -47.2,
+     "p95": 42.4
+    },
+    "day_boot_pos": 19.5,
+    "shuffle_maxDD_R": {
+     "p5": 57.5,
+     "p50": 76.2,
+     "p95": 103.4
+    }
+   }
+  }
+ },
+ "UK100 rule 1 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 20,
+   "netR": 4.9,
+   "win": 65.0,
+   "PF": 1.9,
+   "avgR": 0.244,
+   "medR": 0.34,
+   "maxDD_R": 1.9,
+   "lose_streak": 2,
+   "no_new_high_days": 126,
+   "spells_over_60d": 2,
+   "without_best5pct": 2.9,
+   "final_usd": 10368,
+   "ret_pct": 3.7,
+   "maxDD_pct": 1.4
+  },
+  "Author 2017-2026": {
+   "trades": 346,
+   "netR": 35.0,
+   "win": 51.2,
+   "PF": 1.23,
+   "avgR": 0.101,
+   "medR": 0.04,
+   "maxDD_R": 15.0,
+   "lose_streak": 6,
+   "no_new_high_days": 692,
+   "spells_over_60d": 13,
+   "without_best5pct": 0.9,
+   "final_usd": 12846,
+   "ret_pct": 28.5,
+   "maxDD_pct": 10.7
+  }
+ },
+ "UK100 rule 1 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 20,
+   "netR": 4.2,
+   "win": 65.0,
+   "PF": 1.76,
+   "avgR": 0.212,
+   "medR": 0.29,
+   "maxDD_R": 2.0,
+   "lose_streak": 2,
+   "no_new_high_days": 126,
+   "spells_over_60d": 2,
+   "without_best5pct": 2.3,
+   "final_usd": 10319,
+   "ret_pct": 3.2,
+   "maxDD_pct": 1.5
+  },
+  "Author 2017-2026": {
+   "trades": 350,
+   "netR": 18.2,
+   "win": 48.6,
+   "PF": 1.11,
+   "avgR": 0.052,
+   "medR": -0.06,
+   "maxDD_R": 17.6,
+   "lose_streak": 7,
+   "no_new_high_days": 2001,
+   "spells_over_60d": 7,
+   "without_best5pct": -17.7,
+   "final_usd": 11320,
+   "ret_pct": 13.2,
+   "maxDD_pct": 12.6
+  }
+ },
+ "UK100 rule 2 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 84,
+   "netR": 22.5,
+   "win": 56.0,
+   "PF": 1.64,
+   "avgR": 0.268,
+   "medR": 0.24,
+   "maxDD_R": 8.4,
+   "lose_streak": 8,
+   "no_new_high_days": 150,
+   "spells_over_60d": 1,
+   "without_best5pct": 14.5,
+   "final_usd": 11796,
+   "ret_pct": 18.0,
+   "maxDD_pct": 6.1
+  },
+  "Author 2017-2026": {
+   "trades": 1270,
+   "netR": 10.6,
+   "win": 42.6,
+   "PF": 1.02,
+   "avgR": 0.008,
+   "medR": -1.0,
+   "maxDD_R": 39.7,
+   "lose_streak": 11,
+   "no_new_high_days": 3264,
+   "spells_over_60d": 2,
+   "without_best5pct": -119.3,
+   "final_usd": 10277,
+   "ret_pct": 2.8,
+   "maxDD_pct": 26.9
+  }
+ },
+ "UK100 rule 2 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 85,
+   "netR": 17.6,
+   "win": 52.9,
+   "PF": 1.47,
+   "avgR": 0.207,
+   "medR": 0.08,
+   "maxDD_R": 8.8,
+   "lose_streak": 8,
+   "no_new_high_days": 159,
+   "spells_over_60d": 1,
+   "without_best5pct": 9.6,
+   "final_usd": 11367,
+   "ret_pct": 13.7,
+   "maxDD_pct": 6.4
+  },
+  "Author 2017-2026": {
+   "trades": 1288,
+   "netR": -65.5,
+   "win": 41.0,
+   "PF": 0.91,
+   "avgR": -0.051,
+   "medR": -1.01,
+   "maxDD_R": 100.1,
+   "lose_streak": 18,
+   "no_new_high_days": 3569,
+   "spells_over_60d": 1,
+   "without_best5pct": -194.2,
+   "final_usd": 5809,
+   "ret_pct": -41.9,
+   "maxDD_pct": 54.8
+  }
+ },
+ "UK100 rule 1 by weekday (+1pt), net R 2017-2026": {
+  "Mon": 18.2,
+  "Tue": -13.5,
+  "Wed": -68.7,
+  "Thu": -29.3,
+  "Fri": -59.9
+ },
+ "GER40 rules 1+2, spread only": {
+  "OOS 2013-2016": {
+   "trades": 497,
+   "netR": 5.0,
+   "win": 43.9,
+   "PF": 1.02,
+   "avgR": 0.01,
+   "medR": -0.49,
+   "maxDD_R": 24.6,
+   "lose_streak": 11,
+   "no_new_high_days": 595,
+   "spells_over_60d": 2,
+   "without_best5pct": -45.6,
+   "final_usd": 10191,
+   "ret_pct": 1.9,
+   "maxDD_pct": 17.5
+  },
+  "Author 2017-2026": {
+   "trades": 1715,
+   "netR": -41.3,
+   "win": 41.3,
+   "PF": 0.96,
+   "avgR": -0.024,
+   "medR": -1.0,
+   "maxDD_R": 98.3,
+   "lose_streak": 17,
+   "no_new_high_days": 1942,
+   "spells_over_60d": 7,
+   "without_best5pct": -216.4,
+   "final_usd": 6863,
+   "ret_pct": -31.4,
+   "maxDD_pct": 53.6
+  }
+ },
+ "GER40 rules 1+2, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 496,
+   "netR": -5.4,
+   "win": 43.8,
+   "PF": 0.98,
+   "avgR": -0.011,
+   "medR": -0.56,
+   "maxDD_R": 29.4,
+   "lose_streak": 11,
+   "no_new_high_days": 1155,
+   "spells_over_60d": 1,
+   "without_best5pct": -55.7,
+   "final_usd": 9427,
+   "ret_pct": -5.7,
+   "maxDD_pct": 20.4,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -47.3,
+     "p50": -5.7,
+     "p95": 37.2
+    },
+    "trade_boot_pos": 41.7,
+    "day_boot_R": {
+     "p5": -53.7,
+     "p50": -3.2,
+     "p95": 45.5
+    },
+    "day_boot_pos": 45.8,
+    "shuffle_maxDD_R": {
+     "p5": 20.2,
+     "p50": 29.5,
+     "p95": 44.1
+    }
+   }
+  },
+  "Author 2017-2026": {
+   "trades": 1728,
+   "netR": -81.7,
+   "win": 40.5,
+   "PF": 0.91,
+   "avgR": -0.047,
+   "medR": -1.0,
+   "maxDD_R": 116.5,
+   "lose_streak": 17,
+   "no_new_high_days": 1942,
+   "spells_over_60d": 7,
+   "without_best5pct": -256.1,
+   "final_usd": 5069,
+   "ret_pct": -49.3,
+   "maxDD_pct": 59.5,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -160.3,
+     "p50": -81.9,
+     "p95": -0.4
+    },
+    "trade_boot_pos": 4.9,
+    "day_boot_R": {
+     "p5": -190.7,
+     "p50": -101.1,
+     "p95": -14.2
+    },
+    "day_boot_pos": 2.9,
+    "shuffle_maxDD_R": {
+     "p5": 86.5,
+     "p50": 102.4,
+     "p95": 126.4
+    }
+   }
+  }
+ },
+ "GER40 rule 1 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 103,
+   "netR": 2.0,
+   "win": 45.6,
+   "PF": 1.04,
+   "avgR": 0.019,
+   "medR": -0.46,
+   "maxDD_R": 9.3,
+   "lose_streak": 5,
+   "no_new_high_days": 1036,
+   "spells_over_60d": 2,
+   "without_best5pct": -8.3,
+   "final_usd": 10112,
+   "ret_pct": 1.1,
+   "maxDD_pct": 7.0
+  },
+  "Author 2017-2026": {
+   "trades": 358,
+   "netR": 3.9,
+   "win": 45.8,
+   "PF": 1.02,
+   "avgR": 0.011,
+   "medR": -0.41,
+   "maxDD_R": 21.6,
+   "lose_streak": 9,
+   "no_new_high_days": 1932,
+   "spells_over_60d": 4,
+   "without_best5pct": -32.2,
+   "final_usd": 10174,
+   "ret_pct": 1.7,
+   "maxDD_pct": 15.4
+  }
+ },
+ "GER40 rule 1 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 103,
+   "netR": 0.1,
+   "win": 45.6,
+   "PF": 1.0,
+   "avgR": 0.001,
+   "medR": -0.49,
+   "maxDD_R": 10.6,
+   "lose_streak": 5,
+   "no_new_high_days": 1078,
+   "spells_over_60d": 2,
+   "without_best5pct": -10.0,
+   "final_usd": 9974,
+   "ret_pct": -0.3,
+   "maxDD_pct": 7.9
+  },
+  "Author 2017-2026": {
+   "trades": 360,
+   "netR": -3.0,
+   "win": 44.7,
+   "PF": 0.98,
+   "avgR": -0.008,
+   "medR": -0.43,
+   "maxDD_R": 25.0,
+   "lose_streak": 9,
+   "no_new_high_days": 1932,
+   "spells_over_60d": 3,
+   "without_best5pct": -39.0,
+   "final_usd": 9656,
+   "ret_pct": -3.4,
+   "maxDD_pct": 17.5
+  }
+ },
+ "GER40 rule 2 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 394,
+   "netR": 3.1,
+   "win": 43.4,
+   "PF": 1.01,
+   "avgR": 0.008,
+   "medR": -0.53,
+   "maxDD_R": 23.3,
+   "lose_streak": 8,
+   "no_new_high_days": 540,
+   "spells_over_60d": 2,
+   "without_best5pct": -37.4,
+   "final_usd": 10079,
+   "ret_pct": 0.8,
+   "maxDD_pct": 16.2
+  },
+  "Author 2017-2026": {
+   "trades": 1357,
+   "netR": -45.2,
+   "win": 40.1,
+   "PF": 0.94,
+   "avgR": -0.033,
+   "medR": -1.0,
+   "maxDD_R": 78.3,
+   "lose_streak": 13,
+   "no_new_high_days": 1942,
+   "spells_over_60d": 7,
+   "without_best5pct": -184.2,
+   "final_usd": 6746,
+   "ret_pct": -32.5,
+   "maxDD_pct": 45.9
+  }
+ },
+ "GER40 rule 2 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 393,
+   "netR": -5.5,
+   "win": 43.3,
+   "PF": 0.97,
+   "avgR": -0.014,
+   "medR": -0.59,
+   "maxDD_R": 24.2,
+   "lose_streak": 8,
+   "no_new_high_days": 558,
+   "spells_over_60d": 2,
+   "without_best5pct": -45.7,
+   "final_usd": 9451,
+   "ret_pct": -5.5,
+   "maxDD_pct": 16.8
+  },
+  "Author 2017-2026": {
+   "trades": 1368,
+   "netR": -78.6,
+   "win": 39.3,
+   "PF": 0.9,
+   "avgR": -0.057,
+   "medR": -1.01,
+   "maxDD_R": 93.1,
+   "lose_streak": 13,
+   "no_new_high_days": 1942,
+   "spells_over_60d": 5,
+   "without_best5pct": -217.1,
+   "final_usd": 5249,
+   "ret_pct": -47.5,
+   "maxDD_pct": 51.6
+  }
+ },
+ "GER40 rule 1 by weekday (+1pt), net R 2017-2026": {
+  "Mon": -3.0,
+  "Tue": -10.4,
+  "Wed": -31.1,
+  "Thu": -44.6,
+  "Fri": -36.4
+ },
+ "US500 rules 1+2, spread only": {
+  "OOS 2013-2016": {
+   "trades": 548,
+   "netR": 33.5,
+   "win": 46.0,
+   "PF": 1.12,
+   "avgR": 0.061,
+   "medR": -0.56,
+   "maxDD_R": 25.6,
+   "lose_streak": 11,
+   "no_new_high_days": 631,
+   "spells_over_60d": 4,
+   "without_best5pct": -22.1,
+   "final_usd": 12562,
+   "ret_pct": 25.6,
+   "maxDD_pct": 18.1
+  },
+  "Author 2017-2026": {
+   "trades": 1682,
+   "netR": 77.0,
+   "win": 43.0,
+   "PF": 1.09,
+   "avgR": 0.046,
+   "medR": -1.0,
+   "maxDD_R": 30.6,
+   "lose_streak": 19,
+   "no_new_high_days": 700,
+   "spells_over_60d": 9,
+   "without_best5pct": -93.5,
+   "final_usd": 16580,
+   "ret_pct": 65.8,
+   "maxDD_pct": 21.4
+  }
+ },
+ "US500 rules 1+2, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 605,
+   "netR": -117.0,
+   "win": 38.2,
+   "PF": 0.7,
+   "avgR": -0.193,
+   "medR": -1.06,
+   "maxDD_R": 128.5,
+   "lose_streak": 15,
+   "no_new_high_days": 1311,
+   "spells_over_60d": 2,
+   "without_best5pct": -174.9,
+   "final_usd": 4056,
+   "ret_pct": -59.4,
+   "maxDD_pct": 62.6,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -164.6,
+     "p50": -117.3,
+     "p95": -68.7
+    },
+    "trade_boot_pos": 0.0,
+    "day_boot_R": {
+     "p5": -179.4,
+     "p50": -116.7,
+     "p95": -55.4
+    },
+    "day_boot_pos": 0.1,
+    "shuffle_maxDD_R": {
+     "p5": 117.2,
+     "p50": 122.1,
+     "p95": 131.9
+    }
+   }
+  },
+  "Author 2017-2026": {
+   "trades": 1734,
+   "netR": -112.9,
+   "win": 40.1,
+   "PF": 0.89,
+   "avgR": -0.065,
+   "medR": -1.02,
+   "maxDD_R": 136.9,
+   "lose_streak": 20,
+   "no_new_high_days": 3411,
+   "spells_over_60d": 2,
+   "without_best5pct": -286.8,
+   "final_usd": 3991,
+   "ret_pct": -60.1,
+   "maxDD_pct": 66.2,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -194.9,
+     "p50": -113.7,
+     "p95": -31.2
+    },
+    "trade_boot_pos": 1.3,
+    "day_boot_R": {
+     "p5": -206.6,
+     "p50": -111.0,
+     "p95": -19.5
+    },
+    "day_boot_pos": 2.1,
+    "shuffle_maxDD_R": {
+     "p5": 115.7,
+     "p50": 130.1,
+     "p95": 153.9
+    }
+   }
+  }
+ },
+ "US500 rule 1 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 113,
+   "netR": 20.4,
+   "win": 55.8,
+   "PF": 1.45,
+   "avgR": 0.181,
+   "medR": 0.22,
+   "maxDD_R": 7.1,
+   "lose_streak": 4,
+   "no_new_high_days": 238,
+   "spells_over_60d": 6,
+   "without_best5pct": 8.4,
+   "final_usd": 11607,
+   "ret_pct": 16.1,
+   "maxDD_pct": 5.2
+  },
+  "Author 2017-2026": {
+   "trades": 332,
+   "netR": 9.2,
+   "win": 46.1,
+   "PF": 1.06,
+   "avgR": 0.028,
+   "medR": -0.34,
+   "maxDD_R": 18.7,
+   "lose_streak": 8,
+   "no_new_high_days": 2541,
+   "spells_over_60d": 6,
+   "without_best5pct": -24.8,
+   "final_usd": 10588,
+   "ret_pct": 5.9,
+   "maxDD_pct": 13.4
+  }
+ },
+ "US500 rule 1 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 119,
+   "netR": -5.1,
+   "win": 46.2,
+   "PF": 0.91,
+   "avgR": -0.043,
+   "medR": -0.12,
+   "maxDD_R": 16.4,
+   "lose_streak": 6,
+   "no_new_high_days": 945,
+   "spells_over_60d": 3,
+   "without_best5pct": -16.7,
+   "final_usd": 9584,
+   "ret_pct": -4.2,
+   "maxDD_pct": 11.7
+  },
+  "Author 2017-2026": {
+   "trades": 341,
+   "netR": -20.7,
+   "win": 43.7,
+   "PF": 0.89,
+   "avgR": -0.061,
+   "medR": -0.52,
+   "maxDD_R": 31.7,
+   "lose_streak": 8,
+   "no_new_high_days": 3248,
+   "spells_over_60d": 3,
+   "without_best5pct": -54.4,
+   "final_usd": 8461,
+   "ret_pct": -15.4,
+   "maxDD_pct": 21.7
+  }
+ },
+ "US500 rule 2 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 435,
+   "netR": 13.1,
+   "win": 43.4,
+   "PF": 1.05,
+   "avgR": 0.03,
+   "medR": -1.0,
+   "maxDD_R": 26.6,
+   "lose_streak": 9,
+   "no_new_high_days": 1016,
+   "spells_over_60d": 4,
+   "without_best5pct": -32.5,
+   "final_usd": 10822,
+   "ret_pct": 8.2,
+   "maxDD_pct": 18.9
+  },
+  "Author 2017-2026": {
+   "trades": 1350,
+   "netR": 67.8,
+   "win": 42.3,
+   "PF": 1.09,
+   "avgR": 0.05,
+   "medR": -1.0,
+   "maxDD_R": 22.9,
+   "lose_streak": 14,
+   "no_new_high_days": 657,
+   "spells_over_60d": 12,
+   "without_best5pct": -70.7,
+   "final_usd": 15659,
+   "ret_pct": 56.6,
+   "maxDD_pct": 16.0
+  }
+ },
+ "US500 rule 2 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 486,
+   "netR": -111.9,
+   "win": 36.2,
+   "PF": 0.66,
+   "avgR": -0.23,
+   "medR": -1.07,
+   "maxDD_R": 118.1,
+   "lose_streak": 14,
+   "no_new_high_days": 1311,
+   "spells_over_60d": 2,
+   "without_best5pct": -158.2,
+   "final_usd": 4232,
+   "ret_pct": -57.7,
+   "maxDD_pct": 59.5
+  },
+  "Author 2017-2026": {
+   "trades": 1393,
+   "netR": -92.2,
+   "win": 39.3,
+   "PF": 0.89,
+   "avgR": -0.066,
+   "medR": -1.02,
+   "maxDD_R": 110.0,
+   "lose_streak": 14,
+   "no_new_high_days": 3411,
+   "spells_over_60d": 1,
+   "without_best5pct": -232.5,
+   "final_usd": 4717,
+   "ret_pct": -52.8,
+   "maxDD_pct": 58.2
+  }
+ },
+ "US500 rule 1 by weekday (+1pt), net R 2017-2026": {
+  "Mon": -20.7,
+  "Tue": -37.2,
+  "Wed": -38.1,
+  "Thu": -16.1,
+  "Fri": -40.4
+ },
+ "US100 rules 1+2, spread only": {
+  "OOS 2013-2016": {
+   "trades": 559,
+   "netR": 29.0,
+   "win": 44.5,
+   "PF": 1.1,
+   "avgR": 0.052,
+   "medR": -0.75,
+   "maxDD_R": 36.3,
+   "lose_streak": 12,
+   "no_new_high_days": 970,
+   "spells_over_60d": 4,
+   "without_best5pct": -28.9,
+   "final_usd": 12131,
+   "ret_pct": 21.3,
+   "maxDD_pct": 24.6
+  },
+  "Author 2017-2026": {
+   "trades": 1718,
+   "netR": 48.3,
+   "win": 42.0,
+   "PF": 1.05,
+   "avgR": 0.028,
+   "medR": -1.0,
+   "maxDD_R": 48.1,
+   "lose_streak": 19,
+   "no_new_high_days": 1494,
+   "spells_over_60d": 13,
+   "without_best5pct": -129.2,
+   "final_usd": 13349,
+   "ret_pct": 33.5,
+   "maxDD_pct": 31.2
+  }
+ },
+ "US100 rules 1+2, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 572,
+   "netR": -30.1,
+   "win": 42.5,
+   "PF": 0.91,
+   "avgR": -0.053,
+   "medR": -1.02,
+   "maxDD_R": 65.6,
+   "lose_streak": 13,
+   "no_new_high_days": 1029,
+   "spells_over_60d": 4,
+   "without_best5pct": -89.1,
+   "final_usd": 7791,
+   "ret_pct": -22.1,
+   "maxDD_pct": 39.5,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -77.4,
+     "p50": -30.8,
+     "p95": 16.3
+    },
+    "trade_boot_pos": 14.3,
+    "day_boot_R": {
+     "p5": -88.4,
+     "p50": -30.5,
+     "p95": 26.9
+    },
+    "day_boot_pos": 19.2,
+    "shuffle_maxDD_R": {
+     "p5": 35.1,
+     "p50": 46.9,
+     "p95": 63.4
+    }
+   }
+  },
+  "Author 2017-2026": {
+   "trades": 1727,
+   "netR": -1.9,
+   "win": 41.5,
+   "PF": 1.0,
+   "avgR": -0.001,
+   "medR": -1.0,
+   "maxDD_R": 60.1,
+   "lose_streak": 19,
+   "no_new_high_days": 2129,
+   "spells_over_60d": 7,
+   "without_best5pct": -178.7,
+   "final_usd": 9168,
+   "ret_pct": -8.3,
+   "maxDD_pct": 37.3,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -84.7,
+     "p50": -1.6,
+     "p95": 83.5
+    },
+    "trade_boot_pos": 48.6,
+    "day_boot_R": {
+     "p5": -93.9,
+     "p50": -1.7,
+     "p95": 89.7
+    },
+    "day_boot_pos": 48.8,
+    "shuffle_maxDD_R": {
+     "p5": 37.8,
+     "p50": 55.7,
+     "p95": 82.8
+    }
+   }
+  }
+ },
+ "US100 rule 1 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 109,
+   "netR": 15.3,
+   "win": 51.4,
+   "PF": 1.33,
+   "avgR": 0.14,
+   "medR": 0.02,
+   "maxDD_R": 7.8,
+   "lose_streak": 7,
+   "no_new_high_days": 455,
+   "spells_over_60d": 7,
+   "without_best5pct": 5.3,
+   "final_usd": 11169,
+   "ret_pct": 11.7,
+   "maxDD_pct": 5.7
+  },
+  "Author 2017-2026": {
+   "trades": 365,
+   "netR": 20.4,
+   "win": 45.5,
+   "PF": 1.11,
+   "avgR": 0.056,
+   "medR": -0.27,
+   "maxDD_R": 17.9,
+   "lose_streak": 9,
+   "no_new_high_days": 1414,
+   "spells_over_60d": 8,
+   "without_best5pct": -15.6,
+   "final_usd": 11492,
+   "ret_pct": 14.9,
+   "maxDD_pct": 12.9
+  }
+ },
+ "US100 rule 1 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 110,
+   "netR": 5.6,
+   "win": 48.2,
+   "PF": 1.11,
+   "avgR": 0.051,
+   "medR": -0.05,
+   "maxDD_R": 9.7,
+   "lose_streak": 7,
+   "no_new_high_days": 973,
+   "spells_over_60d": 3,
+   "without_best5pct": -6.2,
+   "final_usd": 10387,
+   "ret_pct": 3.9,
+   "maxDD_pct": 7.1
+  },
+  "Author 2017-2026": {
+   "trades": 366,
+   "netR": 11.8,
+   "win": 45.4,
+   "PF": 1.06,
+   "avgR": 0.032,
+   "medR": -0.42,
+   "maxDD_R": 19.2,
+   "lose_streak": 9,
+   "no_new_high_days": 2800,
+   "spells_over_60d": 5,
+   "without_best5pct": -24.1,
+   "final_usd": 10778,
+   "ret_pct": 7.8,
+   "maxDD_pct": 14.1
+  }
+ },
+ "US100 rule 2 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 450,
+   "netR": 13.7,
+   "win": 42.9,
+   "PF": 1.05,
+   "avgR": 0.03,
+   "medR": -1.0,
+   "maxDD_R": 31.9,
+   "lose_streak": 9,
+   "no_new_high_days": 1016,
+   "spells_over_60d": 4,
+   "without_best5pct": -32.1,
+   "final_usd": 10862,
+   "ret_pct": 8.6,
+   "maxDD_pct": 22.0
+  },
+  "Author 2017-2026": {
+   "trades": 1353,
+   "netR": 27.9,
+   "win": 41.1,
+   "PF": 1.04,
+   "avgR": 0.021,
+   "medR": -1.0,
+   "maxDD_R": 41.0,
+   "lose_streak": 12,
+   "no_new_high_days": 1873,
+   "spells_over_60d": 11,
+   "without_best5pct": -113.6,
+   "final_usd": 11616,
+   "ret_pct": 16.2,
+   "maxDD_pct": 27.7
+  }
+ },
+ "US100 rule 2 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 462,
+   "netR": -35.7,
+   "win": 41.1,
+   "PF": 0.87,
+   "avgR": -0.077,
+   "medR": -1.02,
+   "maxDD_R": 60.9,
+   "lose_streak": 10,
+   "no_new_high_days": 1306,
+   "spells_over_60d": 2,
+   "without_best5pct": -82.8,
+   "final_usd": 7501,
+   "ret_pct": -25.0,
+   "maxDD_pct": 37.5
+  },
+  "Author 2017-2026": {
+   "trades": 1361,
+   "netR": -13.7,
+   "win": 40.4,
+   "PF": 0.98,
+   "avgR": -0.01,
+   "medR": -1.0,
+   "maxDD_R": 51.2,
+   "lose_streak": 12,
+   "no_new_high_days": 1873,
+   "spells_over_60d": 10,
+   "without_best5pct": -154.5,
+   "final_usd": 8506,
+   "ret_pct": -14.9,
+   "maxDD_pct": 33.5
+  }
+ },
+ "US100 rule 1 by weekday (+1pt), net R 2017-2026": {
+  "Mon": 11.8,
+  "Tue": 13.5,
+  "Wed": 27.8,
+  "Thu": -13.4,
+  "Fri": -38.5
+ },
+ "US30 rules 1+2, spread only": {
+  "OOS 2013-2016": {
+   "trades": 509,
+   "netR": 47.7,
+   "win": 45.2,
+   "PF": 1.18,
+   "avgR": 0.094,
+   "medR": -0.4,
+   "maxDD_R": 22.2,
+   "lose_streak": 11,
+   "no_new_high_days": 330,
+   "spells_over_60d": 3,
+   "without_best5pct": -4.3,
+   "final_usd": 13982,
+   "ret_pct": 39.8,
+   "maxDD_pct": 15.5
+  },
+  "Author 2017-2026": {
+   "trades": 1694,
+   "netR": 46.9,
+   "win": 41.9,
+   "PF": 1.05,
+   "avgR": 0.028,
+   "medR": -1.0,
+   "maxDD_R": 34.0,
+   "lose_streak": 19,
+   "no_new_high_days": 593,
+   "spells_over_60d": 10,
+   "without_best5pct": -127.8,
+   "final_usd": 13238,
+   "ret_pct": 32.4,
+   "maxDD_pct": 22.7
+  }
+ },
+ "US30 rules 1+2, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 511,
+   "netR": 33.6,
+   "win": 44.4,
+   "PF": 1.12,
+   "avgR": 0.066,
+   "medR": -0.46,
+   "maxDD_R": 22.9,
+   "lose_streak": 14,
+   "no_new_high_days": 383,
+   "spells_over_60d": 3,
+   "without_best5pct": -20.2,
+   "final_usd": 12576,
+   "ret_pct": 25.8,
+   "maxDD_pct": 16.0,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -12.1,
+     "p50": 33.7,
+     "p95": 80.2
+    },
+    "trade_boot_pos": 88.0,
+    "day_boot_R": {
+     "p5": -22.7,
+     "p50": 33.1,
+     "p95": 87.8
+    },
+    "day_boot_pos": 83.7,
+    "shuffle_maxDD_R": {
+     "p5": 14.1,
+     "p50": 20.8,
+     "p95": 33.8
+    }
+   }
+  },
+  "Author 2017-2026": {
+   "trades": 1698,
+   "netR": 22.0,
+   "win": 41.4,
+   "PF": 1.02,
+   "avgR": 0.013,
+   "medR": -1.0,
+   "maxDD_R": 35.3,
+   "lose_streak": 19,
+   "no_new_high_days": 875,
+   "spells_over_60d": 6,
+   "without_best5pct": -152.3,
+   "final_usd": 10993,
+   "ret_pct": 9.9,
+   "maxDD_pct": 23.6,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -60.5,
+     "p50": 21.4,
+     "p95": 105.1
+    },
+    "trade_boot_pos": 66.4,
+    "day_boot_R": {
+     "p5": -71.6,
+     "p50": 21.3,
+     "p95": 115.2
+    },
+    "day_boot_pos": 64.6,
+    "shuffle_maxDD_R": {
+     "p5": 31.7,
+     "p50": 46.6,
+     "p95": 71.4
+    }
+   }
+  }
+ },
+ "US30 rule 1 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 103,
+   "netR": 23.4,
+   "win": 52.4,
+   "PF": 1.54,
+   "avgR": 0.227,
+   "medR": 0.11,
+   "maxDD_R": 6.7,
+   "lose_streak": 6,
+   "no_new_high_days": 230,
+   "spells_over_60d": 5,
+   "without_best5pct": 13.4,
+   "final_usd": 11868,
+   "ret_pct": 18.7,
+   "maxDD_pct": 4.9
+  },
+  "Author 2017-2026": {
+   "trades": 354,
+   "netR": -1.9,
+   "win": 43.2,
+   "PF": 0.99,
+   "avgR": -0.006,
+   "medR": -0.41,
+   "maxDD_R": 21.5,
+   "lose_streak": 9,
+   "no_new_high_days": 2772,
+   "spells_over_60d": 7,
+   "without_best5pct": -37.9,
+   "final_usd": 9733,
+   "ret_pct": -2.7,
+   "maxDD_pct": 15.2
+  }
+ },
+ "US30 rule 1 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 103,
+   "netR": 20.4,
+   "win": 52.4,
+   "PF": 1.46,
+   "avgR": 0.199,
+   "medR": 0.1,
+   "maxDD_R": 6.9,
+   "lose_streak": 6,
+   "no_new_high_days": 244,
+   "spells_over_60d": 5,
+   "without_best5pct": 10.5,
+   "final_usd": 11611,
+   "ret_pct": 16.1,
+   "maxDD_pct": 5.0
+  },
+  "Author 2017-2026": {
+   "trades": 355,
+   "netR": -4.2,
+   "win": 42.8,
+   "PF": 0.98,
+   "avgR": -0.012,
+   "medR": -0.41,
+   "maxDD_R": 22.1,
+   "lose_streak": 9,
+   "no_new_high_days": 3150,
+   "spells_over_60d": 5,
+   "without_best5pct": -40.2,
+   "final_usd": 9569,
+   "ret_pct": -4.3,
+   "maxDD_pct": 15.6
+  }
+ },
+ "US30 rule 2 only, spread only": {
+  "OOS 2013-2016": {
+   "trades": 406,
+   "netR": 24.3,
+   "win": 43.3,
+   "PF": 1.11,
+   "avgR": 0.06,
+   "medR": -1.0,
+   "maxDD_R": 20.7,
+   "lose_streak": 9,
+   "no_new_high_days": 443,
+   "spells_over_60d": 3,
+   "without_best5pct": -17.7,
+   "final_usd": 11781,
+   "ret_pct": 17.8,
+   "maxDD_pct": 14.5
+  },
+  "Author 2017-2026": {
+   "trades": 1340,
+   "netR": 48.8,
+   "win": 41.5,
+   "PF": 1.07,
+   "avgR": 0.036,
+   "medR": -1.0,
+   "maxDD_R": 26.7,
+   "lose_streak": 15,
+   "no_new_high_days": 875,
+   "spells_over_60d": 11,
+   "without_best5pct": -89.9,
+   "final_usd": 13600,
+   "ret_pct": 36.0,
+   "maxDD_pct": 18.3
+  }
+ },
+ "US30 rule 2 only, +1pt/fill": {
+  "OOS 2013-2016": {
+   "trades": 408,
+   "netR": 13.1,
+   "win": 42.4,
+   "PF": 1.06,
+   "avgR": 0.032,
+   "medR": -1.01,
+   "maxDD_R": 23.1,
+   "lose_streak": 11,
+   "no_new_high_days": 953,
+   "spells_over_60d": 1,
+   "without_best5pct": -28.7,
+   "final_usd": 10831,
+   "ret_pct": 8.3,
+   "maxDD_pct": 16.1
+  },
+  "Author 2017-2026": {
+   "trades": 1343,
+   "netR": 26.3,
+   "win": 41.0,
+   "PF": 1.04,
+   "avgR": 0.02,
+   "medR": -1.0,
+   "maxDD_R": 27.2,
+   "lose_streak": 15,
+   "no_new_high_days": 1885,
+   "spells_over_60d": 9,
+   "without_best5pct": -112.1,
+   "final_usd": 11488,
+   "ret_pct": 14.9,
+   "maxDD_pct": 18.7
+  }
+ },
+ "US30 rule 1 by weekday (+1pt), net R 2017-2026": {
+  "Mon": -4.2,
+  "Tue": 12.4,
+  "Wed": -2.9,
+  "Thu": 6.7,
+  "Fri": -32.0
+ },
+ "grid135 UK100": {
+  "OOS 2013-2016": {
+   "positive": 135,
+   "of": 135,
+   "worst": 6.3,
+   "median": 16.8,
+   "best": 29.2
+  },
+  "Author 2017-2026": {
+   "positive": 0,
+   "of": 135,
+   "worst": -209.8,
+   "median": -60.5,
+   "best": -16.2
+  }
+ },
+ "luck random entry UK100 1000": {
+  "OOS 2013-2016": {
+   "real": 21.8,
+   "rand_median": -6.5,
+   "rand_p95": 12.6,
+   "pct_rand_beaten": 98.9
+  },
+  "Author 2017-2026": {
+   "real": -47.3,
+   "rand_median": -192.6,
+   "rand_p95": -124.8,
+   "pct_rand_beaten": 100.0
+  }
+ },
+ "yearly_R_main": {
+  "2016": 21.8,
+  "2017": -3.9,
+  "2018": -27.5,
+  "2019": -9.4,
+  "2020": -15.2,
+  "2021": -10.3,
+  "2022": 2.4,
+  "2023": -11.0,
+  "2024": -19.8,
+  "2025": 18.7,
+  "2026": 28.5
+ },
+ "markets": [
+  "UK100",
+  "GER40",
+  "US500",
+  "US100",
+  "US30"
+ ],
+ "main": "UK100",
+ "timing_seconds": 92.2
+}

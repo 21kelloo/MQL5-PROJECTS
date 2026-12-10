@@ -1,0 +1,47 @@
+## UK100 rules 1+2, +1pt/fill
+    OOS 2013-2016 {'trades': 105.0, 'netR': 21.8, 'win': 55.2, 'PF': 1.51, 'avgR': 0.208, 'medR': 0.17, 'maxDD_R': 9.8, 'lose_streak': 9.0, 'no_new_high_days': 151.0, 'without_best5pct': 11.9, 'ret_pct': 17.3, 'maxDD_pct': 7.1}
+    Author 2017-2026 {'trades': 1638.0, 'netR': -47.3, 'win': 42.6, 'PF': 0.95, 'avgR': -0.029, 'medR': -0.99, 'maxDD_R': 100.2, 'lose_streak': 23.0, 'no_new_high_days': 3381.0, 'without_best5pct': -211.9, 'ret_pct': -34.2, 'maxDD_pct': 55.2}
+## UK100 rule 1 only, +1pt/fill
+    OOS 2013-2016 {'trades': 20.0, 'netR': 4.2, 'win': 65.0, 'PF': 1.76, 'avgR': 0.212, 'medR': 0.29, 'maxDD_R': 2.0, 'lose_streak': 2.0, 'no_new_high_days': 126.0, 'without_best5pct': 2.3, 'ret_pct': 3.2, 'maxDD_pct': 1.5}
+    Author 2017-2026 {'trades': 350.0, 'netR': 18.2, 'win': 48.6, 'PF': 1.11, 'avgR': 0.052, 'medR': -0.06, 'maxDD_R': 17.6, 'lose_streak': 7.0, 'no_new_high_days': 2001.0, 'without_best5pct': -17.7, 'ret_pct': 13.2, 'maxDD_pct': 12.6}
+## UK100 rule 2 only, +1pt/fill
+    OOS 2013-2016 {'trades': 85.0, 'netR': 17.6, 'win': 52.9, 'PF': 1.47, 'avgR': 0.207, 'medR': 0.08, 'maxDD_R': 8.8, 'lose_streak': 8.0, 'no_new_high_days': 159.0, 'without_best5pct': 9.6, 'ret_pct': 13.7, 'maxDD_pct': 6.4}
+    Author 2017-2026 {'trades': 1288.0, 'netR': -65.5, 'win': 41.0, 'PF': 0.91, 'avgR': -0.051, 'medR': -1.01, 'maxDD_R': 100.1, 'lose_streak': 18.0, 'no_new_high_days': 3569.0, 'without_best5pct': -194.2, 'ret_pct': -41.9, 'maxDD_pct': 54.8}
+## GER40 rules 1+2, +1pt/fill
+    OOS 2013-2016 {'trades': 496.0, 'netR': -5.4, 'win': 43.8, 'PF': 0.98, 'avgR': -0.011, 'medR': -0.56, 'maxDD_R': 29.4, 'lose_streak': 11.0, 'no_new_high_days': 1155.0, 'without_best5pct': -55.7, 'ret_pct': -5.7, 'maxDD_pct': 20.4}
+    Author 2017-2026 {'trades': 1728.0, 'netR': -81.7, 'win': 40.5, 'PF': 0.91, 'avgR': -0.047, 'medR': -1.0, 'maxDD_R': 116.5, 'lose_streak': 17.0, 'no_new_high_days': 1942.0, 'without_best5pct': -256.1, 'ret_pct': -49.3, 'maxDD_pct': 59.5}
+## GER40 rule 1 only, +1pt/fill
+    OOS 2013-2016 {'trades': 103.0, 'netR': 0.1, 'win': 45.6, 'PF': 1.0, 'avgR': 0.001, 'medR': -0.49, 'maxDD_R': 10.6, 'lose_streak': 5.0, 'no_new_high_days': 1078.0, 'without_best5pct': -10.0, 'ret_pct': -0.3, 'maxDD_pct': 7.9}
+    Author 2017-2026 {'trades': 360.0, 'netR': -3.0, 'win': 44.7, 'PF': 0.98, 'avgR': -0.008, 'medR': -0.43, 'maxDD_R': 25.0, 'lose_streak': 9.0, 'no_new_high_days': 1932.0, 'without_best5pct': -39.0, 'ret_pct': -3.4, 'maxDD_pct': 17.5}
+## GER40 rule 2 only, +1pt/fill
+    OOS 2013-2016 {'trades': 393.0, 'netR': -5.5, 'win': 43.3, 'PF': 0.97, 'avgR': -0.014, 'medR': -0.59, 'maxDD_R': 24.2, 'lose_streak': 8.0, 'no_new_high_days': 558.0, 'without_best5pct': -45.7, 'ret_pct': -5.5, 'maxDD_pct': 16.8}
+    Author 2017-2026 {'trades': 1368.0, 'netR': -78.6, 'win': 39.3, 'PF': 0.9, 'avgR': -0.057, 'medR': -1.01, 'maxDD_R': 93.1, 'lose_streak': 13.0, 'no_new_high_days': 1942.0, 'without_best5pct': -217.1, 'ret_pct': -47.5, 'maxDD_pct': 51.6}
+## US500 rules 1+2, +1pt/fill
+    OOS 2013-2016 {'trades': 605.0, 'netR': -117.0, 'win': 38.2, 'PF': 0.7, 'avgR': -0.193, 'medR': -1.06, 'maxDD_R': 128.5, 'lose_streak': 15.0, 'no_new_high_days': 1311.0, 'without_best5pct': -174.9, 'ret_pct': -59.4, 'maxDD_pct': 62.6}
+    Author 2017-2026 {'trades': 1734.0, 'netR': -112.9, 'win': 40.1, 'PF': 0.89, 'avgR': -0.065, 'medR': -1.02, 'maxDD_R': 136.9, 'lose_streak': 20.0, 'no_new_high_days': 3411.0, 'without_best5pct': -286.8, 'ret_pct': -60.1, 'maxDD_pct': 66.2}
+## US500 rule 1 only, +1pt/fill
+    OOS 2013-2016 {'trades': 119.0, 'netR': -5.1, 'win': 46.2, 'PF': 0.91, 'avgR': -0.043, 'medR': -0.12, 'maxDD_R': 16.4, 'lose_streak': 6.0, 'no_new_high_days': 945.0, 'without_best5pct': -16.7, 'ret_pct': -4.2, 'maxDD_pct': 11.7}
+    Author 2017-2026 {'trades': 341.0, 'netR': -20.7, 'win': 43.7, 'PF': 0.89, 'avgR': -0.061, 'medR': -0.52, 'maxDD_R': 31.7, 'lose_streak': 8.0, 'no_new_high_days': 3248.0, 'without_best5pct': -54.4, 'ret_pct': -15.4, 'maxDD_pct': 21.7}
+## US500 rule 2 only, +1pt/fill
+    OOS 2013-2016 {'trades': 486.0, 'netR': -111.9, 'win': 36.2, 'PF': 0.66, 'avgR': -0.23, 'medR': -1.07, 'maxDD_R': 118.1, 'lose_streak': 14.0, 'no_new_high_days': 1311.0, 'without_best5pct': -158.2, 'ret_pct': -57.7, 'maxDD_pct': 59.5}
+    Author 2017-2026 {'trades': 1393.0, 'netR': -92.2, 'win': 39.3, 'PF': 0.89, 'avgR': -0.066, 'medR': -1.02, 'maxDD_R': 110.0, 'lose_streak': 14.0, 'no_new_high_days': 3411.0, 'without_best5pct': -232.5, 'ret_pct': -52.8, 'maxDD_pct': 58.2}
+## US100 rules 1+2, +1pt/fill
+    OOS 2013-2016 {'trades': 572.0, 'netR': -30.1, 'win': 42.5, 'PF': 0.91, 'avgR': -0.053, 'medR': -1.02, 'maxDD_R': 65.6, 'lose_streak': 13.0, 'no_new_high_days': 1029.0, 'without_best5pct': -89.1, 'ret_pct': -22.1, 'maxDD_pct': 39.5}
+    Author 2017-2026 {'trades': 1727.0, 'netR': -1.9, 'win': 41.5, 'PF': 1.0, 'avgR': -0.001, 'medR': -1.0, 'maxDD_R': 60.1, 'lose_streak': 19.0, 'no_new_high_days': 2129.0, 'without_best5pct': -178.7, 'ret_pct': -8.3, 'maxDD_pct': 37.3}
+## US100 rule 1 only, +1pt/fill
+    OOS 2013-2016 {'trades': 110.0, 'netR': 5.6, 'win': 48.2, 'PF': 1.11, 'avgR': 0.051, 'medR': -0.05, 'maxDD_R': 9.7, 'lose_streak': 7.0, 'no_new_high_days': 973.0, 'without_best5pct': -6.2, 'ret_pct': 3.9, 'maxDD_pct': 7.1}
+    Author 2017-2026 {'trades': 366.0, 'netR': 11.8, 'win': 45.4, 'PF': 1.06, 'avgR': 0.032, 'medR': -0.42, 'maxDD_R': 19.2, 'lose_streak': 9.0, 'no_new_high_days': 2800.0, 'without_best5pct': -24.1, 'ret_pct': 7.8, 'maxDD_pct': 14.1}
+## US100 rule 2 only, +1pt/fill
+    OOS 2013-2016 {'trades': 462.0, 'netR': -35.7, 'win': 41.1, 'PF': 0.87, 'avgR': -0.077, 'medR': -1.02, 'maxDD_R': 60.9, 'lose_streak': 10.0, 'no_new_high_days': 1306.0, 'without_best5pct': -82.8, 'ret_pct': -25.0, 'maxDD_pct': 37.5}
+    Author 2017-2026 {'trades': 1361.0, 'netR': -13.7, 'win': 40.4, 'PF': 0.98, 'avgR': -0.01, 'medR': -1.0, 'maxDD_R': 51.2, 'lose_streak': 12.0, 'no_new_high_days': 1873.0, 'without_best5pct': -154.5, 'ret_pct': -14.9, 'maxDD_pct': 33.5}
+## US30 rules 1+2, +1pt/fill
+    OOS 2013-2016 {'trades': 511.0, 'netR': 33.6, 'win': 44.4, 'PF': 1.12, 'avgR': 0.066, 'medR': -0.46, 'maxDD_R': 22.9, 'lose_streak': 14.0, 'no_new_high_days': 383.0, 'without_best5pct': -20.2, 'ret_pct': 25.8, 'maxDD_pct': 16.0}
+    Author 2017-2026 {'trades': 1698.0, 'netR': 22.0, 'win': 41.4, 'PF': 1.02, 'avgR': 0.013, 'medR': -1.0, 'maxDD_R': 35.3, 'lose_streak': 19.0, 'no_new_high_days': 875.0, 'without_best5pct': -152.3, 'ret_pct': 9.9, 'maxDD_pct': 23.6}
+## US30 rule 1 only, +1pt/fill
+    OOS 2013-2016 {'trades': 103.0, 'netR': 20.4, 'win': 52.4, 'PF': 1.46, 'avgR': 0.199, 'medR': 0.1, 'maxDD_R': 6.9, 'lose_streak': 6.0, 'no_new_high_days': 244.0, 'without_best5pct': 10.5, 'ret_pct': 16.1, 'maxDD_pct': 5.0}
+    Author 2017-2026 {'trades': 355.0, 'netR': -4.2, 'win': 42.8, 'PF': 0.98, 'avgR': -0.012, 'medR': -0.41, 'maxDD_R': 22.1, 'lose_streak': 9.0, 'no_new_high_days': 3150.0, 'without_best5pct': -40.2, 'ret_pct': -4.3, 'maxDD_pct': 15.6}
+## US30 rule 2 only, +1pt/fill
+    OOS 2013-2016 {'trades': 408.0, 'netR': 13.1, 'win': 42.4, 'PF': 1.06, 'avgR': 0.032, 'medR': -1.01, 'maxDD_R': 23.1, 'lose_streak': 11.0, 'no_new_high_days': 953.0, 'without_best5pct': -28.7, 'ret_pct': 8.3, 'maxDD_pct': 16.1}
+    Author 2017-2026 {'trades': 1343.0, 'netR': 26.3, 'win': 41.0, 'PF': 1.04, 'avgR': 0.02, 'medR': -1.0, 'maxDD_R': 27.2, 'lose_streak': 15.0, 'no_new_high_days': 1885.0, 'without_best5pct': -112.1, 'ret_pct': 14.9, 'maxDD_pct': 18.7}
+{'UK100 rule 1 by weekday (+1pt), net R 2017-2026': {'Mon': np.float64(18.2), 'Tue': np.float64(-13.5), 'Wed': np.float64(-68.7), 'Thu': np.float64(-29.3), 'Fri': np.float64(-59.9)}, 'GER40 rule 1 by weekday (+1pt), net R 2017-2026': {'Mon': np.float64(-3.0), 'Tue': np.float64(-10.4), 'Wed': np.float64(-31.1), 'Thu': np.float64(-44.6), 'Fri': np.float64(-36.4)}, 'US500 rule 1 by weekday (+1pt), net R 2017-2026': {'Mon': np.float64(-20.7), 'Tue': np.float64(-37.2), 'Wed': np.float64(-38.1), 'Thu': np.float64(-16.1), 'Fri': np.float64(-40.4)}, 'US100 rule 1 by weekday (+1pt), net R 2017-2026': {'Mon': np.float64(11.8), 'Tue': np.float64(13.5), 'Wed': np.float64(27.8), 'Thu': np.float64(-13.4), 'Fri': np.float64(-38.5)}, 'US30 rule 1 by weekday (+1pt), net R 2017-2026': {'Mon': np.float64(-4.2), 'Tue': np.float64(12.4), 'Wed': np.float64(-2.9), 'Thu': np.float64(6.7), 'Fri': np.float64(-32.0)}, 'grid135 UK100': {'OOS 2013-2016': {'positive': 135, 'of': 135, 'worst': np.float64(6.3), 'median': np.float64(16.8), 'best': np.float64(29.2)}, 'Author 2017-2026': {'positive': 0, 'of': 135, 'worst': np.float64(-209.8), 'median': np.float64(-60.5), 'best': np.float64(-16.2)}}, 'luck random entry UK100 1000': {'OOS 2013-2016': {'real': np.float64(21.8), 'rand_median': -6.5, 'rand_p95': 12.6, 'pct_rand_beaten': np.float64(98.9)}, 'Author 2017-2026': {'real': np.float64(-47.3), 'rand_median': -192.6, 'rand_p95': -124.8, 'pct_rand_beaten': np.float64(100.0)}}}
+timing 92.2

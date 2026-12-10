@@ -1,0 +1,58 @@
+{
+ "selected": [
+  0,
+  200
+ ],
+ "BASE_OK": true,
+ "NEW_OK": false,
+ "bOOS": {
+  "name": "OOS_off0_sq400",
+  "start": "2026-04-01",
+  "end": "2026-12-09",
+  "off": 0,
+  "squeeze": 400,
+  "trades": 1854,
+  "final": 552721.04,
+  "ret_pct": 5427.2,
+  "maxDD_eq_pct": 43.66,
+  "netR": 92.89,
+  "PF": 1.361,
+  "win": 86.2,
+  "placed": 2403,
+  "rejected": 0,
+  "slip_mean": 20.63,
+  "slip_p95": 70.3,
+  "exits": {
+   "TRAIL": 1600,
+   "SL": 254
+  },
+  "secs": 114
+ },
+ "sOOS": {
+  "name": "OOS_off0_sq200",
+  "start": "2026-04-01",
+  "end": "2026-12-09",
+  "off": 0,
+  "squeeze": 200,
+  "trades": 1854,
+  "final": 240162.22,
+  "ret_pct": 2301.6,
+  "maxDD_eq_pct": 46.64,
+  "netR": 72.41,
+  "PF": 1.301,
+  "win": 75.6,
+  "placed": 2403,
+  "rejected": 0,
+  "slip_mean": 20.63,
+  "slip_p95": 70.3,
+  "exits": {
+   "TRAIL": 1403,
+   "SL": 245,
+   "SQUEEZE_SL": 206
+  },
+  "secs": 113
+ },
+ "bmed": 92.7,
+ "smed": 72.0,
+ "oos_pos": 24
+}

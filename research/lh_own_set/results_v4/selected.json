@@ -1,0 +1,10 @@
+{
+ "A": "TRAIN_A_M15_L50_max2_rvNone",
+ "base": {
+  "tf": 15,
+  "lk": 50,
+  "mp": 2,
+  "rv": null
+ },
+ "squeeze": 200
+}

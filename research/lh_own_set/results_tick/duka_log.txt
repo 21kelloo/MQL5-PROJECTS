@@ -1,0 +1,3 @@
+{"name": "post_OOS_duka", "start": "2026-04-01", "end": "2026-12-09", "src": "duka", "duka_ask": true, "trades": 1877, "final": -620.62, "ret_pct": -106.2, "maxDD_eq_pct": 105.81, "netR": -265.71, "PF": 0.485, "win": 72.0, "placed": 2412, "rejected": 3, "slip_mean": 31.37, "slip_p95": 86.9, "exits": {"TRAIL": 1365, "SL": 512}, "secs": 133}
+{"name": "post_FULL_duka", "start": "2026-01-01", "end": "2026-12-09", "src": "duka", "duka_ask": true, "trades": 2565, "final": -900.15, "ret_pct": -109.0, "maxDD_eq_pct": 106.18, "netR": -323.89, "PF": 0.555, "win": 71.7, "placed": 3280, "rejected": 4, "slip_mean": 35.8, "slip_p95": 118.3, "exits": {"TRAIL": 1858, "SL": 707}, "secs": 147}
+STAGE_DONE duka

@@ -1,0 +1,462 @@
+{
+ "main 2020-now": {
+  "trades": 18070,
+  "final_usd": 116440145,
+  "ret_pct": 1164301.5,
+  "maxDD_eq_pct": 29.73,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 2991.3,
+  "PF": 2.36,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15517,
+   "SL": 2553
+  },
+  "secs": 103
+ },
+ "main 2026-now (fresh $10k)": {
+  "trades": 2265,
+  "final_usd": 49895766,
+  "ret_pct": 498857.7,
+  "maxDD_eq_pct": 20.29,
+  "win": 89.8,
+  "avgR": 0.585,
+  "sumR": 1324.5,
+  "PF": 6.97,
+  "avg_win_pts": 312.2,
+  "avg_loss_pts": 400.0,
+  "exits": {
+   "TRAIL": 1986,
+   "SL": 279
+  },
+  "secs": 15
+ },
+ "path flipped (intrabar order unknown)": {
+  "trades": 18070,
+  "final_usd": 89752201,
+  "ret_pct": 897422.0,
+  "maxDD_eq_pct": 37.31,
+  "win": 87.1,
+  "avgR": 0.129,
+  "sumR": 2328.3,
+  "PF": 2.01,
+  "avg_win_pts": 125.6,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15720,
+   "SL": 2350
+  },
+  "secs": 101
+ },
+ "Dukascopy real ask (stress)": {
+  "trades": 18265,
+  "final_usd": 36083378,
+  "ret_pct": 360733.8,
+  "maxDD_eq_pct": 100.16,
+  "win": 80.7,
+  "avgR": 0.06,
+  "sumR": 1099.6,
+  "PF": 2.56,
+  "avg_win_pts": 134.0,
+  "avg_loss_pts": 403.1,
+  "exits": {
+   "TRAIL": 14415,
+   "SL": 3850
+  },
+  "secs": 83
+ },
+ "commission $0": {
+  "trades": 18070,
+  "final_usd": 127364992,
+  "ret_pct": 1273549.9,
+  "maxDD_eq_pct": 25.81,
+  "win": 87.9,
+  "avgR": 0.181,
+  "sumR": 3262.4,
+  "PF": 2.5,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15517,
+   "SL": 2553
+  },
+  "secs": 65
+ },
+ "slippage 0-5 pts entries+exits": {
+  "trades": 18070,
+  "final_usd": 107983896,
+  "ret_pct": 1079739.0,
+  "maxDD_eq_pct": 31.53,
+  "win": 87.5,
+  "avgR": 0.154,
+  "sumR": 2781.2,
+  "PF": 2.22,
+  "avg_win_pts": 134.9,
+  "avg_loss_pts": 405.5,
+  "exits": {
+   "TRAIL": 15449,
+   "SL": 2621
+  },
+  "secs": 77
+ },
+ "slippage 0-20 pts entries+exits": {
+  "trades": 18070,
+  "final_usd": 78935436,
+  "ret_pct": 789254.4,
+  "maxDD_eq_pct": 49.37,
+  "win": 86.2,
+  "avgR": 0.114,
+  "sumR": 2067.7,
+  "PF": 1.84,
+  "avg_win_pts": 127.1,
+  "avg_loss_pts": 420.6,
+  "exits": {
+   "TRAIL": 15225,
+   "SL": 2845
+  },
+  "secs": 76
+ },
+ "risk 1%": {
+  "trades": 18070,
+  "final_usd": 99185413,
+  "ret_pct": 991754.1,
+  "maxDD_eq_pct": 12.26,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 2991.3,
+  "PF": 2.72,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15517,
+   "SL": 2553
+  },
+  "secs": 60
+ },
+ "risk 2%": {
+  "trades": 18070,
+  "final_usd": 110559473,
+  "ret_pct": 1105494.7,
+  "maxDD_eq_pct": 12.49,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 2991.3,
+  "PF": 2.44,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15517,
+   "SL": 2553
+  },
+  "secs": 60
+ },
+ "spread seed 2": {
+  "trades": 18063,
+  "final_usd": 116713777,
+  "ret_pct": 1167037.8,
+  "maxDD_eq_pct": 27.63,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 2998.0,
+  "PF": 2.37,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15512,
+   "SL": 2551
+  },
+  "secs": 59
+ },
+ "spread seed 3": {
+  "trades": 18068,
+  "final_usd": 116417694,
+  "ret_pct": 1164076.9,
+  "maxDD_eq_pct": 29.73,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 2991.0,
+  "PF": 2.37,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15518,
+   "SL": 2550
+  },
+  "secs": 63
+ },
+ "spread seed 4": {
+  "trades": 18061,
+  "final_usd": 117060671,
+  "ret_pct": 1170506.7,
+  "maxDD_eq_pct": 29.45,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 3006.8,
+  "PF": 2.38,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15522,
+   "SL": 2539
+  },
+  "secs": 71
+ },
+ "spread seed 5": {
+  "trades": 18068,
+  "final_usd": 117238915,
+  "ret_pct": 1172289.1,
+  "maxDD_eq_pct": 27.65,
+  "win": 88.0,
+  "avgR": 0.167,
+  "sumR": 3011.4,
+  "PF": 2.38,
+  "avg_win_pts": 137.5,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15520,
+   "SL": 2548
+  },
+  "secs": 71
+ },
+ "spread seed 6": {
+  "trades": 18073,
+  "final_usd": 116972351,
+  "ret_pct": 1169623.5,
+  "maxDD_eq_pct": 29.7,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 3004.7,
+  "PF": 2.37,
+  "avg_win_pts": 137.5,
+  "avg_loss_pts": 400.6,
+  "exits": {
+   "TRAIL": 15520,
+   "SL": 2553
+  },
+  "secs": 85
+ },
+ "spread seed 7": {
+  "trades": 18069,
+  "final_usd": 117050138,
+  "ret_pct": 1170401.4,
+  "maxDD_eq_pct": 29.75,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 3006.9,
+  "PF": 2.38,
+  "avg_win_pts": 137.5,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15522,
+   "SL": 2547
+  },
+  "secs": 104
+ },
+ "spread seed 8": {
+  "trades": 18066,
+  "final_usd": 116891969,
+  "ret_pct": 1168819.7,
+  "maxDD_eq_pct": 29.63,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 3002.7,
+  "PF": 2.37,
+  "avg_win_pts": 137.5,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15512,
+   "SL": 2554
+  },
+  "secs": 111
+ },
+ "spread seed 9": {
+  "trades": 18067,
+  "final_usd": 117096315,
+  "ret_pct": 1170863.1,
+  "maxDD_eq_pct": 29.36,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 3007.8,
+  "PF": 2.38,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15519,
+   "SL": 2548
+  },
+  "secs": 82
+ },
+ "spread seed 10": {
+  "trades": 18068,
+  "final_usd": 116629907,
+  "ret_pct": 1166199.1,
+  "maxDD_eq_pct": 29.41,
+  "win": 87.9,
+  "avgR": 0.166,
+  "sumR": 2995.9,
+  "PF": 2.37,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15514,
+   "SL": 2554
+  },
+  "secs": 66
+ },
+ "lookback 40": {
+  "trades": 22142,
+  "final_usd": 131734245,
+  "ret_pct": 1317242.5,
+  "maxDD_eq_pct": 48.28,
+  "win": 87.8,
+  "avgR": 0.152,
+  "sumR": 3375.3,
+  "PF": 2.25,
+  "avg_win_pts": 132.0,
+  "avg_loss_pts": 400.8,
+  "exits": {
+   "TRAIL": 18994,
+   "SL": 3148
+  },
+  "secs": 78
+ },
+ "lookback 60": {
+  "trades": 15133,
+  "final_usd": 102904210,
+  "ret_pct": 1028942.1,
+  "maxDD_eq_pct": 24.66,
+  "win": 87.9,
+  "avgR": 0.175,
+  "sumR": 2651.9,
+  "PF": 2.45,
+  "avg_win_pts": 141.6,
+  "avg_loss_pts": 400.3,
+  "exits": {
+   "TRAIL": 13008,
+   "SL": 2125
+  },
+  "secs": 61
+ },
+ "SL 300": {
+  "trades": 18070,
+  "final_usd": 115881220,
+  "ret_pct": 1158712.2,
+  "maxDD_eq_pct": 40.94,
+  "win": 84.7,
+  "avgR": 0.218,
+  "sumR": 3937.1,
+  "PF": 2.41,
+  "avg_win_pts": 138.4,
+  "avg_loss_pts": 300.3,
+  "exits": {
+   "TRAIL": 14961,
+   "SL": 3109
+  },
+  "secs": 62
+ },
+ "SL 500": {
+  "trades": 18069,
+  "final_usd": 118365674,
+  "ret_pct": 1183556.7,
+  "maxDD_eq_pct": 26.58,
+  "win": 90.1,
+  "avgR": 0.136,
+  "sumR": 2449.9,
+  "PF": 2.38,
+  "avg_win_pts": 137.2,
+  "avg_loss_pts": 500.7,
+  "exits": {
+   "TRAIL": 15902,
+   "SL": 2167
+  },
+  "secs": 61
+ },
+ "trail start 40": {
+  "trades": 18070,
+  "final_usd": 117624052,
+  "ret_pct": 1176140.5,
+  "maxDD_eq_pct": 25.23,
+  "win": 89.6,
+  "avgR": 0.167,
+  "sumR": 3019.6,
+  "PF": 2.61,
+  "avg_win_pts": 127.5,
+  "avg_loss_pts": 400.0,
+  "exits": {
+   "TRAIL": 15829,
+   "SL": 2241
+  },
+  "secs": 81
+ },
+ "trail start 60": {
+  "trades": 18070,
+  "final_usd": 115704828,
+  "ret_pct": 1156948.3,
+  "maxDD_eq_pct": 27.51,
+  "win": 86.2,
+  "avgR": 0.165,
+  "sumR": 2973.1,
+  "PF": 2.19,
+  "avg_win_pts": 147.2,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15223,
+   "SL": 2847
+  },
+  "secs": 75
+ },
+ "trail dist 15": {
+  "trades": 18070,
+  "final_usd": 120477845,
+  "ret_pct": 1204678.5,
+  "maxDD_eq_pct": 29.93,
+  "win": 87.9,
+  "avgR": 0.171,
+  "sumR": 3092.3,
+  "PF": 2.41,
+  "avg_win_pts": 139.9,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15501,
+   "SL": 2569
+  },
+  "secs": 88
+ },
+ "trail dist 25": {
+  "trades": 18070,
+  "final_usd": 112953481,
+  "ret_pct": 1129434.8,
+  "maxDD_eq_pct": 31.55,
+  "win": 87.9,
+  "avgR": 0.161,
+  "sumR": 2904.9,
+  "PF": 2.33,
+  "avg_win_pts": 135.2,
+  "avg_loss_pts": 400.5,
+  "exits": {
+   "TRAIL": 15553,
+   "SL": 2517
+  },
+  "secs": 76
+ },
+ "entry offset +10 (EA default)": {
+  "trades": 17838,
+  "final_usd": 118153777,
+  "ret_pct": 1181437.8,
+  "maxDD_eq_pct": 25.66,
+  "win": 88.2,
+  "avgR": 0.17,
+  "sumR": 3030.8,
+  "PF": 2.42,
+  "avg_win_pts": 137.4,
+  "avg_loss_pts": 400.6,
+  "exits": {
+   "TRAIL": 15373,
+   "SL": 2465
+  },
+  "secs": 59
+ },
+ "_timing_seconds": 678.1
+}

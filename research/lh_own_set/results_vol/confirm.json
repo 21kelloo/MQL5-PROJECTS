@@ -1,0 +1,130 @@
+[
+ {
+  "name": "DUKA_FULL_base",
+  "start": "2026-01-01",
+  "end": "2026-12-09",
+  "trades": 2565,
+  "ret_pct": -109.0,
+  "maxDD_eq_pct": 106.18,
+  "netR": -323.89,
+  "PF": 0.555,
+  "win": 71.7,
+  "edge_pts": -50.5,
+  "netR_cost10": -388.0,
+  "netR_cost20": -452.1,
+  "days_traded": 243,
+  "src": "duka",
+  "duka_ask": true
+ },
+ {
+  "name": "DUKA_FULL_sel",
+  "start": "2026-01-01",
+  "end": "2026-12-09",
+  "trades": 2565,
+  "ret_pct": -109.0,
+  "maxDD_eq_pct": 106.18,
+  "netR": -323.89,
+  "PF": 0.555,
+  "win": 71.7,
+  "edge_pts": -50.5,
+  "netR_cost10": -388.0,
+  "netR_cost20": -452.1,
+  "days_traded": 243,
+  "src": "duka",
+  "duka_ask": true
+ },
+ {
+  "name": "CANDLE_2020_25_base",
+  "start": "2020-01-01",
+  "end": "2026-01-01",
+  "trades": 15805,
+  "ret_pct": 635364.4,
+  "maxDD_eq_pct": 29.73,
+  "netR": 1668.99,
+  "PF": 1.839,
+  "win": 87.6,
+  "edge_pts": 42.2,
+  "netR_cost10": 1273.9,
+  "netR_cost20": 878.7,
+  "days_traded": 1563,
+  "yearly": {
+   "2020": {
+    "trades": 2621,
+    "netR": 269.6,
+    "PF": 1.792
+   },
+   "2021": {
+    "trades": 2662,
+    "netR": 169.6,
+    "PF": 1.517
+   },
+   "2022": {
+    "trades": 2618,
+    "netR": 220.4,
+    "PF": 1.672
+   },
+   "2023": {
+    "trades": 2671,
+    "netR": 169.0,
+    "PF": 1.461
+   },
+   "2024": {
+    "trades": 2636,
+    "netR": 326.3,
+    "PF": 2.116
+   },
+   "2025": {
+    "trades": 2597,
+    "netR": 514.0,
+    "PF": 2.535
+   }
+  }
+ },
+ {
+  "name": "CANDLE_2020_25_sel",
+  "start": "2020-01-01",
+  "end": "2026-01-01",
+  "trades": 15805,
+  "ret_pct": 635364.4,
+  "maxDD_eq_pct": 29.73,
+  "netR": 1668.99,
+  "PF": 1.839,
+  "win": 87.6,
+  "edge_pts": 42.2,
+  "netR_cost10": 1273.9,
+  "netR_cost20": 878.7,
+  "days_traded": 1563,
+  "yearly": {
+   "2020": {
+    "trades": 2621,
+    "netR": 269.6,
+    "PF": 1.792
+   },
+   "2021": {
+    "trades": 2662,
+    "netR": 169.6,
+    "PF": 1.517
+   },
+   "2022": {
+    "trades": 2618,
+    "netR": 220.4,
+    "PF": 1.672
+   },
+   "2023": {
+    "trades": 2671,
+    "netR": 169.0,
+    "PF": 1.461
+   },
+   "2024": {
+    "trades": 2636,
+    "netR": 326.3,
+    "PF": 2.116
+   },
+   "2025": {
+    "trades": 2597,
+    "netR": 514.0,
+    "PF": 2.535
+   }
+  }
+ }
+]

@@ -1,0 +1,68 @@
+[
+ {
+  "name": "post_FULL_gmt",
+  "start": "2026-01-01",
+  "end": "2026-12-09",
+  "sess_gmt": true,
+  "trades": 2547,
+  "final": 4028573.44,
+  "ret_pct": 40185.7,
+  "maxDD_eq_pct": 37.81,
+  "netR": 179.57,
+  "PF": 1.496,
+  "win": 85.7,
+  "placed": 3280,
+  "rejected": 0,
+  "slip_mean": 24.27,
+  "slip_p95": 85.7,
+  "exits": {
+   "TRAIL": 2189,
+   "SL": 358
+  },
+  "secs": 108
+ },
+ {
+  "name": "post_IS_duka",
+  "start": "2026-01-01",
+  "end": "2026-04-01",
+  "src": "duka",
+  "duka_ask": true,
+  "trades": 690,
+  "final": 199.27,
+  "ret_pct": -98.0,
+  "maxDD_eq_pct": 98.96,
+  "netR": -60.31,
+  "PF": 0.718,
+  "win": 70.6,
+  "placed": 870,
+  "rejected": 1,
+  "slip_mean": 47.88,
+  "slip_p95": 197.2,
+  "exits": {
+   "TRAIL": 493,
+   "SL": 197
+  },
+  "secs": 40
+ },
+ {
+  "name": "post_IS_vt_sameperiod",
+  "start": "2026-01-01",
+  "end": "2026-04-01",
+  "trades": 674,
+  "final": 843601.15,
+  "ret_pct": 8336.0,
+  "maxDD_eq_pct": 29.49,
+  "netR": 95.84,
+  "PF": 2.106,
+  "win": 85.9,
+  "placed": 859,
+  "rejected": 0,
+  "slip_mean": 32.64,
+  "slip_p95": 134.3,
+  "exits": {
+   "TRAIL": 584,
+   "SL": 90
+  },
+  "secs": 36
+ }
+]

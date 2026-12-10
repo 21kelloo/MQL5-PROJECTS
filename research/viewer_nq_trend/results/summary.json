@@ -1,0 +1,433 @@
+{
+ "US100 trailing, spread+0pt/fill": {
+  "OOS 2013-2019": {
+   "trades": 966,
+   "netR": 80.7,
+   "win": 37.6,
+   "PF": 1.17,
+   "avgR": 0.084,
+   "medR": -0.48,
+   "maxDD_R": 26.8,
+   "lose_streak": 15,
+   "no_new_high_days": 1061,
+   "spells_over_60d": 7,
+   "without_best5pct": -121.5,
+   "final_usd": 20289,
+   "ret_pct": 102.9,
+   "maxDD_pct": 24.9
+  },
+  "IS 2020-2026": {
+   "trades": 1065,
+   "netR": 131.1,
+   "win": 41.3,
+   "PF": 1.26,
+   "avgR": 0.123,
+   "medR": -0.4,
+   "maxDD_R": 17.4,
+   "lose_streak": 10,
+   "no_new_high_days": 522,
+   "spells_over_60d": 10,
+   "without_best5pct": -73.8,
+   "final_usd": 33614,
+   "ret_pct": 236.1,
+   "maxDD_pct": 17.3
+  }
+ },
+ "US100 trailing, spread+1pt/fill": {
+  "OOS 2013-2019": {
+   "trades": 981,
+   "netR": -89.2,
+   "win": 34.3,
+   "PF": 0.85,
+   "avgR": -0.091,
+   "medR": -0.78,
+   "maxDD_R": 121.3,
+   "lose_streak": 16,
+   "no_new_high_days": 2384,
+   "spells_over_60d": 1,
+   "without_best5pct": -284.0,
+   "final_usd": 3714,
+   "ret_pct": -62.9,
+   "maxDD_pct": 72.4,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -161.2,
+     "p50": -89.4,
+     "p95": -13.8
+    },
+    "trade_boot_pos": 2.5,
+    "day_boot_R": {
+     "p5": -166.0,
+     "p50": -89.5,
+     "p95": -13.2
+    },
+    "day_boot_pos": 2.7,
+    "shuffle_maxDD_R": {
+     "p5": 91.3,
+     "p50": 105.0,
+     "p95": 127.5
+    }
+   }
+  },
+  "IS 2020-2026": {
+   "trades": 1067,
+   "netR": 92.1,
+   "win": 40.0,
+   "PF": 1.18,
+   "avgR": 0.086,
+   "medR": -0.44,
+   "maxDD_R": 23.7,
+   "lose_streak": 10,
+   "no_new_high_days": 833,
+   "spells_over_60d": 9,
+   "without_best5pct": -110.8,
+   "final_usd": 22789,
+   "ret_pct": 127.9,
+   "maxDD_pct": 22.3,
+   "boot": {
+    "trade_boot_R": {
+     "p5": 20.8,
+     "p50": 92.0,
+     "p95": 166.4
+    },
+    "trade_boot_pos": 98.5,
+    "day_boot_R": {
+     "p5": 20.9,
+     "p50": 91.6,
+     "p95": 165.3
+    },
+    "day_boot_pos": 98.3,
+    "shuffle_maxDD_R": {
+     "p5": 18.3,
+     "p50": 26.2,
+     "p95": 41.1
+    }
+   }
+  }
+ },
+ "US100 trailing, spread+2pt/fill": {
+  "OOS 2013-2019": {
+   "trades": 1007,
+   "netR": -292.2,
+   "win": 28.8,
+   "PF": 0.6,
+   "avgR": -0.29,
+   "medR": -1.04,
+   "maxDD_R": 294.9,
+   "lose_streak": 30,
+   "no_new_high_days": 2384,
+   "spells_over_60d": 1,
+   "without_best5pct": -480.0,
+   "final_usd": 486,
+   "ret_pct": -95.1,
+   "maxDD_pct": 95.2
+  },
+  "IS 2020-2026": {
+   "trades": 1071,
+   "netR": 49.6,
+   "win": 39.1,
+   "PF": 1.09,
+   "avgR": 0.046,
+   "medR": -0.5,
+   "maxDD_R": 31.7,
+   "lose_streak": 10,
+   "no_new_high_days": 1068,
+   "spells_over_60d": 7,
+   "without_best5pct": -151.9,
+   "final_usd": 14934,
+   "ret_pct": 49.3,
+   "maxDD_pct": 28.3
+  }
+ },
+ "US100 simple exit (2ATR stop + 15:55), +1pt": {
+  "OOS 2013-2019": {
+   "trades": 950,
+   "netR": -70.3,
+   "win": 34.1,
+   "PF": 0.89,
+   "avgR": -0.074,
+   "medR": -1.05,
+   "maxDD_R": 117.0,
+   "lose_streak": 16,
+   "no_new_high_days": 2384,
+   "spells_over_60d": 1,
+   "without_best5pct": -290.0,
+   "final_usd": 4380,
+   "ret_pct": -56.2,
+   "maxDD_pct": 70.9,
+   "boot": {
+    "trade_boot_R": {
+     "p5": -151.1,
+     "p50": -70.4,
+     "p95": 11.9
+    },
+    "trade_boot_pos": 7.9,
+    "day_boot_R": {
+     "p5": -153.8,
+     "p50": -71.4,
+     "p95": 11.8
+    },
+    "day_boot_pos": 8.1,
+    "shuffle_maxDD_R": {
+     "p5": 75.2,
+     "p50": 93.9,
+     "p95": 121.1
+    }
+   }
+  },
+  "IS 2020-2026": {
+   "trades": 1042,
+   "netR": 98.3,
+   "win": 40.2,
+   "PF": 1.16,
+   "avgR": 0.094,
+   "medR": -1.01,
+   "maxDD_R": 15.3,
+   "lose_streak": 10,
+   "no_new_high_days": 458,
+   "spells_over_60d": 11,
+   "without_best5pct": -116.2,
+   "final_usd": 23772,
+   "ret_pct": 137.7,
+   "maxDD_pct": 15.1,
+   "boot": {
+    "trade_boot_R": {
+     "p5": 18.9,
+     "p50": 97.6,
+     "p95": 179.0
+    },
+    "trade_boot_pos": 98.2,
+    "day_boot_R": {
+     "p5": 19.9,
+     "p50": 98.2,
+     "p95": 177.5
+    },
+    "day_boot_pos": 97.9,
+    "shuffle_maxDD_R": {
+     "p5": 20.2,
+     "p50": 29.2,
+     "p95": 45.7
+    }
+   }
+  }
+ },
+ "US500 trailing, +1pt": {
+  "OOS 2013-2019": {
+   "trades": 1052,
+   "netR": -565.8,
+   "win": 24.1,
+   "PF": 0.37,
+   "avgR": -0.538,
+   "medR": -1.14,
+   "maxDD_R": 565.8,
+   "lose_streak": 24,
+   "no_new_high_days": 2387,
+   "spells_over_60d": 1,
+   "without_best5pct": -728.9,
+   "final_usd": 32,
+   "ret_pct": -99.7,
+   "maxDD_pct": 99.7
+  },
+  "IS 2020-2026": {
+   "trades": 1068,
+   "netR": -85.3,
+   "win": 35.8,
+   "PF": 0.86,
+   "avgR": -0.08,
+   "medR": -0.63,
+   "maxDD_R": 91.3,
+   "lose_streak": 11,
+   "no_new_high_days": 2482,
+   "spells_over_60d": 1,
+   "without_best5pct": -279.3,
+   "final_usd": 3884,
+   "ret_pct": -61.2,
+   "maxDD_pct": 63.1
+  }
+ },
+ "US500 simple exit, +1pt": {
+  "OOS 2013-2019": {
+   "trades": 1025,
+   "netR": -521.3,
+   "win": 24.5,
+   "PF": 0.44,
+   "avgR": -0.509,
+   "medR": -1.18,
+   "maxDD_R": 523.5,
+   "lose_streak": 16,
+   "no_new_high_days": 2384,
+   "spells_over_60d": 1,
+   "without_best5pct": -717.7,
+   "final_usd": 48,
+   "ret_pct": -99.5,
+   "maxDD_pct": 99.5
+  },
+  "IS 2020-2026": {
+   "trades": 1036,
+   "netR": -63.9,
+   "win": 36.7,
+   "PF": 0.9,
+   "avgR": -0.062,
+   "medR": -1.04,
+   "maxDD_R": 80.1,
+   "lose_streak": 15,
+   "no_new_high_days": 2186,
+   "spells_over_60d": 2,
+   "without_best5pct": -275.1,
+   "final_usd": 4715,
+   "ret_pct": -52.8,
+   "maxDD_pct": 58.4
+  }
+ },
+ "GER40 trailing, +1pt": {
+  "OOS 2013-2019": {
+   "trades": 1260,
+   "netR": -18.0,
+   "win": 35.5,
+   "PF": 0.97,
+   "avgR": -0.014,
+   "medR": -0.64,
+   "maxDD_R": 52.3,
+   "lose_streak": 16,
+   "no_new_high_days": 1483,
+   "spells_over_60d": 3,
+   "without_best5pct": -281.2,
+   "final_usd": 7384,
+   "ret_pct": -26.2,
+   "maxDD_pct": 42.0
+  },
+  "IS 2020-2026": {
+   "trades": 1409,
+   "netR": -32.4,
+   "win": 35.7,
+   "PF": 0.96,
+   "avgR": -0.023,
+   "medR": -0.6,
+   "maxDD_R": 84.7,
+   "lose_streak": 14,
+   "no_new_high_days": 1380,
+   "spells_over_60d": 7,
+   "without_best5pct": -322.5,
+   "final_usd": 6333,
+   "ret_pct": -36.7,
+   "maxDD_pct": 60.1
+  }
+ },
+ "GER40 simple exit, +1pt": {
+  "OOS 2013-2019": {
+   "trades": 1163,
+   "netR": -60.4,
+   "win": 29.6,
+   "PF": 0.92,
+   "avgR": -0.052,
+   "medR": -1.03,
+   "maxDD_R": 77.7,
+   "lose_streak": 15,
+   "no_new_high_days": 2103,
+   "spells_over_60d": 2,
+   "without_best5pct": -360.1,
+   "final_usd": 4611,
+   "ret_pct": -53.9,
+   "maxDD_pct": 59.6
+  },
+  "IS 2020-2026": {
+   "trades": 1281,
+   "netR": 52.2,
+   "win": 31.1,
+   "PF": 1.06,
+   "avgR": 0.041,
+   "medR": -1.02,
+   "maxDD_R": 45.6,
+   "lose_streak": 14,
+   "no_new_high_days": 582,
+   "spells_over_60d": 10,
+   "without_best5pct": -317.1,
+   "final_usd": 13579,
+   "ret_pct": 35.8,
+   "maxDD_pct": 37.3
+  }
+ },
+ "US100 trailing EMA16 instead of SMA, +1pt": {
+  "OOS 2013-2019": {
+   "trades": 981,
+   "netR": -89.2,
+   "win": 34.3,
+   "PF": 0.85,
+   "avgR": -0.091,
+   "medR": -0.78,
+   "maxDD_R": 121.3,
+   "lose_streak": 16,
+   "no_new_high_days": 2384,
+   "spells_over_60d": 1,
+   "without_best5pct": -284.0,
+   "final_usd": 3714,
+   "ret_pct": -62.9,
+   "maxDD_pct": 72.4
+  },
+  "IS 2020-2026": {
+   "trades": 1067,
+   "netR": 92.1,
+   "win": 40.0,
+   "PF": 1.18,
+   "avgR": 0.086,
+   "medR": -0.44,
+   "maxDD_R": 23.7,
+   "lose_streak": 10,
+   "no_new_high_days": 833,
+   "spells_over_60d": 9,
+   "without_best5pct": -110.8,
+   "final_usd": 22789,
+   "ret_pct": 127.9,
+   "maxDD_pct": 22.3
+  }
+ },
+ "luck_random_direction_1000": {
+  "OOS 2013-2019": {
+   "real": -89.2,
+   "rand_median": -218.3,
+   "rand_p95": -159.6,
+   "rand_best": -93.4,
+   "pct_rand_beaten": 100.0
+  },
+  "IS 2020-2026": {
+   "real": 92.1,
+   "rand_median": -10.0,
+   "rand_p95": 54.0,
+   "rand_best": 136.7,
+   "pct_rand_beaten": 99.8
+  }
+ },
+ "grid81": {
+  "OOS 2013-2019": {
+   "positive": 0,
+   "of": 81,
+   "worst": -175.0,
+   "median": -88.2,
+   "best": -53.8
+  },
+  "IS 2020-2026": {
+   "positive": 81,
+   "of": 81,
+   "worst": 53.8,
+   "median": 92.0,
+   "best": 126.2
+  }
+ },
+ "yearly_R_trailing_+1pt": {
+  "2013": -35.7,
+  "2014": -41.4,
+  "2015": -11.9,
+  "2016": -0.4,
+  "2017": -25.6,
+  "2018": 17.8,
+  "2019": 7.9,
+  "2020": -4.2,
+  "2021": 4.2,
+  "2022": 23.7,
+  "2023": 16.8,
+  "2024": 22.5,
+  "2025": 8.8,
+  "2026": 20.4
+ },
+ "timing_seconds": 93.9
+}
